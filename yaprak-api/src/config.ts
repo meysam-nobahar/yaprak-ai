@@ -1,0 +1,80 @@
+import { randomBytes } from 'node:crypto'
+import path from 'node:path'
+import { z } from 'zod'
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  HOST: z.string().default('127.0.0.1'),
+  PORT: z.coerce.number().int().positive().default(8787),
+  CORS_ORIGIN: z.string().default('http://localhost:5173'),
+
+  DATA_DIR: z.string().default('./data'),
+  /** Folder that holds the catalog's static images (e.g. /images/sofa-milano.jpg). */
+  ASSETS_DIR: z.string().default('../yaprak-studio/public'),
+
+  JWT_SECRET: z.string().min(32).optional(),
+  ADMIN_EMAIL: z.string().email().default('admin@yaprak.ir'),
+  ADMIN_PASSWORD: z.string().min(8).optional(),
+
+  IMAGE_PROVIDER: z.enum(['mock', 'gemini', 'kie']).optional(),
+  GEMINI_API_KEY: z.string().min(10).optional(),
+  KIE_API_KEY: z.string().min(10).optional(),
+  KIE_IMAGE_MODEL: z.string().default('google/nano-banana-edit'),
+  GEMINI_IMAGE_MODEL: z.string().default('gemini-2.5-flash-image'),
+
+  /** Public origin of this API (e.g. https://api.yaprak.ir). When set, the image provider fetches photos from it directly instead of using an upload host. */
+  PUBLIC_BASE_URL: z.string().url().optional(),
+  CLEANAPIS_API_KEY: z.string().min(10).optional(),
+  CLEANAPIS_BASE_URL: z.string().url().default('https://cleanapis.com/v1'),
+  CHAT_MODEL: z.string().default('gemini-3.7-flash'),
+  CHAT_FALLBACK_MODEL: z.string().default('gpt-5.6-luna'),
+
+  /** Customers must sign in (username + password) before uploading or generating. Off by default in tests. */
+  REQUIRE_CUSTOMER_LOGIN: z.enum(['true', 'false']).optional(),
+
+  GENERATION_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(2),
+  GENERATION_TIMEOUT_MS: z.coerce.number().int().min(1000).default(90_000),
+  GENERATION_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(2),
+  DAILY_GENERATIONS_PER_CLIENT: z.coerce.number().int().min(1).default(30),
+  MOCK_DELAY_MS: z.coerce.number().int().min(0).default(2500),
+})
+
+export type Config = Omit<z.infer<typeof schema>, 'JWT_SECRET' | 'ADMIN_PASSWORD'> & {
+  JWT_SECRET: string
+  /** Set when the admin password was generated at boot (development only). */
+  ADMIN_PASSWORD: string
+  generatedAdminPassword: boolean
+  dataDir: string
+  assetsDir: string
+  provider: 'mock' | 'gemini' | 'kie'
+  requireLogin: boolean
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const parsed = schema.safeParse(env)
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')
+    throw new Error(`Invalid environment: ${issues}`)
+  }
+  const e = parsed.data
+  const production = e.NODE_ENV === 'production'
+
+  if (production && (!e.JWT_SECRET || !e.ADMIN_PASSWORD)) {
+    throw new Error('JWT_SECRET (32+ chars) and ADMIN_PASSWORD (8+ chars) are required in production.')
+  }
+
+  const provider = e.IMAGE_PROVIDER ?? (e.KIE_API_KEY ? 'kie' : e.GEMINI_API_KEY ? 'gemini' : 'mock')
+  if (provider === 'kie' && !e.KIE_API_KEY) throw new Error('IMAGE_PROVIDER=kie needs KIE_API_KEY.')
+  if (provider === 'gemini' && !e.GEMINI_API_KEY) throw new Error('IMAGE_PROVIDER=gemini needs GEMINI_API_KEY.')
+
+  return {
+    ...e,
+    JWT_SECRET: e.JWT_SECRET ?? randomBytes(32).toString('hex'),
+    ADMIN_PASSWORD: e.ADMIN_PASSWORD ?? randomBytes(9).toString('base64url'),
+    generatedAdminPassword: !e.ADMIN_PASSWORD,
+    dataDir: path.resolve(e.DATA_DIR),
+    assetsDir: path.resolve(e.ASSETS_DIR),
+    provider,
+    requireLogin: e.REQUIRE_CUSTOMER_LOGIN ? e.REQUIRE_CUSTOMER_LOGIN === 'true' : e.NODE_ENV !== 'test',
+  }
+}

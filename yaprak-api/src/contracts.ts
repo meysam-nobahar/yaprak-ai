@@ -1,0 +1,179 @@
+import { z } from 'zod'
+
+/* ---------- catalog ---------- */
+
+const scale = z.number().int().min(1).max(5)
+
+export const DimensionsSchema = z.object({ width: z.number().min(0), depth: z.number().min(0), height: z.number().min(0) })
+
+export const ProductSchema = z.object({
+  id: z.string(),
+  name: z.string().min(2),
+  sku: z.string(),
+  category: z.enum(['sofa', 'chair', 'table', 'storage']),
+  collection: z.string(),
+  /** Optional on purpose: admins may publish products without dimensions. */
+  dimensions: DimensionsSchema.optional(),
+  description: z.string(),
+  seats: z.string(),
+  /** English, visual-only description used in the AI prompt (shape, legs, arms, cushions, materials). */
+  aiNotes: z.string().default(''),
+  compatibleFabrics: z.array(z.string()),
+  tags: z.array(z.string()),
+  status: z.enum(['active', 'draft', 'archived']),
+  images: z.array(z.string()).default([]),
+  referenceImages: z.array(z.string()).default([]),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+export type Product = z.infer<typeof ProductSchema>
+
+export const ProductInputSchema = ProductSchema.omit({ id: true, createdAt: true, updatedAt: true, sku: true }).extend({
+  sku: z.string().trim().regex(/^[A-Za-z0-9-]{3,}$/, 'کد کالا فقط حرف انگلیسی، عدد و خط تیره است.').optional(),
+  compatibleFabrics: z.array(z.string()).default([]),
+  tags: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+  images: z.array(z.string()).max(12).default([]),
+  referenceImages: z.array(z.string()).max(8).default([]),
+  description: z.string().max(1000).default(''),
+  seats: z.string().max(60).default(''),
+  aiNotes: z.string().max(600).default(''),
+})
+export type ProductInput = z.infer<typeof ProductInputSchema>
+
+export const FabricPropsSchema = z.object({
+  antiStain: z.boolean().optional(),
+  petFriendly: z.boolean().optional(),
+  waterResistant: z.boolean().optional(),
+  durability: scale,
+  lightness: scale,
+  warmth: scale,
+})
+
+export const FabricSchema = z.object({
+  id: z.string(),
+  name: z.string().min(2),
+  code: z.string(),
+  hex: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  collectionId: z.string(),
+  texture: z.string().optional(),
+  textures: z.array(z.string()).default([]),
+  tagline: z.string().optional(),
+  palette: z.array(z.string()).optional(),
+  properties: FabricPropsSchema,
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+export type Fabric = z.infer<typeof FabricSchema>
+
+export const FabricInputSchema = FabricSchema.omit({ id: true, createdAt: true, updatedAt: true, code: true, texture: true }).extend({
+  code: z.string().trim().regex(/^[A-Za-z0-9-]{3,}$/, 'کد پارچه فقط حرف انگلیسی، عدد و خط تیره است.').optional(),
+  collectionId: z.string().default(''),
+  textures: z.array(z.string()).max(6).default([]),
+})
+export type FabricInput = z.infer<typeof FabricInputSchema>
+
+export const CollectionSchema = z.object({
+  id: z.string(),
+  name: z.string().min(2),
+  description: z.string().optional(),
+  cover: z.string().optional(),
+  createdAt: z.string(),
+})
+export type Collection = z.infer<typeof CollectionSchema>
+export const CollectionInputSchema = CollectionSchema.omit({ id: true, createdAt: true })
+export type CollectionInput = z.infer<typeof CollectionInputSchema>
+
+/* ---------- uploads ---------- */
+
+export const UploadSchema = z.object({
+  id: z.string(),
+  url: z.string(),
+  width: z.number(),
+  height: z.number(),
+  mime: z.string(),
+  size: z.number(),
+  scope: z.enum(['room', 'catalog']),
+  clientId: z.string().optional(),
+  createdAt: z.string(),
+})
+export type Upload = z.infer<typeof UploadSchema>
+
+/* ---------- generations ---------- */
+
+export const RoomProfileHintSchema = z.object({
+  type: z.enum(['living-room', 'bedroom', 'office', 'dining-room']).optional(),
+  dimensions: z.object({ length: z.number().positive().max(100), width: z.number().positive().max(100) }).optional(),
+  naturalLight: z.enum(['low', 'medium', 'high']).optional(),
+  stylePreference: z.string().max(40).optional(),
+  colorPreferences: z.array(z.string().max(30)).max(6).optional(),
+})
+export type RoomProfileHint = z.infer<typeof RoomProfileHintSchema>
+
+export const CreateGenerationSchema = z.object({
+  roomPhotoId: z.string().min(1),
+  productId: z.string().min(1),
+  fabricId: z.string().min(1),
+  notes: z.string().max(2000).optional(),
+  profile: RoomProfileHintSchema.optional(),
+  projectId: z.string().max(80).optional(),
+})
+export type CreateGeneration = z.infer<typeof CreateGenerationSchema>
+
+export type GenerationStatus = 'queued' | 'running' | 'succeeded' | 'failed'
+export type GenerationStage = 'queued' | 'preparing' | 'composing' | 'finishing' | 'done'
+
+export interface GenerationSnapshot {
+  product: { id: string; name: string; category: Product['category']; seats: string; aiNotes?: string; dimensions?: Product['dimensions']; images: string[] }
+  fabric: { id: string; name: string; hex: string; properties: Fabric['properties']; images: string[] }
+}
+
+export interface GenerationResult {
+  imageUrl: string
+  width: number
+  height: number
+  model: string
+  promptVersion: string
+  durationMs: number
+}
+
+export interface GenerationJob {
+  id: string
+  clientId: string
+  /** Set when a signed-in customer started the job. */
+  customerId?: string
+  projectId?: string
+  status: GenerationStatus
+  stage: GenerationStage
+  progress: number
+  input: CreateGeneration
+  roomPhotoUrl: string
+  snapshot: GenerationSnapshot
+  result: GenerationResult | null
+  /** `detail` is technical text for the admin panel only; never sent to customers. */
+  error: { code: string; message: string; detail?: string } | null
+  attempts: number
+  idempotencyKey?: string
+  createdAt: string
+  startedAt?: string
+  finishedAt?: string
+}
+
+/* ---------- auth ---------- */
+
+export const LoginSchema = z.object({ email: z.string().email('ایمیل معتبر نیست.'), password: z.string().min(1, 'رمز عبور را وارد کنید.') })
+
+export interface AdminUser {
+  id: string
+  name: string
+  email: string
+  role: 'admin' | 'manager' | 'support'
+  passwordHash: string
+}
+
+export interface Customer {
+  id: string
+  username: string
+  name: string
+  passwordHash: string
+  createdAt: string
+}

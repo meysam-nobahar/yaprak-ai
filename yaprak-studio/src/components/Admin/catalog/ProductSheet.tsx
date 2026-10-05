@@ -1,0 +1,269 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
+import { Archive, Dices } from 'lucide-react'
+import { toast } from 'sonner'
+import { z } from 'zod'
+import { ImageUploader } from '@/components/Admin/ImageUploader'
+import { TagInput } from '@/components/Admin/TagInput'
+import { Segmented } from '@/components/Customer/ChoiceChips'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Separator } from '@/components/ui/separator'
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { adminCatalogService, DuplicateSkuError } from '@/services/adminCatalog.service'
+import { autoSku } from '@/lib/catalog'
+import type { Fabric, FabricCollection, Product } from '@/types/models'
+import { parseNumber, toFa } from '@/utils/format'
+
+export const CATEGORY_LABEL: Record<Product['category'], string> = { sofa: 'مبل', chair: 'صندلی', table: 'میز', storage: 'ذخیره‌سازی' }
+export const STATUS_LABEL: Record<Product['status'], string> = { active: 'فعال', draft: 'پیش‌نویس', archived: 'بایگانی' }
+
+const TAG_SUGGESTIONS = ['مینیمال', 'مدرن', 'کلاسیک', 'اسکاندیناوی', 'ژاپندی', 'روستیک', 'دونفره', 'سه‌نفره', 'ال‌شکل', 'قابل‌حمل در آسانسور', 'مناسب خانواده']
+
+const optionalDim = z.string().refine((v) => v.trim() === '' || parseNumber(v) > 0, 'عدد باید بیشتر از صفر باشد.')
+
+const schema = z.object({
+  name: z.string().trim().min(2, 'نام محصول را وارد کنید.'),
+  sku: z.string().trim().refine((v) => v === '' || /^[A-Za-z0-9-]{3,}$/.test(v), 'کد کالا فقط حرف انگلیسی، عدد و خط تیره و دست‌کم ۳ نویسه است.'),
+  width: optionalDim,
+  depth: optionalDim,
+  height: optionalDim,
+})
+
+type Errors = Partial<Record<'name' | 'sku' | 'width' | 'depth' | 'height' | 'fabrics', string>>
+
+interface Props {
+  open: boolean
+  product: Product | null
+  fabrics: Fabric[]
+  collections: FabricCollection[]
+  productCollections: string[]
+  existingSkus: string[]
+  onOpenChange: (open: boolean) => void
+  onSaved: (product: Product) => void
+}
+
+export function ProductSheet({ open, product, fabrics, collections, productCollections, existingSkus, onOpenChange, onSaved }: Props) {
+  const [name, setName] = useState('')
+  const [sku, setSku] = useState('')
+  const [category, setCategory] = useState<Product['category']>('sofa')
+  const [collection, setCollection] = useState('')
+  const [seats, setSeats] = useState('')
+  const [description, setDescription] = useState('')
+  const [aiNotes, setAiNotes] = useState('')
+  const [dims, setDims] = useState({ width: '', depth: '', height: '' })
+  const [tags, setTags] = useState<string[]>([])
+  const [published, setPublished] = useState<'active' | 'draft'>('draft')
+  const [allFabrics, setAllFabrics] = useState(true)
+  const [compatible, setCompatible] = useState<string[]>([])
+  const [images, setImages] = useState<string[]>([])
+  const [refs, setRefs] = useState<string[]>([])
+  const [errors, setErrors] = useState<Errors>({})
+  const [pending, setPending] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    const d = product?.dimensions
+    setName(product?.name ?? ''); setSku(product?.sku ?? ''); setCategory(product?.category ?? 'sofa'); setCollection(product?.collection ?? '')
+    setSeats(product?.seats ?? ''); setDescription(product?.description ?? ''); setAiNotes(product?.aiNotes ?? '')
+    setDims({ width: d?.width ? toFa(d.width) : '', depth: d?.depth ? toFa(d.depth) : '', height: d?.height ? toFa(d.height) : '' })
+    setTags(product?.tags ?? []); setPublished(product?.status === 'active' ? 'active' : 'draft')
+    setAllFabrics(!product || product.compatibleFabrics.length === 0); setCompatible(product?.compatibleFabrics ?? [])
+    setImages(product?.images ?? []); setRefs(product?.referenceImages ?? []); setErrors({})
+  }, [open, product])
+
+  const byCollection = useMemo(() => {
+    const groups = collections.map((c) => ({ id: c.id, name: c.name, items: fabrics.filter((f) => f.collectionId === c.id) }))
+    const loose = fabrics.filter((f) => !collections.some((c) => c.id === f.collectionId))
+    return (loose.length ? [...groups, { id: '', name: 'بدون کلکسیون', items: loose }] : groups).filter((g) => g.items.length)
+  }, [collections, fabrics])
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    const parsed = schema.safeParse({ name, sku, width: dims.width, depth: dims.depth, height: dims.height })
+    const next: Errors = {}
+    if (!parsed.success) {
+      const f = parsed.error.flatten().fieldErrors
+      Object.assign(next, { name: f.name?.[0], sku: f.sku?.[0], width: f.width?.[0], depth: f.depth?.[0], height: f.height?.[0] })
+    }
+    if (!allFabrics && compatible.length === 0) next.fabrics = 'دست‌کم یک پارچه انتخاب کنید یا «همه‌ی پارچه‌ها» را روشن بگذارید.'
+    if (Object.values(next).some(Boolean)) return setErrors(next)
+
+    const w = parseNumber(dims.width)
+    setPending(true)
+    try {
+      const saved = await adminCatalogService.saveProduct({
+        id: product?.id, name: name.trim(), sku: sku.trim() || undefined, category, collection: collection.trim() || 'بدون مجموعه',
+        seats: seats.trim(), description: description.trim(), aiNotes: aiNotes.trim(), tags,
+        dimensions: w > 0 ? { width: w, depth: parseNumber(dims.depth), height: parseNumber(dims.height) } : undefined,
+        status: product?.status === 'archived' ? 'archived' : published,
+        compatibleFabrics: allFabrics ? [] : compatible, images, referenceImages: refs,
+      })
+      onSaved(saved)
+      onOpenChange(false)
+      toast.success(product ? 'محصول به‌روز شد' : 'محصول اضافه شد', { description: saved.name })
+    } catch (err) {
+      if (err instanceof DuplicateSkuError) setErrors({ sku: err.message })
+      else toast.error('ذخیره انجام نشد. دوباره تلاش کنید.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const archive = async () => {
+    if (!product) return
+    const saved = await adminCatalogService.setProductStatus(product.id, product.status === 'archived' ? 'draft' : 'archived')
+    onSaved(saved)
+    onOpenChange(false)
+    toast.success(saved.status === 'archived' ? 'محصول بایگانی شد' : 'محصول به پیش‌نویس برگشت')
+  }
+
+  const toggleFabric = (id: string, on: boolean) => setCompatible(on ? [...compatible, id] : compatible.filter((x) => x !== id))
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="left" dir="rtl" className="w-full gap-0 sm:max-w-xl">
+        <SheetHeader className="border-b border-border-soft p-5 text-start">
+          <SheetTitle className="text-h3 font-bold">{product ? `ویرایش «${product.name}»` : 'محصول جدید'}</SheetTitle>
+          <SheetDescription>{product ? 'تغییرات بعد از ذخیره در اپ مشتری دیده می‌شود.' : 'فقط نام لازم است؛ بقیه را می‌توانید بعداً کامل کنید.'}</SheetDescription>
+        </SheetHeader>
+
+        <form id="product-form" onSubmit={submit} noValidate className="flex flex-1 flex-col gap-8 overflow-y-auto p-5">
+          <FieldGroup className="gap-5">
+            <Field data-invalid={Boolean(errors.name)}>
+              <FieldLabel htmlFor="p-name">نام محصول</FieldLabel>
+              <Input id="p-name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={Boolean(errors.name)} autoFocus={!product} />
+              {errors.name && <FieldError>{errors.name}</FieldError>}
+            </Field>
+            <div className="grid grid-cols-2 gap-4">
+              <Field>
+                <FieldLabel>دسته</FieldLabel>
+                <Select value={category} onValueChange={(v) => setCategory(v as Product['category'])} dir="rtl">
+                  <SelectTrigger className="h-12 w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent dir="rtl">{Object.entries(CATEGORY_LABEL).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="p-col">مجموعه‌ی محصول</FieldLabel>
+                <Input id="p-col" list="product-collections" value={collection} onChange={(e) => setCollection(e.target.value)} placeholder="مثلاً آتلیه ۱۴۰۵" />
+                <datalist id="product-collections">{productCollections.map((c) => <option key={c} value={c} />)}</datalist>
+              </Field>
+            </div>
+            <Field>
+              <FieldLabel>وضعیت انتشار</FieldLabel>
+              <Segmented label="وضعیت انتشار" value={published} onChange={setPublished} options={[{ value: 'draft', label: 'پیش‌نویس' }, { value: 'active', label: 'فعال در اپ مشتری' }]} />
+              {product?.status === 'archived' && <FieldDescription>این محصول بایگانی است. با ذخیره، بایگانی می‌ماند؛ برای بازگرداندن از دکمه‌ی پایین استفاده کنید.</FieldDescription>}
+            </Field>
+          </FieldGroup>
+
+          <Separator />
+
+          <section className="flex flex-col gap-6" aria-label="تصاویر">
+            <ImageUploader label="گالری محصول" value={images} onChange={setImages} max={10} hint="عکس اول در کارت محصول نمایش داده می‌شود. عکس‌ها را می‌کشید و رها می‌کنید یا انتخاب می‌کنید." />
+            <ImageUploader label="تصاویر مرجع برای تولید تصویر" value={refs} onChange={setRefs} max={6} cover={false} hint="مبل از روبه‌رو و از یک زاویه‌ی کمی کج، با پس‌زمینه‌ی ساده و نور یکنواخت. هرچه واضح‌تر باشد، مبل در عکس اتاق دقیق‌تر ساخته می‌شود." />
+          </section>
+
+          <Separator />
+
+          <TagInput label="برچسب‌ها" value={tags} onChange={setTags} suggestions={TAG_SUGGESTIONS} hint="برای فیلتر سبک و جستجو در اپ مشتری استفاده می‌شود؛ هر برچسبی که بخواهید اضافه کنید." />
+
+          <Separator />
+
+          <section className="flex flex-col gap-4" aria-label="ابعاد">
+            <div className="flex flex-col gap-1">
+              <h3 className="text-label font-semibold">ابعاد <span className="font-normal text-text-muted">(اختیاری)</span></h3>
+              <p className="text-caption text-text-muted">اگر خالی بگذارید مشکلی پیش نمی‌آید؛ فقط اندازه به مشتری نشان داده نمی‌شود.</p>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              {(['width', 'depth', 'height'] as const).map((k) => (
+                <Field key={k} data-invalid={Boolean(errors[k])}>
+                  <FieldLabel htmlFor={`p-${k}`}>{{ width: 'عرض', depth: 'عمق', height: 'ارتفاع' }[k]}</FieldLabel>
+                  <Input id={`p-${k}`} inputMode="decimal" placeholder="سانتی‌متر" value={dims[k]} onChange={(e) => setDims({ ...dims, [k]: e.target.value })} aria-invalid={Boolean(errors[k])} />
+                  {errors[k] && <FieldError>{errors[k]}</FieldError>}
+                </Field>
+              ))}
+            </div>
+          </section>
+
+          <Separator />
+
+          <section className="flex flex-col gap-4" aria-label="پارچه‌های سازگار">
+            <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-sm border border-border-soft bg-surface-soft px-4">
+              <span className="flex flex-col"><span className="text-label font-semibold">همه‌ی پارچه‌ها</span><span className="text-caption text-text-muted">مشتری می‌تواند هر پارچه‌ای را روی این مبل ببیند. پارچه‌ی جدید خودکار اضافه می‌شود.</span></span>
+              <Switch checked={allFabrics} onCheckedChange={setAllFabrics} />
+            </label>
+            {!allFabrics && (
+              <div className="flex flex-col gap-4">
+                {byCollection.map((g) => {
+                  const ids = g.items.map((f) => f.id)
+                  const all = ids.every((id) => compatible.includes(id))
+                  return (
+                    <div key={g.id || 'none'} className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-label font-semibold">{g.name}</span>
+                        <Button type="button" variant="ghost" size="xs" onClick={() => setCompatible(all ? compatible.filter((c) => !ids.includes(c)) : [...new Set([...compatible, ...ids])])}>{all ? 'برداشتن همه' : 'انتخاب همه'}</Button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {g.items.map((f) => (
+                          <label key={f.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-sm border border-border-soft px-3 text-label hover:bg-surface-soft">
+                            <Checkbox checked={compatible.includes(f.id)} onCheckedChange={(c) => toggleFabric(f.id, Boolean(c))} />
+                            <span className="size-5 shrink-0 rounded-full border border-border" style={{ backgroundColor: f.hex }} aria-hidden />
+                            <span className="truncate">{f.name}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })}
+                {errors.fabrics && <p role="alert" className="text-caption text-error">{errors.fabrics}</p>}
+              </div>
+            )}
+          </section>
+
+          <Separator />
+
+          <FieldGroup className="gap-5">
+            <Field>
+              <FieldLabel htmlFor="p-desc">توضیح کوتاه</FieldLabel>
+              <Textarea id="p-desc" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} className="resize-none rounded-sm p-4" placeholder="یک یا دو جمله برای مشتری…" />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="p-ai">مشخصات ظاهری برای هوش مصنوعی</FieldLabel>
+              <Textarea id="p-ai" rows={4} dir="ltr" value={aiNotes} onChange={(e) => setAiNotes(e.target.value)} className="resize-none rounded-sm p-4 text-start" placeholder="English, visual only: shape, arms, back and seat cushions, legs and their material, upholstery in the photo…" />
+              <FieldDescription>هرچه دقیق‌تر بنویسید، شکل مبل در تصویر ساخته‌شده درست‌تر می‌شود. فقط ظاهر را توصیف کنید.</FieldDescription>
+            </Field>
+            <div className="grid grid-cols-2 gap-4">
+              <Field>
+                <FieldLabel htmlFor="p-seats">ظرفیت نشستن</FieldLabel>
+                <Input id="p-seats" value={seats} onChange={(e) => setSeats(e.target.value)} placeholder="مثلاً ۳ تا ۴ نفر" />
+              </Field>
+              <Field data-invalid={Boolean(errors.sku)}>
+                <FieldLabel htmlFor="p-sku">کد کالا</FieldLabel>
+                <div className="flex gap-2">
+                  <Input id="p-sku" dir="ltr" value={sku} onChange={(e) => setSku(e.target.value)} placeholder="خودکار" aria-invalid={Boolean(errors.sku)} className="text-start" />
+                  <Button type="button" variant="outline" size="icon" aria-label="ساخت کد کالای خودکار" onClick={() => setSku(autoSku(category, existingSkus))}><Dices aria-hidden /></Button>
+                </div>
+                {errors.sku ? <FieldError>{errors.sku}</FieldError> : <FieldDescription>خالی بماند، سامانه یک کد می‌سازد.</FieldDescription>}
+              </Field>
+            </div>
+          </FieldGroup>
+        </form>
+
+        <SheetFooter className="flex-row items-center gap-3 border-t border-border-soft p-4">
+          {product && (
+            <Button type="button" variant="ghost" onClick={archive} className="text-text-secondary"><Archive aria-hidden /> {product.status === 'archived' ? 'بازگرداندن' : 'بایگانی'}</Button>
+          )}
+          <span className="flex-1" />
+          <Button type="button" variant="outline" size="lg" onClick={() => onOpenChange(false)}>انصراف</Button>
+          <Button type="submit" form="product-form" size="lg" disabled={pending}>{pending && <Spinner data-icon="inline-start" />} {product ? 'ذخیره‌ی تغییرات' : 'افزودن محصول'}</Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  )
+}

@@ -1,0 +1,68 @@
+import { lazy, Suspense, useEffect } from 'react'
+import type { ComponentType } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Toaster } from '@/components/ui/sonner'
+
+const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) =>
+  lazy(() => loader().then((m) => ({ default: m[name] })))
+
+const UploadRoomPage = page(() => import('./pages/customer/UploadRoomPage'), 'UploadRoomPage')
+const ProfilePage = page(() => import('./pages/customer/ProfilePage'), 'ProfilePage')
+const RecommendationsPage = page(() => import('./pages/customer/RecommendationsPage'), 'RecommendationsPage')
+const StudioPage = page(() => import('./pages/customer/StudioPage'), 'StudioPage')
+const ResultPage = page(() => import('./pages/customer/ResultPage'), 'ResultPage')
+
+const RequireAuth = page(() => import('@/components/Admin/AdminLayout'), 'RequireAuth')
+const LoginPage = page(() => import('./pages/admin/LoginPage'), 'LoginPage')
+const DashboardPage = page(() => import('./pages/admin/DashboardPage'), 'DashboardPage')
+const CustomersPage = page(() => import('./pages/admin/CustomersPage'), 'CustomersPage')
+const ConversationsPage = page(() => import('./pages/admin/ConversationsPage'), 'ConversationsPage')
+const ProductsPage = page(() => import('./pages/admin/ProductsPage'), 'ProductsPage')
+const FabricsPage = page(() => import('./pages/admin/FabricsPage'), 'FabricsPage')
+const CollectionsPage = page(() => import('./pages/admin/CollectionsPage'), 'CollectionsPage')
+const ProjectsPage = page(() => import('./pages/admin/ProjectsPage'), 'ProjectsPage')
+const AssistantPage = page(() => import('./pages/admin/AssistantPage'), 'AssistantPage')
+const SettingsPage = page(() => import('./pages/admin/SettingsPage'), 'SettingsPage')
+
+/** New route = new page: start at the top instead of inheriting the previous scroll position. */
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  return null
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <ScrollToTop />
+      <Suspense fallback={<div className="min-h-dvh bg-canvas" aria-busy="true" />}>
+        <Routes>
+          <Route path="/" element={<Navigate to="/start" replace />} />
+          <Route path="/start" element={<UploadRoomPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/recommendations" element={<RecommendationsPage />} />
+          <Route path="/studio" element={<StudioPage />} />
+          <Route path="/result" element={<ResultPage />} />
+
+          <Route path="/admin/login" element={<LoginPage />} />
+          <Route path="/admin" element={<RequireAuth />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="customers" element={<CustomersPage />} />
+            <Route path="conversations" element={<ConversationsPage />} />
+            <Route path="products" element={<ProductsPage />} />
+            <Route path="fabrics" element={<FabricsPage />} />
+            <Route path="collections" element={<CollectionsPage />} />
+            <Route path="projects" element={<ProjectsPage />} />
+            <Route path="assistant" element={<AssistantPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/start" replace />} />
+        </Routes>
+      </Suspense>
+      <Toaster />
+    </BrowserRouter>
+  )
+}
+
+export default App

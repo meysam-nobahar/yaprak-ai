@@ -1,0 +1,17 @@
+node_modules/
+dist/
+dist-ssr/
+*.log
+*.tmp
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# secrets and runtime data: never commit
+.env
+.env.*
+!.env.example
+*.local
+yaprak-api/data/
+yaprak-studio/.claude/

@@ -1,0 +1,247 @@
+/**
+ * YAPRAK AI Studio — Core TypeScript Models
+ * All interfaces for products, customers, conversations, projects, etc.
+ */
+
+// Product
+export interface Product {
+  id: string;
+  name: string;
+  sku: string;
+  category: 'sofa' | 'chair' | 'table' | 'storage';
+  collection: string;
+  /** Optional: products can be published without dimensions; the UI hides size info when absent. */
+  dimensions?: {
+    width: number;
+    height: number;
+    depth: number;
+  };
+  description: string;
+  seats: string;
+  /** English visual description used in the AI prompt (shape, legs, arms, cushions, materials). */
+  aiNotes?: string;
+  compatibleFabrics: string[];
+  tags: string[];
+  status: 'active' | 'draft' | 'archived';
+  images?: string[];
+  referenceImages?: string[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Fabric
+export interface Fabric {
+  id: string;
+  name: string;
+  code: string;
+  hex: string;
+  collectionId: string;
+  /** Primary texture photo (feeds the image model). Mirrors textures[0]. */
+  texture?: string;
+  /** All texture photos; the first one is the primary. */
+  textures?: string[];
+  tagline?: string;
+  palette?: string[];
+  properties: {
+    antiStain?: boolean;
+    petFriendly?: boolean;
+    waterResistant?: boolean;
+    durability: 1 | 2 | 3 | 4 | 5; // 1 = low, 5 = high
+    lightness: 1 | 2 | 3 | 4 | 5; // 1 = dark, 5 = light
+    warmth: 1 | 2 | 3 | 4 | 5; // 1 = cool, 5 = warm
+  };
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// FabricCollection
+export interface FabricCollection {
+  id: string;
+  name: string;
+  description?: string;
+  cover?: string;
+  createdAt: Date;
+}
+
+// Room Profile (from questionnaire)
+export interface RoomProfile {
+  type: 'living-room' | 'bedroom' | 'office' | 'dining-room';
+  dimensions: {
+    length: number;
+    width: number;
+  };
+  windows: number;
+  naturalLight: 'low' | 'medium' | 'high';
+  hasElevator: boolean;
+  elevatorDims?: {
+    width: number;
+    depth: number;
+    height: number;
+  };
+  fastDeliveryNeeded: boolean;
+  sofaUses: string[]; // "entertaining", "tv watching", "daily rest", "guest sleeping"
+  hasPet: boolean;
+  hasChild: boolean;
+  colorPreferences: string[]; // "light", "dark", "neutral", "warm"
+  dislikedColors: string[];
+  stylePreference: 'minimal' | 'modern' | 'classic' | 'scandinavian' | 'japandi' | 'rustic';
+  createdAt: Date;
+}
+
+// Design Project
+export interface DesignProject {
+  id: string;
+  customerId: string;
+  roomProfile: RoomProfile;
+  uploadedImageUrl?: string;
+  selectedProductId: string;
+  selectedFabricId: string;
+  generatedVersions: GeneratedVersion[];
+  chatHistory: Message[];
+  status: 'draft' | 'in-progress' | 'completed' | 'archived';
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Generated Version (from Gemini)
+export interface GeneratedVersion {
+  id: string;
+  imageUrl: string;
+  prompt: string;
+  modelUsed: string;
+  createdAt: Date;
+  isFavorite: boolean;
+}
+
+// Message in Conversation or Project Chat
+export interface Message {
+  id: string;
+  sender: 'customer' | 'ai' | 'admin';
+  text: string;
+  timestamp: Date;
+  type: 'text' | 'voice';
+  voiceUrl?: string;
+  attachments?: string[];
+}
+
+// Conversation (AI + Admin Chat)
+export interface Conversation {
+  id: string;
+  customerId: string;
+  projectId: string;
+  messages: Message[];
+  status: 'ai_active' | 'handoff_suggested' | 'human_assigned' | 'closed';
+  assignedAdminId?: string;
+  internalNotes: string;
+  suggestedAiReplies: string[]; // drafts only, never auto-sent
+  updatedAt: Date;
+}
+
+// Customer
+export interface Customer {
+  id: string;
+  phone: string;
+  name: string;
+  email?: string;
+  stage: 'new' | 'interested' | 'consultation' | 'quotation' | 'purchase' | 'follow-up';
+  assignedAdminId?: string;
+  projects: DesignProject[];
+  uploadedImages: string[];
+  preferences: Partial<RoomProfile>;
+  tags: string[];
+  internalNotes: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Admin User
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  role: 'admin' | 'manager' | 'support';
+  permissions: string[];
+  createdAt: Date;
+}
+
+// Generation Job (async, tracked by admin)
+export interface GenerationJob {
+  id: string;
+  projectId: string;
+  status: 'pending' | 'in-progress' | 'completed' | 'failed';
+  progress: number; // 0-100
+  createdAt: Date;
+  completedAt?: Date;
+  errorMessage?: string;
+}
+
+// AI Suggestion (from admin assistant)
+export interface AdminAiSuggestion {
+  id: string;
+  type: 'customer_outreach' | 'hotlead' | 'conversation_draft' | 'analytics';
+  title: string;
+  description: string;
+  actionText?: string;
+  targetId?: string; // customer ID, conversation ID, etc.
+  confidence: number; // 0-1
+  createdAt: Date;
+}
+
+// Auth State
+export interface AuthState {
+  isAuthenticated: boolean;
+  user?: AdminUser | Customer;
+  accessToken?: string;
+  refreshToken?: string;
+  expiresAt?: number;
+}
+
+// API Request/Response Types
+export interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  error?: {
+    code: string;
+    message: string;
+  };
+}
+
+export interface CreateProductInput {
+  name: string;
+  sku: string;
+  category: Product['category'];
+  collection: string;
+  dimensions: Product['dimensions'];
+  compatibleFabrics: string[];
+  tags: string[];
+  images?: string[];
+  referenceImages?: string[];
+}
+
+export interface CreateFabricInput {
+  name: string;
+  code: string;
+  hex: string;
+  collectionId: string;
+  properties: Fabric['properties'];
+  texture?: string;
+}
+
+export interface CreateCustomerInput {
+  phone: string;
+  name: string;
+  email?: string;
+}
+
+export interface CreateConversationInput {
+  customerId: string;
+  projectId: string;
+  initialMessage?: string;
+}
+
+// Type Literals (instead of enums for better tree-shaking)
+export type CRMStageLiteral = 'new' | 'interested' | 'consultation' | 'quotation' | 'purchase' | 'follow-up';
+export type ProjectStatusLiteral = 'draft' | 'in-progress' | 'completed' | 'archived';
+export type ConversationStatusLiteral = 'ai_active' | 'handoff_suggested' | 'human_assigned' | 'closed';
+export type AdminRoleLiteral = 'admin' | 'manager' | 'support';

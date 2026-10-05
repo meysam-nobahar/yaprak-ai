@@ -1,0 +1,115 @@
+# YAPRAK AI Studio: Progress Log
+
+Running log of what was done, in order. Newest entries at the bottom. Each entry says what changed and where, and what is still open.
+
+## Status snapshot (update at the end of each work block)
+
+| Area | State |
+|---|---|
+| Customer app (5 steps, RTL, mobile-first) | Done (mock services) |
+| Admin panel (login, dashboard, CRM, conversations, products, projects, assistant, settings) | Done (mock services) |
+| Catalog admin v2 (gallery, textures, collections, tags, import, optional dimensions) | Done |
+| Backend API (yaprak-api) + image generation pipeline | Backend DONE and tested (33 tests + live smoke test with mock provider). Frontend wiring: see log |
+
+## Plan for this block (user asleep, autonomous)
+
+1. Catalog admin v2
+   - Product form: gallery (cover + order), reference images for AI, free-form tags, dimensions OPTIONAL, quick-create, CSV import, quick-add from photos.
+   - Fabric form: texture images (primary texture feeds the AI), collection selector, swatch uses the texture photo.
+   - New "Fabric collections" page.
+   - Mock `uploadService` behind an interface so the real one is a drop-in.
+2. Backend (`yaprak-api/`) with image generation as priority one
+   - Contracts (zod / OpenAPI), job model, prompt builder, provider interface (Gemini + mock), storage, queue/worker, uploads, auth, tests.
+   - Frontend `httpGenerationService` + real before/after slider, switched on by `VITE_API_URL`.
+3. Docs + memory updated after every milestone.
+
+## Log
+
+### 2026-10-02: Admin panel complete
+- Built `/admin/*` (see `CLAUDE.md` key files). Verified: login, kanban drag and drop, add customer, conversation send, product form validation. No horizontal overflow at 360 / 900 / 1280 / 1440.
+- Open: catalog admin forms need rework (this block).
+
+### 2026-10-02: Catalog admin v2 DONE
+- Products: new editor (only name required, auto SKU, gallery + AI reference images, free tags, OPTIONAL dimensions, all-fabrics switch), CSV import with per-row validation + template, quick-add from photos. Verified in browser: name-only create, CSV with bad rows.
+- Fabrics: texture photos (primary feeds the AI), collection select, colour from texture (canvas), tagline. New pages /admin/fabrics and /admin/collections, nav updated.
+- Shared in-memory catalog (data/catalogDb.ts) so admin edits show in the customer app. Style tags are Persian-aware. Customer UI handles products without size/photos.
+- NEXT: backend (yaprak-api), image generation first.
+
+### 2026-10-02: Backend core DONE (yaprak-api)
+- Designed first: docs/IMAGE-GENERATION.md (pipeline, job lifecycle, HTTP API, provider interface, versioned prompt v1.0.0, safety).
+- Built: Fastify+TS+zod; uploads (magic-byte validation, EXIF strip, downscale), job queue/worker (retry with backoff, timeout, idempotency, daily cap, restart recovery), PromptBuilder + sanitiser, MockProvider (sharp) + GeminiProvider (REST), local/memory storage, JSON-file DB with seed (same ids as frontend), JWT admin auth (scrypt), admin CRUD for products/fabrics/collections + catalog uploads, monitoring endpoint.
+- Verified: npm test (33 pass), live run: upload -> POST /api/generations -> poll -> /files result image. Fixed a real bug found by tests (duplicate reference image sent twice).
+- Gemini provider was written without live API access: verify model id + response shape when a key is available.
+- NEXT: frontend wiring (api client, httpGeneration.service, CompareSlider real before/after, store result), then admin catalog -> API (optional), then final customer UI/UX polish.
+
+## RESUME INSTRUCTIONS (read this first if you are a fresh session)
+
+Project: `C:\Users\hp\Desktop\YAPRAK AI\yaprak-studio` (React 19 + Vite + Tailwind v4 + shadcn, RTL Persian). Read `CLAUDE.md` in the parent folder and the memory folder first. The user (Persian speaker) is asleep and wants autonomous progress. Reply/log in Persian where user-facing; keep this file in English.
+
+Order of work (do not skip ahead):
+1. **Catalog admin v2** (DONE, see log; the list below is kept for reference). Done: models (optional `dimensions`, `Fabric.textures`, `FabricCollection.cover`), `src/lib/catalog.ts`, `ProductImage`, `catalogDb` shared store, `upload.service`, `ImageUploader`, `TagInput`, new `ProductSheet`, `ProductImportDialog` (CSV + photos), `utils/csv`, `lib/productImport`. TODO: rewrite `pages/admin/ProductsPage.tsx` (products only; wire ProductSheet new props `collections`, `productCollections`, `existingSkus`; Import button; show `formatSize(p) ?? "-"`), new `pages/admin/FabricsPage.tsx` (collection chips, texture-photo swatches, editor with `ImageUploader` for textures + collection select + "color from texture" via canvas), new `pages/admin/CollectionsPage.tsx`, rewrite `FabricSheet`, add nav items `پارچه‌ها` `/admin/fabrics` and `کلکسیون پارچه` `/admin/collections` in `AdminLayout` + routes in `App.tsx`. Make style tags Persian-aware in `catalog.service` (filter matches key OR Persian label) and update mock product tags to Persian.
+2. **Backend `yaprak-api/`** (CORE DONE, see log; remaining item here is the frontend wiring) (sibling of `yaprak-studio`), image generation is priority one: Fastify + TypeScript + zod; contracts, job queue/worker, `PromptBuilder` (versioned, sanitises user notes), providers (`MockProvider` using sharp, `GeminiProvider` via REST `generateContent` with image parts), storage abstraction, uploads, auth, rate limit, vitest tests. Document in `docs/IMAGE-GENERATION.md` (architecture, API, prompts, job lifecycle). Frontend: `httpGenerationService` switched by `VITE_API_URL`, real before/after `CompareSlider`.
+3. **After the backend is done:** re-review the customer app UI/UX (screenshots at 375/768/1024/1440, headless Edge with `--force-prefers-reduced-motion`) and redesign anything that can look better.
+
+Rules: after every milestone append to the Log below AND update the memory file `project_yaprak_frontend_state.md`. Run `npx tsc -b --noEmit` and `npm run build` before declaring a step done. No demo/mock wording in the UI. Use shadcn components. Windows + Git Bash: write files with the Write tool, avoid heredocs with backslashes.
+
+## Frontend wiring to API (done)
+- Frontend `generationService` talks to yaprak-api (upload -> job -> poll) when `VITE_API_URL` is set (`.env.local`, dev proxy `/api`, `/files`). Result page shows a real before/after CompareSlider.
+- Server minimum upload size lowered 200px -> 100px so built-in sample rooms work (tests still 33/33).
+- Restart API: `cd yaprak-api; MOCK_DELAY_MS=1200 npx tsx src/index.ts`. Dev server for the frontend must be running separately (`npm run dev`).
+- Next: browser E2E recheck, then customer UI/UX redesign pass.
+
+## KIE.AI provider + admin AI settings (done)
+- `yaprak-api/src/generation/providers/kie.ts`: uploads images to KIE temp host (base64), createTask (model `google/nano-banana-edit`), polls `jobs/recordInfo`, downloads result. Selected automatically when `KIE_API_KEY` is set (see `.env`, gitignored; `.env.example` documents it). `npm start` loads `.env`.
+- Live test passed: real room + sofa + fabric -> 1344x658 image in ~20s.
+- Admin: real login against API when `VITE_API_URL` set (JWT in localStorage, 401 -> back to login); `ADMIN_PASSWORD` in `.env` is re-applied on each boot. New admin Settings tab "هوش مصنوعی": provider, model, masked key, prompt version, limits, stats, generation history with images/errors (`GET /api/admin/system`, `/api/admin/generations`).
+- TODO next: customer-flow browser E2E on real KIE, UX audit + fixes (list below), customer UI redesign pass.
+
+## MVP hardening pass (done)
+UX audit findings and fixes:
+1. Route change kept the previous scroll position (new page looked empty) -> `ScrollToTop` in `App.tsx`.
+2. Refresh mid-journey lost everything -> `project.store` persisted (`yaprak-project`); uploaded photos (blob URLs) are not persisted, sample rooms are.
+3. `/studio` without a room silently generated on a stock photo -> redirect to `/start`; `/result` without a result -> redirect to `/studio`.
+4. Admin catalog (products, fabrics, collections, image uploads) now talks to the API when `VITE_API_URL` is set (`services/catalogHttp.ts`); customer catalog reads the same API, so an admin edit reaches customers and the generator. Mock services remain for offline use.
+5. Customer upload page tells users their photo goes to the AI service (privacy).
+6. Admin settings tab list no longer shows a scrollbar on phones.
+Known limits / next:
+- CRM, conversations, dashboard, assistant, team still use mock data (no backend yet).
+- KIE temp file URLs expire (~3 days); results are downloaded and stored locally, so history is safe.
+- No retention job for old uploads in `yaprak-api/data` (add cron before production).
+- Run: `cd yaprak-api && npm start` (reads `.env`: KIE_API_KEY, ADMIN_PASSWORD, JWT_SECRET) and `cd yaprak-studio && npm run dev` (`.env.local`: VITE_API_URL=/).
+- Customer UI/UX redesign pass: next.
+
+## Status 2026-10-02 (end of session)
+- Start page hides mock "continue projects" when the API is on; privacy copy made honest (no profile/delete promise).
+- All checks: API tests 33/33, `tsc -b` clean, `vite build` ok, live KIE generation verified end-to-end in the browser (upload -> studio -> real result with CompareSlider).
+- Remaining ideas: deeper visual redesign of customer pages (current desktop/mobile already match the mockups), wire CRM/conversations to a real backend, retention job for uploads, production deploy notes.
+
+## Real catalog import (done)
+- Source: `Yaprak.pdf` (printed catalog). 16 real sofas extracted: Kia, Liam, Toya, Chilan L, Ronica, Goodman, Horizonte, Connery, Elf, Brasilia, Divani (L-shaped / modular) and Chilan, Elena, Lana, Larisa, Verta (straight / classic).
+- Single source of truth: `yaprak-api/src/db/catalog.json` (copied to `yaprak-studio/src/data/catalog.json`; keep both identical). Photos: `yaprak-studio/public/images/catalog/*.jpg` (white-background studio shots, normalized 4:3; gallery images for straight sofas). Dimensions only where the catalog prints them (Goodman, Horizonte, Connery, Divani, Brasilia have none -> left empty on purpose; seats left empty too).
+- Demo products (Milano/Loma/Arco/Nova) removed from seed, mock data and the live database (backup: `yaprak-api/data/db.backup-before-real-catalog.json`). Old test generations cleared.
+- New product field `aiNotes` (English visual description: shape, arms, cushions, legs, materials) -> sent in the prompt (prompt v1.1.0, "SOFA MODEL DETAILS"). Editable in admin product form.
+- Live check: Toya (L-shaped) + olive fabric rendered correctly in the room photo.
+- Fabrics are still the earlier sample set (not from the catalog).
+
+## Customer accounts, edit flow, chat + voice (done)
+- Customer sign-in/sign-up with username + password (`POST /api/customers/register|login`, `GET /api/customers/me`, scrypt, JWT role `customer`, 30 days). Admin routes reject customer tokens. `REQUIRE_CUSTOMER_LOGIN` (default on outside tests) gates uploads and generations; SMS login is the planned next step. Frontend: `AuthDialog`, `AccountMenu`, `customer.store`; a build that needs sign-in resumes automatically after login.
+- Result page redesigned: only the generated image is shown; "ویرایش پیش‌نمایش" opens `RefineDialog` (dialog on desktop, bottom sheet on phones) to change sofa model, fabric, notes and build a new version on the same room photo (upload id reused). After an edit the page switches to a before/after slider (new vs previous version, or vs original photo) with an on/off switch. Versions strip keeps every version with its own sofa/fabric.
+- `GenerationOverlay`: new waiting screen (customer's room scanned, sofa + fabric chip, percent, 4 stages, rotating tips). Shared hook `useGenerate` for studio and result.
+- Mobile bottom bar fix: `ActionBar` now leaves an in-flow spacer of its exact height.
+- Chat: `POST /api/chat` (SSE streaming) via CleanAPIs (`CHAT_MODEL=gemini-3.7-flash`, fallback `gpt-5.6-luna`); system prompt contains only the real catalog; if the gateway fails before the first word the answer comes from offline rules. Admin assistant uses `POST /api/admin/assistant` (grounded in server stats). Voice: CleanAPIs has no audio models, so dictation (fa-IR) and read-aloud use the browser's speech engines (Chrome/Edge).
+- NOTE: the CleanAPIs key currently returns "Billing verification failed" from the gateway (account payment), so chat answers come from the offline fallback until the account is fixed. Nothing else to change on our side.
+- Tests: 44 backend tests pass; frontend build clean.
+
+## Image generation outage (diagnosed)
+- Cause: KIE free accounts may upload only 30 files per 30 days via their file host (`kieai.redpandaai.co`); testing used it up -> every job failed with INVALID_REQUEST. createTask itself works (credit 40).
+- Fixes: upload cache (sha256 -> URL, `data/kie-uploads.json`, 40h), clear QUOTA failure code + admin-only `error.detail`, and `PUBLIC_BASE_URL`: when the API is publicly reachable the provider receives URLs (`/files/...`, `/images/...`) and never uploads. Needs either KIE credit top-up (lifts the free upload limit) or a public API URL.
+
+## Admin-editable models + Gemini-optimised prompt (done)
+- CleanAPIs has NO image output (tested: models list is text-only, /images/* is 404, modalities param ignored). It is used for chat and as a vision pre-pass (`generation/analysis.ts`: describes light, free wall, scale; fed into the prompt as {{room_analysis}}).
+- Image generation = Gemini via KIE (`google/nano-banana-edit`, cheap Gemini 2.5 Flash Image) or Google Gemini direct (`gemini-2.5-flash-image`, inline images, no upload host needed).
+- Prompt v2.0.0 (`generation/prompts.ts`): narrative template written for Gemini image editing; placeholders; admin can edit/validate/preview/reset; custom versions are labelled `custom-<hash>` on each result.
+- `SettingsService` (`src/settings`): runtime settings in db (provider, models, keys, chat base url, analysis toggle, prompt), layered over env; providers are rebuilt on change (Dynamic providers), no restart. Admin tab "مدل‌ها و پرامپت": provider/model/key, connection test, model list from the gateway, vision toggle, prompt editor with variable chips and live preview.
+- Still blocked locally: KIE free upload quota (see outage notes). Fix = paste a Google AI key in the admin panel and choose Gemini direct, top up KIE, or set PUBLIC_BASE_URL.
+- Tests: 55 backend tests pass.

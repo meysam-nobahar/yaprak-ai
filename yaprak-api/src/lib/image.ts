@@ -1,0 +1,79 @@
+import sharp from 'sharp'
+import type { Metadata } from 'sharp'
+import { badRequest } from './errors'
+
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+export const MAX_EDGE = 2048
+const ALLOWED = new Set(['jpeg', 'png', 'webp'])
+
+export interface NormalizedImage {
+  data: Buffer
+  mime: 'image/jpeg'
+  width: number
+  height: number
+}
+
+/**
+ * Validates by content (magic bytes via sharp, not the client's Content-Type), applies EXIF rotation,
+ * strips metadata (GPS etc.), flattens transparency, downsizes to MAX_EDGE and re-encodes as JPEG.
+ */
+export async function normalizeUpload(input: Buffer): Promise<NormalizedImage> {
+  if (input.length === 0) throw badRequest('EMPTY_FILE', 'فایل خالی است.')
+  if (input.length > MAX_UPLOAD_BYTES) throw badRequest('FILE_TOO_LARGE', 'حجم عکس باید حداکثر ۱۰ مگابایت باشد.')
+
+  let meta: Metadata
+  try {
+    meta = await sharp(input, { limitInputPixels: 80_000_000 }).metadata()
+  } catch {
+    throw badRequest('INVALID_IMAGE', 'این فایل یک عکس معتبر نیست.')
+  }
+  if (!meta.format || !ALLOWED.has(meta.format)) throw badRequest('UNSUPPORTED_TYPE', 'فقط JPG، PNG یا WebP پذیرفته می‌شود.')
+  if ((meta.width ?? 0) < 100 || (meta.height ?? 0) < 100) throw badRequest('IMAGE_TOO_SMALL', 'عکس خیلی کوچک است؛ دست‌کم ۱۰۰ پیکسل لازم است.')
+
+  const { data, info } = await sharp(input, { limitInputPixels: 80_000_000 })
+    .rotate()
+    .flatten({ background: '#ffffff' })
+    .resize({ width: MAX_EDGE, height: MAX_EDGE, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 90, mozjpeg: true })
+    .toBuffer({ resolveWithObject: true })
+
+  return { data, mime: 'image/jpeg', width: info.width, height: info.height }
+}
+
+/**
+ * Model output is never trusted: it must decode, be reasonably large and is re-encoded.
+ * If its aspect ratio drifted from the room photo, it is cover-cropped back to the photo's ratio.
+ */
+export async function finalizeResult(output: Buffer, target: { width: number; height: number }): Promise<NormalizedImage> {
+  let meta: Metadata
+  try {
+    meta = await sharp(output).metadata()
+  } catch {
+    throw badRequest('INVALID_OUTPUT', 'خروجی مدل تصویر معتبر نبود.')
+  }
+  const w = meta.width ?? 0
+  const h = meta.height ?? 0
+  if (Math.max(w, h) < 512) throw badRequest('OUTPUT_TOO_SMALL', 'خروجی مدل بسیار کوچک بود.')
+
+  const ratio = w / h
+  const want = target.width / target.height
+  let pipeline = sharp(output).flatten({ background: '#ffffff' })
+  if (Math.abs(ratio - want) / want > 0.12) {
+    const outW = Math.min(w, Math.round(Math.min(h, w / want) * want))
+    const outH = Math.round(outW / want)
+    pipeline = pipeline.resize({ width: outW, height: outH, fit: 'cover', position: 'centre' })
+  }
+  const { data, info } = await pipeline.jpeg({ quality: 90, mozjpeg: true }).toBuffer({ resolveWithObject: true })
+  return { data, mime: 'image/jpeg', width: info.width, height: info.height }
+}
+
+/** Reference photos (product / fabric) are downsized before being sent to the model: less cost, faster. */
+export async function prepareReference(input: Buffer, maxEdge = 1024): Promise<{ data: Buffer; mime: 'image/jpeg' }> {
+  const data = await sharp(input, { limitInputPixels: 80_000_000 })
+    .rotate()
+    .flatten({ background: '#ffffff' })
+    .resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 85 })
+    .toBuffer()
+  return { data, mime: 'image/jpeg' }
+}

@@ -1,0 +1,209 @@
+import { randomUUID } from 'node:crypto'
+import type { Config } from '../config'
+import type { CreateGeneration, GenerationJob, GenerationSnapshot, GenerationStage } from '../contracts'
+import type { Db } from '../db/store'
+import { badRequest, notFound, tooMany } from '../lib/errors'
+import { finalizeResult, prepareReference } from '../lib/image'
+import { loadImageByUrl } from '../storage'
+import type { Storage } from '../storage'
+import { failureMessage } from './messages'
+import type { SettingsService } from '../settings'
+import { analyzeRoom } from './analysis'
+import { buildPrompt } from './prompts'
+import { ProviderError } from './providers/types'
+import type { ImageProvider, ProviderImage } from './providers/types'
+
+const PROGRESS: Record<GenerationStage, number> = { queued: 5, preparing: 20, composing: 60, finishing: 90, done: 100 }
+const BACKOFF_MS = [1500, 4000, 8000]
+const MAX_PRODUCT_REFS = 3
+const MAX_FABRIC_REFS = 2
+
+export interface JobServiceDeps {
+  db: Db
+  storage: Storage
+  provider: ImageProvider
+  config: Pick<Config, 'GENERATION_CONCURRENCY' | 'GENERATION_TIMEOUT_MS' | 'GENERATION_MAX_ATTEMPTS' | 'DAILY_GENERATIONS_PER_CLIENT' | 'assetsDir'> & { PUBLIC_BASE_URL?: string }
+  /** Admin-editable prompt template and vision pre-pass; absent in tests that pin a provider. */
+  settings?: SettingsService
+  /** Test hook: scales retry backoff. */
+  backoffScale?: number
+}
+
+export class JobService {
+  private readonly queue: string[] = []
+  private active = 0
+  private waiters: (() => void)[] = []
+
+  constructor(private readonly deps: JobServiceDeps) {}
+
+  /** Re-queues jobs that were interrupted by a restart. */
+  recover(): void {
+    for (const job of this.deps.db.generations.filter((j) => j.status === 'running' || j.status === 'queued')) {
+      this.update(job.id, { status: 'queued', stage: 'queued', progress: PROGRESS.queued })
+      this.queue.push(job.id)
+    }
+    this.pump()
+  }
+
+  create(clientId: string, input: CreateGeneration, idempotencyKey?: string, customerId?: string): GenerationJob {
+    const { db, config } = this.deps
+
+    if (idempotencyKey) {
+      const existing = db.generations.find((j) => j.clientId === clientId && j.idempotencyKey === idempotencyKey)
+      if (existing) return existing
+    }
+
+    const since = Date.now() - 24 * 3600 * 1000
+    const recent = db.generations.filter((j) => j.clientId === clientId && Date.parse(j.createdAt) >= since).length
+    if (recent >= config.DAILY_GENERATIONS_PER_CLIENT) throw tooMany('سقف ساخت تصویر امروز شما پر شده است. فردا دوباره امتحان کنید.')
+
+    const upload = db.uploads.get(input.roomPhotoId)
+    if (!upload || upload.scope !== 'room' || upload.clientId !== clientId) throw badRequest('ROOM_PHOTO_NOT_FOUND', 'عکس اتاق پیدا نشد. دوباره آن را بارگذاری کنید.')
+
+    const product = db.products.get(input.productId)
+    if (!product || product.status !== 'active') throw badRequest('PRODUCT_NOT_FOUND', 'این مبل در دسترس نیست.')
+    const fabric = db.fabrics.get(input.fabricId)
+    if (!fabric) throw badRequest('FABRIC_NOT_FOUND', 'این پارچه در دسترس نیست.')
+    if (product.compatibleFabrics.length > 0 && !product.compatibleFabrics.includes(fabric.id)) {
+      throw badRequest('FABRIC_NOT_COMPATIBLE', 'این پارچه برای این مبل در دسترس نیست.')
+    }
+
+    const snapshot: GenerationSnapshot = {
+      product: { id: product.id, name: product.name, category: product.category, seats: product.seats, aiNotes: product.aiNotes || undefined, dimensions: product.dimensions, images: [...new Set([...product.referenceImages, ...product.images])] },
+      fabric: { id: fabric.id, name: fabric.name, hex: fabric.hex, properties: fabric.properties, images: [...new Set(fabric.textures.length ? fabric.textures : fabric.texture ? [fabric.texture] : [])] },
+    }
+
+    const job: GenerationJob = {
+      id: `gen_${randomUUID().replace(/-/g, '').slice(0, 20)}`,
+      clientId, customerId, projectId: input.projectId, status: 'queued', stage: 'queued', progress: PROGRESS.queued,
+      input, roomPhotoUrl: upload.url, snapshot, result: null, error: null, attempts: 0, idempotencyKey,
+      createdAt: new Date().toISOString(),
+    }
+    db.generations.upsert(job)
+    this.queue.push(job.id)
+    this.pump()
+    return job
+  }
+
+  get(id: string, clientId?: string): GenerationJob {
+    const job = this.deps.db.generations.get(id)
+    if (!job || (clientId && job.clientId !== clientId)) throw notFound('درخواست پیدا نشد.')
+    return job
+  }
+
+  list(clientId: string, projectId?: string): GenerationJob[] {
+    return this.deps.db.generations
+      .filter((j) => j.clientId === clientId && (!projectId || j.projectId === projectId))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  }
+
+  /** Resolves when nothing is queued or running (tests, graceful shutdown). */
+  idle(): Promise<void> {
+    if (this.active === 0 && this.queue.length === 0) return Promise.resolve()
+    return new Promise((resolve) => this.waiters.push(resolve))
+  }
+
+  private update(id: string, patch: Partial<GenerationJob>): GenerationJob {
+    const next = { ...this.deps.db.generations.get(id)!, ...patch }
+    this.deps.db.generations.upsert(next)
+    return next
+  }
+
+  private setStage(id: string, stage: GenerationStage) {
+    this.update(id, { stage, progress: PROGRESS[stage] })
+  }
+
+  private pump() {
+    while (this.active < this.deps.config.GENERATION_CONCURRENCY && this.queue.length) {
+      const id = this.queue.shift()!
+      this.active++
+      void this.run(id).finally(() => {
+        this.active--
+        this.pump()
+        if (this.active === 0 && this.queue.length === 0) this.waiters.splice(0).forEach((w) => w())
+      })
+    }
+  }
+
+  private async run(id: string): Promise<void> {
+    const { db, storage, provider, config } = this.deps
+    const started = Date.now()
+    const job0 = this.get(id)
+    const attempts = job0.attempts + 1
+    this.update(id, { status: 'running', stage: 'preparing', progress: PROGRESS.preparing, attempts, startedAt: job0.startedAt ?? new Date().toISOString() })
+
+    try {
+      const job = this.get(id)
+      const assets = { storage, assetsDir: config.assetsDir }
+
+      const roomBytes = await loadImageByUrl(job.roomPhotoUrl, assets).catch(() => {
+        throw new ProviderError('INVALID_REQUEST', 'room photo missing')
+      })
+      const room = db.uploads.get(job.input.roomPhotoId)
+      const roomSize = { width: room?.width ?? 1024, height: room?.height ?? 768 }
+
+      const publicUrl = (u: string) => (config.PUBLIC_BASE_URL && (u.startsWith('/files/') || u.startsWith('/images/')) ? `${config.PUBLIC_BASE_URL.replace(/\/+$/, '')}${u}` : undefined)
+      const images: ProviderImage[] = [{ role: 'room', mime: 'image/jpeg', data: roomBytes, url: publicUrl(job.roomPhotoUrl) }]
+      const productCount = await this.attach(images, 'product', job.snapshot.product.images, MAX_PRODUCT_REFS, assets, publicUrl)
+      const fabricCount = await this.attach(images, 'fabric', job.snapshot.fabric.images, MAX_FABRIC_REFS, assets, publicUrl)
+
+      const effective = this.deps.settings?.effective()
+      const roomAnalysis = effective ? await analyzeRoom(roomBytes, 'image/jpeg', effective) : ''
+      const prompt = buildPrompt({
+        product: job.snapshot.product, fabric: job.snapshot.fabric, productImageCount: productCount, fabricImageCount: fabricCount,
+        notes: job.input.notes, profile: job.input.profile, roomAnalysis,
+      }, effective?.promptTemplate)
+
+      this.setStage(id, 'composing')
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), config.GENERATION_TIMEOUT_MS)
+      let output
+      try {
+        output = await provider.generate({ prompt: prompt.text, images, timeoutMs: config.GENERATION_TIMEOUT_MS, signal: controller.signal })
+      } finally {
+        clearTimeout(timer)
+      }
+
+      this.setStage(id, 'finishing')
+      const final = await finalizeResult(output.image, roomSize).catch((e: unknown) => {
+        throw new ProviderError('NO_IMAGE', e instanceof Error ? e.message : 'bad output')
+      })
+      const saved = await storage.put(`generated/${id}.jpg`, final.data)
+
+      this.update(id, {
+        status: 'succeeded', stage: 'done', progress: PROGRESS.done, finishedAt: new Date().toISOString(), error: null,
+        result: { imageUrl: saved.url, width: final.width, height: final.height, model: output.model, promptVersion: prompt.version, durationMs: Date.now() - started },
+      })
+    } catch (e) {
+      const err = e instanceof ProviderError ? e : new ProviderError('UNKNOWN', e instanceof Error ? e.message : 'unknown')
+      if (err.retryable && attempts < config.GENERATION_MAX_ATTEMPTS) {
+        const wait = (BACKOFF_MS[attempts - 1] ?? 8000) * (this.deps.backoffScale ?? 1)
+        this.update(id, { status: 'queued', stage: 'queued', progress: PROGRESS.queued })
+        this.active++ // keep idle() honest while waiting to retry
+        setTimeout(() => {
+          this.active--
+          this.queue.push(id)
+          this.pump()
+        }, wait)
+        return
+      }
+      this.update(id, { status: 'failed', stage: 'done', progress: PROGRESS.done, finishedAt: new Date().toISOString(), error: { code: err.code, message: failureMessage(err.code), detail: err.message.slice(0, 300) } })
+    }
+  }
+
+  /** Loads up to `limit` reference images; missing files are skipped instead of failing the job. */
+  private async attach(into: ProviderImage[], role: 'product' | 'fabric', urls: string[], limit: number, assets: { storage: Storage; assetsDir: string }, publicUrl: (u: string) => string | undefined = () => undefined): Promise<number> {
+    let count = 0
+    for (const url of urls) {
+      if (count >= limit) break
+      try {
+        const ref = await prepareReference(await loadImageByUrl(url, assets))
+        into.push({ role, mime: ref.mime, data: ref.data, url: publicUrl(url) })
+        count++
+      } catch {
+        /* skip unreadable reference */
+      }
+    }
+    return count
+  }
+}

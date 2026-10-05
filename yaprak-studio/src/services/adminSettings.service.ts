@@ -1,0 +1,59 @@
+import { API_ENABLED, apiFetch } from '@/lib/api'
+
+export interface KeyState {
+  configured: boolean
+  hint: string | null
+  source: 'admin' | 'env' | 'none'
+}
+
+export interface AdminSettings {
+  image: { provider: 'mock' | 'kie' | 'gemini'; providerSource: 'admin' | 'env'; kieModel: string; geminiModel: string; kieKey: KeyState; geminiKey: KeyState }
+  chat: { model: string; fallbackModel: string; baseUrl: string; key: KeyState }
+  analysis: { enabled: boolean; model: string }
+  prompt: { template: string; isDefault: boolean; version: string; defaultTemplate: string }
+  updatedAt: string
+  templateVars: { name: string; description: string; required?: boolean }[]
+  products: { id: string; name: string }[]
+  fabrics: { id: string; name: string }[]
+}
+
+/** `undefined` = unchanged, `null` = remove the override and fall back to the server environment. */
+export interface SettingsPatch {
+  image?: { provider?: 'mock' | 'kie' | 'gemini' | null; kieModel?: string | null; geminiModel?: string | null; kieApiKey?: string | null; geminiApiKey?: string | null }
+  chat?: { model?: string | null; fallbackModel?: string | null; apiKey?: string | null; baseUrl?: string | null }
+  analysis?: { enabled?: boolean | null; model?: string | null }
+  promptTemplate?: string | null
+}
+
+export interface ChatModelInfo {
+  id: string
+  vision: boolean
+  webSearch: boolean
+}
+
+export interface IAdminSettingsService {
+  /** null when the app runs without a server. */
+  load(): Promise<AdminSettings | null>
+  save(patch: SettingsPatch): Promise<AdminSettings>
+  test(target: 'image' | 'chat'): Promise<{ ok: boolean; message: string }>
+  chatModels(): Promise<ChatModelInfo[]>
+  preview(input: { productId: string; fabricId: string; template?: string; notes?: string }): Promise<{ text: string; version: string; characters: number }>
+}
+
+const offline: IAdminSettingsService = {
+  load: async () => null,
+  save: async () => { throw new Error('سرور متصل نیست.') },
+  test: async () => ({ ok: false, message: 'سرور متصل نیست.' }),
+  chatModels: async () => [],
+  preview: async () => { throw new Error('سرور متصل نیست.') },
+}
+
+const http: IAdminSettingsService = {
+  load: () => apiFetch<AdminSettings>('/api/admin/settings'),
+  save: (patch) => apiFetch<AdminSettings>('/api/admin/settings', { method: 'PUT', json: patch }).then((s) => apiFetch<AdminSettings>('/api/admin/settings').then((full) => ({ ...full, ...s, templateVars: full.templateVars, products: full.products, fabrics: full.fabrics }))),
+  test: (target) => apiFetch<{ ok: boolean; message: string }>('/api/admin/settings/test', { method: 'POST', json: { target } }),
+  chatModels: () => apiFetch<ChatModelInfo[]>('/api/admin/chat/models'),
+  preview: (input) => apiFetch('/api/admin/prompt/preview', { method: 'POST', json: input }),
+}
+
+export const adminSettingsService: IAdminSettingsService = API_ENABLED ? http : offline

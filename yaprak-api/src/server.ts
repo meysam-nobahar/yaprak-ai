@@ -1,0 +1,78 @@
+import cors from '@fastify/cors'
+import jwt from '@fastify/jwt'
+import multipart from '@fastify/multipart'
+import rateLimit from '@fastify/rate-limit'
+import Fastify from 'fastify'
+import type { FastifyInstance } from 'fastify'
+import { ZodError } from 'zod'
+import { DynamicChat, DynamicImageProvider, SettingsService } from './settings'
+import type { ChatProvider } from './chat/types'
+import type { Config } from './config'
+import { hashPassword, seedCatalogIfEmpty } from './db/seed'
+import type { Db } from './db/store'
+import { JobService } from './generation/service'
+import type { ImageProvider } from './generation/providers/types'
+import { AppError } from './lib/errors'
+import { MAX_UPLOAD_BYTES } from './lib/image'
+import { registerAdmin } from './routes/admin'
+import { registerChat } from './routes/chat'
+import { registerCustomers } from './routes/customers'
+import type { Ctx } from './routes/context'
+import { registerPublic } from './routes/public'
+import type { Storage } from './storage'
+
+export interface AppDeps {
+  config: Config
+  db: Db
+  storage: Storage
+  /** Omit to use whatever the admin settings select (the normal case). */
+  provider?: ImageProvider
+  chat?: ChatProvider
+  logger?: boolean
+  backoffScale?: number
+}
+
+export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; jobs: JobService }> {
+  const { config, db, storage } = deps
+  const app = Fastify({ logger: deps.logger ?? false, trustProxy: true, bodyLimit: 1024 * 1024 })
+
+  await app.register(cors, { origin: config.CORS_ORIGIN.split(',').map((s) => s.trim()), allowedHeaders: ['content-type', 'authorization', 'x-client-id', 'idempotency-key'] })
+  await app.register(rateLimit, {
+    max: 240, timeWindow: '1 minute',
+    errorResponseBuilder: () => ({ error: { code: 'RATE_LIMITED', message: 'درخواست‌ها زیاد است. کمی بعد دوباره امتحان کنید.' } }),
+  })
+  await app.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 4 } })
+  await app.register(jwt, { secret: config.JWT_SECRET })
+
+  app.setErrorHandler((err, _req, reply) => {
+    if (err instanceof AppError) return reply.code(err.status).send({ error: { code: err.code, message: err.message } })
+    if (err instanceof ZodError) {
+      const first = err.issues[0]
+      return reply.code(400).send({ error: { code: 'VALIDATION', message: first?.message ?? 'اطلاعات واردشده معتبر نیست.', field: first?.path.join('.') } })
+    }
+    const status = (err as { statusCode?: number }).statusCode
+    if (status && status < 500) return reply.code(status).send({ error: { code: 'BAD_REQUEST', message: 'درخواست معتبر نیست.' } })
+    app.log.error(err)
+    return reply.code(500).send({ error: { code: 'INTERNAL', message: 'مشکلی پیش آمد. دوباره امتحان کنید.' } })
+  })
+  app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'پیدا نشد.' } }))
+
+  seedCatalogIfEmpty(db)
+  const admin = db.users.find((u) => u.email === config.ADMIN_EMAIL)
+  // An explicitly configured ADMIN_PASSWORD is the source of truth and is re-applied on every boot.
+  if (!admin || !config.generatedAdminPassword) {
+    db.users.upsert({ ...(admin ?? { id: 'adm-1', name: 'مدیر یاپراک', email: config.ADMIN_EMAIL, role: 'admin' as const }), passwordHash: hashPassword(config.ADMIN_PASSWORD) })
+  }
+
+  const settings = new SettingsService(db, config)
+  const provider = deps.provider ?? new DynamicImageProvider(settings)
+  const jobs = new JobService({ db, storage, provider, config, settings: deps.provider ? undefined : settings, backoffScale: deps.backoffScale })
+  const ctx: Ctx = { config, db, storage, jobs, chat: deps.chat ?? new DynamicChat(settings), settings }
+  registerPublic(app, ctx)
+  registerAdmin(app, ctx)
+  registerCustomers(app, ctx)
+  registerChat(app, ctx)
+  jobs.recover()
+
+  return { app, jobs }
+}

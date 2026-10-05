@@ -1,0 +1,130 @@
+[
+  {
+    "id": "prd-kia-l", "sku": "YP-KIA-L", "name": "کیا", "category": "sofa", "collection": "مبل ال‌شکل",
+    "seats": "۴ تا ۵ نفر", "dimensions": { "width": 285, "depth": 167, "height": 90 },
+    "description": "مبل ال‌شکل با شزلنگ سمت راست، پشتی‌های بلند با لبه‌ی هدرست و دسته‌های نرم. پایه‌های باریک چوب بلوط.",
+    "tags": ["مدرن", "مینیمال", "ال‌شکل"],
+    "images": ["/images/catalog/kia-l.jpg"], "referenceImages": ["/images/catalog/kia-l.jpg"],
+    "aiNotes": "L-shaped sectional with the chaise on the right. Three separate tall rectangular back cushions with a slightly raised headrest edge, low box seat cushions, slim padded armrests, a tufted chaise cushion. Slender tapered dark oak legs. Smooth woven fabric (charcoal grey in the reference photo)."
+  },
+  {
+    "id": "prd-liam", "sku": "YP-LIAM", "name": "لیام", "category": "sofa", "collection": "مبل ال‌شکل",
+    "seats": "۶ نفر یا بیشتر", "dimensions": { "width": 412, "depth": 180, "height": 73 },
+    "description": "مبل ماژولار بسیار بلند با شزلنگ، میز کناری یکپارچه و پایه‌های آلومینیومی باریک.",
+    "tags": ["مدرن", "مینیمال", "ماژولار"],
+    "images": ["/images/catalog/liam.jpg"], "referenceImages": ["/images/catalog/liam.jpg"],
+    "aiNotes": "Very long, low modular sofa: chaise module on the right and a thin built-in side-table shelf between two modules. Loose rectangular back cushions and small lumbar cushions, slim low arms. Thin angled aluminium legs in dark metal. Light grey woven fabric in the reference photo."
+  },
+  {
+    "id": "prd-toya-l", "sku": "YP-TOYA-L", "name": "تویا", "category": "sofa", "collection": "مبل ال‌شکل",
+    "seats": "۵ تا ۶ نفر", "dimensions": { "width": 336, "depth": 177, "height": 80 },
+    "description": "مبل ال‌شکل با شزلنگ سمت راست، نشیمن‌های ضخیم و پایه‌ی چوبی بلوط با ریل پایه.",
+    "tags": ["مدرن", "اسکاندیناوی", "ال‌شکل"],
+    "images": ["/images/catalog/toya-l.jpg"], "referenceImages": ["/images/catalog/toya-l.jpg"],
+    "aiNotes": "L-shaped sectional, chaise on the right. Three thick square seat cushions, three tall rectangular back cushions, wide block armrests, clean straight stitching. Raised on a visible warm-brown oak plinth rail with short oak legs. Light grey woven fabric in the reference photo."
+  },
+  {
+    "id": "prd-chilan-l", "sku": "YP-CHILAN-L", "name": "چیلان ال", "category": "sofa", "collection": "مبل ال‌شکل",
+    "seats": "۵ نفر", "dimensions": { "width": 320, "depth": 190, "height": 85 },
+    "description": "مبل ال‌شکل با کوبیدگی دکمه‌ای عمیق روی نشیمن و پشتی، شزلنگ سمت راست و پایه‌های آلومینیومی بلند.",
+    "tags": ["مدرن", "کلاسیک", "ال‌شکل"],
+    "images": ["/images/catalog/chilan-l.jpg"], "referenceImages": ["/images/catalog/chilan-l.jpg"],
+    "aiNotes": "L-shaped sectional with chaise on the right. Deep button-tufted seat and back panels, low continuous back, squared arms of the same height as the back. Tall slim polished aluminium legs. Dark plush velvet-like fabric (charcoal) in the reference photo."
+  },
+  {
+    "id": "prd-ronica", "sku": "YP-RONICA", "name": "رونیکا", "category": "sofa", "collection": "مبل ال‌شکل",
+    "seats": "۵ تا ۶ نفر", "dimensions": { "width": 358, "depth": 180, "height": 90 },
+    "description": "مبل ال‌شکل کم‌ارتفاع با شزلنگ دکمه‌ای و پایه‌های آهنی آبکاری‌شده به شکل V.",
+    "tags": ["مدرن", "ال‌شکل"],
+    "images": ["/images/catalog/ronica.jpg"], "referenceImages": ["/images/catalog/ronica.jpg"],
+    "aiNotes": "Low-profile L-shaped sofa, chaise on the right with a tufted top. Thin squared arm only on the left end, three loose back cushions. Distinctive thin angled V-shaped plated-iron wire legs. Dark charcoal textured fabric in the reference photo."
+  },
+  {
+    "id": "prd-goodman", "sku": "YP-GOODMAN", "name": "گودمن", "category": "sofa", "collection": "مبل ال‌شکل",
+    "seats": "", "dimensions": null,
+    "description": "مبل ماژولار بسیار کم‌ارتفاع و عمیق با نشیمن‌های بلوکی و کوسن‌های بزرگ. پایه‌ی آهنی.",
+    "tags": ["مدرن", "مینیمال", "ماژولار"],
+    "images": ["/images/catalog/goodman.jpg"], "referenceImages": ["/images/catalog/goodman.jpg"],
+    "aiNotes": "Very long, very low and deep modular sofa made of block seat modules with a subtle quilted channel texture on the seat. Large loose square pillows leaning at the back and ends, no visible legs (low shadow gap). Light grey woven fabric in the reference photo."
+  },
+  {
+    "id": "prd-horizonte", "sku": "YP-HORIZONTE", "name": "هوریزونته", "category": "sofa", "collection": "مبل ال‌شکل",
+    "seats": "", "dimensions": null,
+    "description": "مبل عمیق و کم‌ارتفاع با کوسن‌های بزرگ، دسته‌ی ضخیم و سکوی چوبی تیره در یک سمت.",
+    "tags": ["مدرن", "ماژولار"],
+    "images": ["/images/catalog/horizonte.jpg"], "referenceImages": ["/images/catalog/horizonte.jpg"],
+    "aiNotes": "Low, deep modular sofa with large soft square cushions, a thick block arm on the right and an extended dark-wood platform shelf on the left end. Sits on a dark plinth base with no visible legs. Grey bouclé-like woven fabric in the reference photo."
+  },
+  {
+    "id": "prd-connery", "sku": "YP-CONNERY", "name": "کانری", "category": "sofa", "collection": "مبل ال‌شکل",
+    "seats": "", "dimensions": null,
+    "description": "مبل بلند و کم‌ارتفاع چهارنفره با میز کوچک متصل در انتهای سمت راست و پایه‌های بلوکی تیره.",
+    "tags": ["مدرن", "مینیمال", "ماژولار"],
+    "images": ["/images/catalog/connery.jpg"], "referenceImages": ["/images/catalog/connery.jpg"],
+    "aiNotes": "Long low four-seat sofa with wide seat modules, large square back cushions and extra throw cushions, a tall slim arm on the left and a slim table shelf attached at the right end. Resting on dark block feet. Tan leather in the reference photo."
+  },
+  {
+    "id": "prd-elf", "sku": "YP-ELF", "name": "الف", "category": "sofa", "collection": "مبل راحتی",
+    "seats": "۲ نفر", "dimensions": { "width": 130, "depth": 94, "height": 63 },
+    "description": "مبل دو ماژول با لبه‌های گرد، شزلنگ کم‌پشتی و پایه‌های کوتاه بلوط. مناسب فضاهای کوچک.",
+    "tags": ["مینیمال", "ژاپندی", "اسکاندیناوی"],
+    "images": ["/images/catalog/elf.jpg"], "referenceImages": ["/images/catalog/elf.jpg"],
+    "aiNotes": "Compact two-module sofa with soft rounded edges: left module is a chaise with a low back, right module has a thick rounded arm. Two large rectangular back cushions. Very short oak feet, almost floor-level. Light grey bouclé fabric in the reference photo."
+  },
+  {
+    "id": "prd-brasilia", "sku": "YP-BRASILIA", "name": "برزیلیا", "category": "sofa", "collection": "مبل راحتی",
+    "seats": "", "dimensions": null,
+    "description": "مبل سه‌نفره با چهارچوب چوب گردو، پایه‌های فلزی باریک و نیمکت چوبی شیاردار در انتهای سمت راست.",
+    "tags": ["مدرن", "روستیک"],
+    "images": ["/images/catalog/brasilia.jpg"], "referenceImages": ["/images/catalog/brasilia.jpg"],
+    "aiNotes": "Three-seat sofa with a squared walnut frame and side panel on the left, two plump back cushions, a flat seat run, slender dark metal legs, and an extended slatted walnut bench platform at the right end. Black leather in the reference photo."
+  },
+  {
+    "id": "prd-divani", "sku": "YP-DIVANI", "name": "دیوانی", "category": "sofa", "collection": "مبل ال‌شکل",
+    "seats": "", "dimensions": null,
+    "description": "مبل با شزلنگ دکمه‌ای (پوف بزرگ) سمت چپ، دسته‌ی بلند سمت راست و کوسن‌های مستطیلی بزرگ.",
+    "tags": ["مینیمال", "مدرن"],
+    "images": ["/images/catalog/divani.jpg"], "referenceImages": ["/images/catalog/divani.jpg"],
+    "aiNotes": "Chaise-style sofa: right module with a thick seat and a high straight arm, two big rectangular back cushions and a small side cushion; left module is a long tufted ottoman-like lounger without a back. Low dark block feet. Warm grey woven fabric in the reference photo."
+  },
+  {
+    "id": "prd-chilan", "sku": "YP-CHILAN", "name": "چیلان", "category": "sofa", "collection": "مبل راحتی",
+    "seats": "۳ نفر", "dimensions": { "width": 210, "depth": 90, "height": 75 },
+    "description": "مبل سه‌نفره با دسته‌های صاف، پشتی دوتکه و پایه‌های آلومینیومی باریک. در سایزهای تک، دونفره و سه‌نفره.",
+    "tags": ["مدرن", "کلاسیک", "سه‌نفره"],
+    "images": ["/images/catalog/chilan.jpg", "/images/catalog/chilan-2.jpg", "/images/catalog/chilan-3.jpg"], "referenceImages": ["/images/catalog/chilan.jpg"],
+    "aiNotes": "Straight three-seater with straight square padded arms, a two-cushion back with light tufting, a slim seat and slim polished aluminium legs. Blue-grey woven fabric in the reference photo."
+  },
+  {
+    "id": "prd-elena", "sku": "YP-ELENA", "name": "النا", "category": "sofa", "collection": "مبل راحتی",
+    "seats": "۳ تا ۴ نفر", "dimensions": { "width": 234, "depth": 96, "height": 63 },
+    "description": "مبل چستر کم‌ارتفاع با کوبیدگی دکمه‌ای، دسته‌های گرد و پایه‌های چوبی خراطی‌شده.",
+    "tags": ["کلاسیک", "چستر"],
+    "images": ["/images/catalog/elena.jpg", "/images/catalog/elena-2.jpg"], "referenceImages": ["/images/catalog/elena.jpg"],
+    "aiNotes": "Low Chesterfield-style sofa: deep button-tufted back with rolled scroll arms and nail-head trim, a flat seat cushion, exposed turned wooden legs with a wooden base rail. Beige linen in the reference photo."
+  },
+  {
+    "id": "prd-lana", "sku": "YP-LANA", "name": "لانا", "category": "sofa", "collection": "مبل راحتی",
+    "seats": "۳ نفر", "dimensions": { "width": 217, "depth": 95, "height": 75 },
+    "description": "مبل مکعبی با پشتی و دسته‌های بلند دکمه‌ای، کوسن بالشی بلند روی نشیمن و پایه‌های راست تیره.",
+    "tags": ["کلاسیک", "مدرن", "سه‌نفره"],
+    "images": ["/images/catalog/lana.jpg", "/images/catalog/lana-2.jpg", "/images/catalog/lana-3.jpg"], "referenceImages": ["/images/catalog/lana.jpg"],
+    "aiNotes": "Boxy straight sofa with a high squared back and arms of the same height, button-tufted inner back and arm panels, a long bolster cushion lying along the seat, and straight tapered dark legs. Light grey woven fabric in the reference photo."
+  },
+  {
+    "id": "prd-larisa", "sku": "YP-LARISA", "name": "لاریسا", "category": "sofa", "collection": "مبل راحتی",
+    "seats": "۳ نفر", "dimensions": { "width": 226, "depth": 93, "height": 75 },
+    "description": "مبل چسترفیلد با کوبیدگی دکمه‌ای روی پشتی و دسته‌ها، جلوی نشیمن کوبیده و پایه‌های چوبی گرد کوتاه.",
+    "tags": ["کلاسیک", "چستر"],
+    "images": ["/images/catalog/larisa.jpg", "/images/catalog/larisa-2.jpg", "/images/catalog/larisa-3.jpg"], "referenceImages": ["/images/catalog/larisa.jpg"],
+    "aiNotes": "Chesterfield sofa: button-tufted back and arms, rolled arms the same height as the back, tufted front fascia under the seat, two seat cushions, short turned wooden bun feet. Cream/beige linen in the reference photo."
+  },
+  {
+    "id": "prd-verta", "sku": "YP-VERTA", "name": "ورتا", "category": "sofa", "collection": "مبل راحتی",
+    "seats": "۳ نفر", "dimensions": { "width": 220, "depth": 108, "height": 83 },
+    "description": "مبل کلاسیک با دسته‌های گرد، پشتی بلند و راست، نشیمن‌های جدا و پایه‌های چوبی گرد.",
+    "tags": ["کلاسیک", "روستیک", "سه‌نفره"],
+    "images": ["/images/catalog/verta.jpg", "/images/catalog/verta-2.jpg", "/images/catalog/verta-3.jpg"], "referenceImages": ["/images/catalog/verta.jpg"],
+    "aiNotes": "Classic English roll-arm sofa with a tall straight back made of three back cushions, three loose seat cushions with piped edges, softly rolled arms and short turned wooden bun feet. Beige linen in the reference photo."
+  }
+]
