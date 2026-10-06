@@ -6,8 +6,16 @@ export interface KeyState {
   source: 'admin' | 'env' | 'none'
 }
 
+export type ImageService = 'mock' | 'kie' | 'gemini' | 'openrouter'
+
+export interface ImageModelInfo {
+  id: string
+  name: string
+  note: string
+}
+
 export interface AdminSettings {
-  image: { provider: 'mock' | 'kie' | 'gemini'; providerSource: 'admin' | 'env'; kieModel: string; geminiModel: string; kieKey: KeyState; geminiKey: KeyState }
+  image: { provider: ImageService; providerSource: 'admin' | 'env'; kieModel: string; geminiModel: string; openrouterModel: string; kieKey: KeyState; geminiKey: KeyState; openrouterKey: KeyState }
   chat: { model: string; fallbackModel: string; baseUrl: string; key: KeyState }
   analysis: { enabled: boolean; model: string }
   prompt: { template: string; isDefault: boolean; version: string; defaultTemplate: string }
@@ -19,7 +27,7 @@ export interface AdminSettings {
 
 /** `undefined` = unchanged, `null` = remove the override and fall back to the server environment. */
 export interface SettingsPatch {
-  image?: { provider?: 'mock' | 'kie' | 'gemini' | null; kieModel?: string | null; geminiModel?: string | null; kieApiKey?: string | null; geminiApiKey?: string | null }
+  image?: { provider?: ImageService | null; kieModel?: string | null; geminiModel?: string | null; openrouterModel?: string | null; kieApiKey?: string | null; geminiApiKey?: string | null; openrouterApiKey?: string | null }
   chat?: { model?: string | null; fallbackModel?: string | null; apiKey?: string | null; baseUrl?: string | null }
   analysis?: { enabled?: boolean | null; model?: string | null }
   promptTemplate?: string | null
@@ -37,6 +45,7 @@ export interface IAdminSettingsService {
   save(patch: SettingsPatch): Promise<AdminSettings>
   test(target: 'image' | 'chat'): Promise<{ ok: boolean; message: string }>
   chatModels(): Promise<ChatModelInfo[]>
+  imageModels(): Promise<ImageModelInfo[]>
   preview(input: { productId: string; fabricId: string; template?: string; notes?: string }): Promise<{ text: string; version: string; characters: number }>
 }
 
@@ -45,6 +54,7 @@ const offline: IAdminSettingsService = {
   save: async () => { throw new Error('سرور متصل نیست.') },
   test: async () => ({ ok: false, message: 'سرور متصل نیست.' }),
   chatModels: async () => [],
+  imageModels: async () => [],
   preview: async () => { throw new Error('سرور متصل نیست.') },
 }
 
@@ -53,6 +63,7 @@ const http: IAdminSettingsService = {
   save: (patch) => apiFetch<AdminSettings>('/api/admin/settings', { method: 'PUT', json: patch }).then((s) => apiFetch<AdminSettings>('/api/admin/settings').then((full) => ({ ...full, ...s, templateVars: full.templateVars, products: full.products, fabrics: full.fabrics }))),
   test: (target) => apiFetch<{ ok: boolean; message: string }>('/api/admin/settings/test', { method: 'POST', json: { target } }),
   chatModels: () => apiFetch<ChatModelInfo[]>('/api/admin/chat/models'),
+  imageModels: () => apiFetch<ImageModelInfo[]>('/api/admin/image/models'),
   preview: (input) => apiFetch('/api/admin/prompt/preview', { method: 'POST', json: input }),
 }
 

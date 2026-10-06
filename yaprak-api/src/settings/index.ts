@@ -7,14 +7,17 @@ import type { Db } from '../db/store'
 import { GeminiProvider } from '../generation/providers/gemini'
 import { KieProvider } from '../generation/providers/kie'
 import { MockProvider } from '../generation/providers/mock'
+import { OpenRouterProvider } from '../generation/providers/openrouter'
 import type { ImageProvider, ProviderRequest, ProviderResult } from '../generation/providers/types'
 import { DEFAULT_TEMPLATE, promptVersionFor, validateTemplate } from '../generation/prompts'
 import { badRequest } from '../lib/errors'
 import path from 'node:path'
 
+export type ImageService = 'mock' | 'kie' | 'gemini' | 'openrouter'
+
 export interface StoredSettings {
   id: 'main'
-  image?: { provider?: 'mock' | 'kie' | 'gemini'; kieModel?: string; geminiModel?: string; kieApiKey?: string; geminiApiKey?: string }
+  image?: { provider?: ImageService; kieModel?: string; geminiModel?: string; kieApiKey?: string; geminiApiKey?: string; openrouterModel?: string; openrouterApiKey?: string }
   chat?: { model?: string; fallbackModel?: string; apiKey?: string; baseUrl?: string }
   analysis?: { enabled?: boolean; model?: string }
   promptTemplate?: string
@@ -22,7 +25,7 @@ export interface StoredSettings {
 }
 
 export interface EffectiveSettings {
-  image: { provider: 'mock' | 'kie' | 'gemini'; kieModel: string; geminiModel: string; kieApiKey?: string; geminiApiKey?: string }
+  image: { provider: ImageService; kieModel: string; geminiModel: string; openrouterModel: string; kieApiKey?: string; geminiApiKey?: string; openrouterApiKey?: string }
   chat: { model: string; fallbackModel: string; apiKey?: string; baseUrl: string }
   analysis: { enabled: boolean; model: string }
   promptTemplate?: string
@@ -34,7 +37,9 @@ const text = z.string().trim().min(1).max(120)
 /** `undefined` = leave as is, `null` = remove the admin override (fall back to the server environment). */
 export const SettingsPatchSchema = z.object({
   image: z.object({
-    provider: z.enum(['mock', 'kie', 'gemini']).nullish(),
+    provider: z.enum(['mock', 'kie', 'gemini', 'openrouter']).nullish(),
+    openrouterModel: text.nullish(),
+    openrouterApiKey: key.nullish(),
     kieModel: text.nullish(),
     geminiModel: text.nullish(),
     kieApiKey: key.nullish(),
@@ -72,10 +77,11 @@ export class SettingsService {
     const c = this.config
     const kieApiKey = s.image?.kieApiKey ?? c.KIE_API_KEY
     const geminiApiKey = s.image?.geminiApiKey ?? c.GEMINI_API_KEY
+    const openrouterApiKey = s.image?.openrouterApiKey ?? c.OPENROUTER_API_KEY
     const chatKey = s.chat?.apiKey ?? c.CLEANAPIS_API_KEY
     const provider = s.image?.provider ?? c.provider
     return {
-      image: { provider, kieModel: s.image?.kieModel ?? c.KIE_IMAGE_MODEL, geminiModel: s.image?.geminiModel ?? c.GEMINI_IMAGE_MODEL, kieApiKey, geminiApiKey },
+      image: { provider, kieModel: s.image?.kieModel ?? c.KIE_IMAGE_MODEL, geminiModel: s.image?.geminiModel ?? c.GEMINI_IMAGE_MODEL, openrouterModel: s.image?.openrouterModel ?? c.OPENROUTER_IMAGE_MODEL, kieApiKey, geminiApiKey, openrouterApiKey },
       chat: { model: s.chat?.model ?? c.CHAT_MODEL, fallbackModel: s.chat?.fallbackModel ?? c.CHAT_FALLBACK_MODEL, apiKey: chatKey, baseUrl: s.chat?.baseUrl ?? c.CLEANAPIS_BASE_URL },
       analysis: { enabled: s.analysis?.enabled ?? Boolean(chatKey), model: s.analysis?.model ?? 'gemini-3.7-flash' },
       promptTemplate: s.promptTemplate,
@@ -94,8 +100,10 @@ export class SettingsService {
         providerSource: s.image?.provider ? 'admin' : 'env',
         kieModel: e.image.kieModel,
         geminiModel: e.image.geminiModel,
+        openrouterModel: e.image.openrouterModel,
         kieKey: { configured: Boolean(e.image.kieApiKey), hint: mask(e.image.kieApiKey), source: src(s.image?.kieApiKey, this.config.KIE_API_KEY) },
         geminiKey: { configured: Boolean(e.image.geminiApiKey), hint: mask(e.image.geminiApiKey), source: src(s.image?.geminiApiKey, this.config.GEMINI_API_KEY) },
+        openrouterKey: { configured: Boolean(e.image.openrouterApiKey), hint: mask(e.image.openrouterApiKey), source: src(s.image?.openrouterApiKey, this.config.OPENROUTER_API_KEY) },
       },
       chat: {
         model: e.chat.model,
@@ -134,10 +142,10 @@ export class SettingsService {
       }
     }
     const p = next.image?.provider
-    const e = { ...this.effective() }
     if ((p ?? this.config.provider) === 'kie' && !(next.image?.kieApiKey ?? this.config.KIE_API_KEY)) throw badRequest('KEY_REQUIRED', 'برای KIE.AI کلید API لازم است.')
     if ((p ?? this.config.provider) === 'gemini' && !(next.image?.geminiApiKey ?? this.config.GEMINI_API_KEY)) throw badRequest('KEY_REQUIRED', 'برای Gemini کلید API لازم است.')
-    void e
+    // the built-in default may stay keyless (offline until a key is set); an explicit choice may not
+    if (p === 'openrouter' && !(next.image?.openrouterApiKey ?? this.config.OPENROUTER_API_KEY)) throw badRequest('KEY_REQUIRED', 'برای OpenRouter کلید API لازم است.')
     next.updatedAt = new Date().toISOString()
     this.db.settings.upsert(next)
     this.image.clear()
@@ -153,6 +161,7 @@ export class SettingsService {
     let p = this.image.get(id)
     if (!p) {
       if (e.provider === 'kie' && e.kieApiKey) p = new KieProvider({ apiKey: e.kieApiKey, model: e.kieModel, cacheFile: path.join(this.config.dataDir, 'kie-uploads.json') })
+      else if (e.provider === 'openrouter' && e.openrouterApiKey) p = new OpenRouterProvider({ apiKey: e.openrouterApiKey, model: e.openrouterModel, baseUrl: this.config.OPENROUTER_BASE_URL })
       else if (e.provider === 'gemini' && e.geminiApiKey) p = new GeminiProvider({ apiKey: e.geminiApiKey, model: e.geminiModel })
       else p = new MockProvider(this.config.MOCK_DELAY_MS)
       this.image.set(id, p)
@@ -181,6 +190,20 @@ export class SettingsService {
     return (json.data ?? []).map((m) => ({ id: m.id, vision: Boolean(m.capabilities?.includes('vision') || m.architecture?.input_modalities?.includes('image')), webSearch: Boolean(m.capabilities?.includes('web_search')) }))
   }
 
+  /** Image-editing models OpenRouter offers (public list, no key needed) for the admin dropdown. */
+  async imageModels(): Promise<{ id: string; name: string; note: string }[]> {
+    const base = this.config.OPENROUTER_BASE_URL.replace(/\/+$/, '')
+    const res = await fetch(`${base}/models?output_modalities=image`, { signal: AbortSignal.timeout(15_000) }).catch(() => undefined)
+    if (!res?.ok) throw badRequest('MODELS_UNAVAILABLE', 'فهرست مدل‌ها دریافت نشد.')
+    const json = (await res.json()) as { data?: { id: string; name?: string; architecture?: { input_modalities?: string[] }; pricing?: { image?: string; completion?: string } }[] }
+    return (json.data ?? [])
+      .filter((m) => m.architecture?.input_modalities?.includes('image') && !m.id.startsWith('openrouter/'))
+      .map((m) => {
+        const out = Number(m.pricing?.completion)
+        return { id: m.id, name: m.name ?? m.id, note: out > 0 ? `$${(out * 1_000_000).toFixed(2)} / 1M` : Number(m.pricing?.image) > 0 ? `$${m.pricing!.image} / image` : '' }
+      })
+  }
+
   /** Cheap reachability check for a configured service; never generates anything. */
   async test(target: 'image' | 'chat'): Promise<{ ok: boolean; message: string }> {
     const e = this.effective()
@@ -201,6 +224,14 @@ export class SettingsService {
         const res = await fetch('https://api.kie.ai/api/v1/chat/credit', { headers: { authorization: `Bearer ${e.image.kieApiKey}` }, signal: AbortSignal.timeout(15_000) })
         const body = (await res.json().catch(() => ({}))) as { code?: number; msg?: string; data?: number }
         return body.code === 200 ? { ok: true, message: `اتصال برقرار است. اعتبار باقی‌مانده: ${body.data ?? '—'}` } : { ok: false, message: body.msg ?? `خطای ${res.status}` }
+      }
+      if (e.image.provider === 'openrouter') {
+        if (!e.image.openrouterApiKey) return { ok: false, message: 'کلید API تنظیم نشده است.' }
+        const res = await fetch(`${this.config.OPENROUTER_BASE_URL.replace(/\/+$/, '')}/key`, { headers: { authorization: `Bearer ${e.image.openrouterApiKey}` }, signal: AbortSignal.timeout(15_000) })
+        const body = (await res.json().catch(() => ({}))) as { data?: { limit_remaining?: number | null; usage?: number }; error?: { message?: string } }
+        if (!res.ok) return { ok: false, message: body.error?.message ?? `خطای ${res.status}؛ کلید را بررسی کنید.` }
+        const left = body.data?.limit_remaining
+        return { ok: true, message: `اتصال برقرار است (${e.image.openrouterModel}).${typeof left === 'number' ? ` اعتبار باقی‌مانده: $${left.toFixed(2)}` : ''}` }
       }
       if (e.image.provider === 'gemini') {
         if (!e.image.geminiApiKey) return { ok: false, message: 'کلید API تنظیم نشده است.' }

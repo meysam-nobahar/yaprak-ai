@@ -13,14 +13,19 @@ import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { adminSettingsService } from '@/services/adminSettings.service'
-import type { AdminSettings, ChatModelInfo, KeyState, SettingsPatch } from '@/services/adminSettings.service'
+import type { AdminSettings, ChatModelInfo, ImageModelInfo, ImageService, KeyState, SettingsPatch } from '@/services/adminSettings.service'
 import { toFa } from '@/utils/format'
 
-const PROVIDERS = { kie: 'KIE.AI (Gemini Nano Banana)', gemini: 'Google Gemini (مستقیم)', mock: 'آفلاین (آزمایشی)' } as const
+const PROVIDERS = { openrouter: 'OpenRouter (پیش‌فرض)', kie: 'KIE.AI (Gemini Nano Banana)', gemini: 'Google Gemini (مستقیم)', mock: 'آفلاین (آزمایشی)' } as const
 const IMAGE_MODELS = {
+  openrouter: ['google/gemini-2.5-flash-image', 'google/gemini-3.1-flash-image', 'openai/gpt-image-1-mini'],
   kie: ['google/nano-banana-edit'],
   gemini: ['gemini-2.5-flash-image'],
 } as const
+const KEY_LABEL = { openrouter: 'کلید API سرویس OpenRouter', kie: 'کلید API سرویس KIE.AI', gemini: 'کلید API گوگل' } as const
+
+const modelOf = (s: AdminSettings, p: ImageService) => (p === 'openrouter' ? s.image.openrouterModel : p === 'gemini' ? s.image.geminiModel : p === 'kie' ? s.image.kieModel : '')
+const keyStateOf = (s: AdminSettings, p: ImageService) => (p === 'openrouter' ? s.image.openrouterKey : p === 'gemini' ? s.image.geminiKey : s.image.kieKey)
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : 'انجام نشد.')
 
@@ -66,7 +71,7 @@ export function ModelSettings() {
   const [error, setError] = useState<string | null>(null)
 
   // editable copies
-  const [provider, setProvider] = useState<'mock' | 'kie' | 'gemini'>('kie')
+  const [provider, setProvider] = useState<ImageService>('openrouter')
   const [imageModel, setImageModel] = useState('')
   const [imageKey, setImageKey] = useState('')
   const [chatModel, setChatModel] = useState('')
@@ -77,6 +82,7 @@ export function ModelSettings() {
   const [analysisModel, setAnalysisModel] = useState('')
   const [template, setTemplate] = useState('')
   const [models, setModels] = useState<ChatModelInfo[] | null>(null)
+  const [orModels, setOrModels] = useState<ImageModelInfo[] | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [preview, setPreview] = useState<{ text: string; version: string; characters: number } | null>(null)
   const [pv, setPv] = useState({ productId: '', fabricId: '' })
@@ -85,7 +91,7 @@ export function ModelSettings() {
   const hydrate = useCallback((s: AdminSettings) => {
     setSettings(s)
     setProvider(s.image.provider)
-    setImageModel(s.image.provider === 'gemini' ? s.image.geminiModel : s.image.kieModel)
+    setImageModel(modelOf(s, s.image.provider))
     setChatModel(s.chat.model)
     setFallback(s.chat.fallbackModel)
     setBaseUrl(s.chat.baseUrl)
@@ -100,6 +106,10 @@ export function ModelSettings() {
   useEffect(() => {
     adminSettingsService.load().then((s) => (s ? hydrate(s) : setSettings(null))).catch((e) => setError(errorText(e)))
   }, [hydrate])
+
+  useEffect(() => {
+    if (provider === 'openrouter' && !orModels) adminSettingsService.imageModels().then(setOrModels).catch(() => setOrModels([]))
+  }, [provider, orModels])
 
   if (error) return <Card><CardContent className="px-6 text-error">{error}</CardContent></Card>
   if (settings === undefined) return <div className="grid gap-4"><Skeleton className="h-64" /><Skeleton className="h-64" /></div>
@@ -118,8 +128,9 @@ export function ModelSettings() {
   }
 
   const saveImage = () => {
-    const modelField = provider === 'gemini' ? { geminiModel: imageModel.trim() || null } : provider === 'kie' ? { kieModel: imageModel.trim() || null } : {}
-    const keyField = imageKey.trim() ? (provider === 'gemini' ? { geminiApiKey: imageKey.trim() } : { kieApiKey: imageKey.trim() }) : {}
+    const modelField = provider === 'openrouter' ? { openrouterModel: imageModel.trim() || null } : provider === 'gemini' ? { geminiModel: imageModel.trim() || null } : provider === 'kie' ? { kieModel: imageModel.trim() || null } : {}
+    const k = imageKey.trim()
+    const keyField = k ? (provider === 'openrouter' ? { openrouterApiKey: k } : provider === 'gemini' ? { geminiApiKey: k } : { kieApiKey: k }) : {}
     return save('image', { image: { provider, ...modelField, ...keyField } }, 'تنظیمات تصویرسازی ذخیره شد')
   }
 
@@ -149,9 +160,10 @@ export function ModelSettings() {
   }
 
   const modelOptions = (vision: boolean) => (models ?? []).filter((m) => !vision || m.vision)
-  const imagePresets = provider === 'mock' ? [] : IMAGE_MODELS[provider]
+  const imagePresets: readonly string[] = provider === 'mock' ? [] : provider === 'openrouter' && orModels ? orModels.map((m) => m.id) : IMAGE_MODELS[provider]
+  const orNote = provider === 'openrouter' ? orModels?.find((m) => m.id === imageModel)?.note : undefined
   const templateChanged = template !== settings.prompt.template
-  const keyState = provider === 'gemini' ? settings.image.geminiKey : settings.image.kieKey
+  const keyState = keyStateOf(settings, provider === 'mock' ? 'openrouter' : provider)
 
   const modelPicker = (id: string, label: string, value: string, set: (v: string) => void, vision = false) => (
     <Field>
@@ -175,13 +187,13 @@ export function ModelSettings() {
       <Card data-anim="block">
         <CardHeader className="px-6">
           <CardTitle className="flex items-center gap-2"><ImageIcon className="size-5 text-brand-green" aria-hidden />ساخت تصویر</CardTitle>
-          <CardDescription>مدلی که عکس اتاق را با مبل و پارچه می‌سازد. مدل پیش‌فرض نسخه‌ی ارزان Gemini (Nano Banana) است. تغییرها بدون راه‌اندازی دوباره‌ی سرور اعمال می‌شوند.</CardDescription>
+          <CardDescription>مدلی که عکس اتاق را با مبل و پارچه می‌سازد. سرویس‌دهنده‌ی پیش‌فرض OpenRouter است و می‌توانید هر سرویس دیگری را انتخاب کنید؛ تنظیمات و کلید هر سرویس جدا نگهداری می‌شود. تغییرها بدون راه‌اندازی دوباره‌ی سرور اعمال می‌شوند.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-5 px-6">
           <div className="grid gap-4 md:grid-cols-2">
             <Field>
               <FieldLabel htmlFor="im-provider">سرویس‌دهنده</FieldLabel>
-              <Select value={provider} onValueChange={(v) => { const p = v as typeof provider; setProvider(p); setImageModel(p === 'gemini' ? settings.image.geminiModel : settings.image.kieModel) }} dir="rtl">
+              <Select value={provider} onValueChange={(v) => { const p = v as typeof provider; setProvider(p); setImageModel(modelOf(settings, p)); setImageKey('') }} dir="rtl">
                 <SelectTrigger id="im-provider" className="h-12"><SelectValue /></SelectTrigger>
                 <SelectContent dir="rtl">{Object.entries(PROVIDERS).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
               </Select>
@@ -191,11 +203,11 @@ export function ModelSettings() {
                 <FieldLabel htmlFor="im-model">نام مدل</FieldLabel>
                 <Input id="im-model" dir="ltr" list="im-presets" value={imageModel} onChange={(e) => setImageModel(e.target.value)} className="text-start" />
                 <datalist id="im-presets">{imagePresets.map((m) => <option key={m} value={m} />)}</datalist>
-                <FieldDescription>می‌توانید نام هر مدل دیگری را که سرویس‌دهنده پشتیبانی می‌کند وارد کنید.</FieldDescription>
+                <FieldDescription>می‌توانید نام هر مدل دیگری را که سرویس‌دهنده پشتیبانی می‌کند وارد کنید.{orNote ? <> هزینه‌ی خروجی این مدل: <bdi dir="ltr">{orNote}</bdi></> : null}</FieldDescription>
               </Field>
             )}
           </div>
-          {provider !== 'mock' && <KeyField id="im-key" label={provider === 'gemini' ? 'کلید API گوگل' : 'کلید API سرویس KIE.AI'} state={keyState} value={imageKey} onChange={setImageKey} />}
+          {provider !== 'mock' && <KeyField id="im-key" label={KEY_LABEL[provider]} state={keyState} value={imageKey} onChange={setImageKey} />}
           {provider === 'mock' && <p className="rounded-sm bg-surface-soft p-4 text-label text-text-secondary">در حالت آفلاین، تصویر با ترکیب ساده‌ی عکس‌ها ساخته می‌شود و هوش مصنوعی استفاده نمی‌شود. فقط برای آزمایش مناسب است.</p>}
           <div className="flex flex-wrap items-start gap-3">
             <Button type="button" onClick={saveImage} disabled={busy === 'image'}>{busy === 'image' ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden />} ذخیره</Button>

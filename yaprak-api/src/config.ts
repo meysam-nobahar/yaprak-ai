@@ -16,7 +16,10 @@ const schema = z.object({
   ADMIN_EMAIL: z.string().email().default('admin@yaprak.ir'),
   ADMIN_PASSWORD: z.string().min(8).optional(),
 
-  IMAGE_PROVIDER: z.enum(['mock', 'gemini', 'kie']).optional(),
+  IMAGE_PROVIDER: z.enum(['mock', 'gemini', 'kie', 'openrouter']).optional(),
+  OPENROUTER_API_KEY: z.string().min(10).optional(),
+  OPENROUTER_IMAGE_MODEL: z.string().default('google/gemini-2.5-flash-image'),
+  OPENROUTER_BASE_URL: z.string().url().default('https://openrouter.ai/api/v1'),
   GEMINI_API_KEY: z.string().min(10).optional(),
   KIE_API_KEY: z.string().min(10).optional(),
   KIE_IMAGE_MODEL: z.string().default('google/nano-banana-edit'),
@@ -46,7 +49,7 @@ export type Config = Omit<z.infer<typeof schema>, 'JWT_SECRET' | 'ADMIN_PASSWORD
   generatedAdminPassword: boolean
   dataDir: string
   assetsDir: string
-  provider: 'mock' | 'gemini' | 'kie'
+  provider: 'mock' | 'gemini' | 'kie' | 'openrouter'
   requireLogin: boolean
 }
 
@@ -63,7 +66,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error('JWT_SECRET (32+ chars) and ADMIN_PASSWORD (8+ chars) are required in production.')
   }
 
-  const provider = e.IMAGE_PROVIDER ?? (e.KIE_API_KEY ? 'kie' : e.GEMINI_API_KEY ? 'gemini' : 'mock')
+  // OpenRouter is the default service; without its key the app runs offline until a key is entered in the admin panel.
+  const provider = e.IMAGE_PROVIDER ?? (e.OPENROUTER_API_KEY ? 'openrouter' : e.NODE_ENV !== 'test' ? 'openrouter' : e.KIE_API_KEY ? 'kie' : e.GEMINI_API_KEY ? 'gemini' : 'mock')
   if (provider === 'kie' && !e.KIE_API_KEY) throw new Error('IMAGE_PROVIDER=kie needs KIE_API_KEY.')
   if (provider === 'gemini' && !e.GEMINI_API_KEY) throw new Error('IMAGE_PROVIDER=gemini needs GEMINI_API_KEY.')
 

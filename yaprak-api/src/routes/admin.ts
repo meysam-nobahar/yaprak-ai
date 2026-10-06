@@ -125,6 +125,7 @@ export function registerAdmin(app: FastifyInstance, { config, db, storage, setti
       return settings.test(target)
     })
     admin.get('/api/admin/chat/models', async () => settings.chatModels())
+    admin.get('/api/admin/image/models', async () => settings.imageModels())
     admin.post('/api/admin/prompt/preview', async (req) => {
       const body = z.object({ template: z.string().max(8000).optional(), productId: z.string(), fabricId: z.string(), notes: z.string().max(500).optional() }).parse(req.body)
       const product = db.products.get(body.productId)
@@ -150,8 +151,8 @@ export function registerAdmin(app: FastifyInstance, { config, db, storage, setti
 
     admin.get('/api/admin/system', async () => {
       const s = settings.view()
-      const imageKey = s.image.provider === 'kie' ? s.image.kieKey : s.image.provider === 'gemini' ? s.image.geminiKey : undefined
-      const model = s.image.provider === 'kie' ? s.image.kieModel : s.image.provider === 'gemini' ? s.image.geminiModel : 'mock-compositor'
+      const imageKey = { kie: s.image.kieKey, gemini: s.image.geminiKey, openrouter: s.image.openrouterKey, mock: undefined }[s.image.provider]
+      const model = { kie: s.image.kieModel, gemini: s.image.geminiModel, openrouter: s.image.openrouterModel, mock: 'mock-compositor' }[s.image.provider]
       const jobs = db.generations.list()
       const done = jobs.filter((j) => j.status === 'succeeded')
       const day = Date.now() - 24 * 3600 * 1000

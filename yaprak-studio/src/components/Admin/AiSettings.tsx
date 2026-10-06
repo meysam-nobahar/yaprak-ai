@@ -10,7 +10,7 @@ import { aiSystemService } from '@/services/aiSystem.service'
 import type { AiJobRow, AiSystemInfo } from '@/services/aiSystem.service'
 import { toFa } from '@/utils/format'
 
-const PROVIDER_LABEL = { kie: 'KIE.AI', gemini: 'Google Gemini', mock: 'حالت آفلاین (بدون هوش مصنوعی)' } as const
+const PROVIDER_LABEL = { openrouter: 'OpenRouter', kie: 'KIE.AI', gemini: 'Google Gemini', mock: 'حالت آفلاین (بدون هوش مصنوعی)' } as const
 const STATUS: Record<AiJobRow['status'], { label: string; tone: string }> = {
   queued: { label: 'در صف', tone: 'bg-surface-soft text-text-secondary' },
   running: { label: 'در حال ساخت', tone: 'bg-brand-sage/60 text-brand-green' },

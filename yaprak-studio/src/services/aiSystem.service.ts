@@ -1,7 +1,7 @@
 import { API_ENABLED, apiFetch, apiUrl } from '@/lib/api'
 
 export interface AiSystemInfo {
-  provider: { name: 'mock' | 'kie' | 'gemini'; model: string; keyConfigured: boolean | null; keyHint: string | null }
+  provider: { name: 'mock' | 'kie' | 'gemini' | 'openrouter'; model: string; keyConfigured: boolean | null; keyHint: string | null }
   prompt: { version: string }
   chat: { provider: 'cleanapis' | 'mock'; model: string; fallbackModel: string | null; keyConfigured: boolean; keyHint: string | null }
   customers: number
