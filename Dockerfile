@@ -15,7 +15,7 @@ COPY yaprak-api/tsconfig.json ./
 COPY yaprak-api/src ./src
 COPY --from=web /web/dist /web
 COPY yaprak-studio/public /assets
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=8787 DATA_DIR=/data ASSETS_DIR=/assets WEB_DIR=/web
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=80 DATA_DIR=/data ASSETS_DIR=/assets WEB_DIR=/web
 VOLUME /data
-EXPOSE 8787
+EXPOSE 80
 CMD ["node", "--import", "tsx", "src/index.ts"]

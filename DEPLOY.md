@@ -2,7 +2,7 @@
 
 ## Option A: one container (Runflare and other Dockerfile-based hosts)
 
-The `Dockerfile` in the repo root builds the website and runs the API, which also serves the website. One service, port **8787**.
+The `Dockerfile` in the repo root builds the website and runs the API, which also serves the website. One service, port **80** (override with the `PORT` variable).
 
 - Environment: `NODE_ENV=production`, `JWT_SECRET` (32+ chars), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CORS_ORIGIN=https://your-domain`. (`HOST`, `PORT`, `DATA_DIR`, `WEB_DIR` are preset in the image.)
 - Persistent disk (volume) mounted at `/data`. Without it every deploy loses the database and uploads.
