@@ -2,7 +2,7 @@
 FROM node:24-alpine AS web
 WORKDIR /web
 COPY yaprak-studio/package*.json ./
-RUN npm ci
+RUN npm ci --include=dev
 COPY yaprak-studio/ ./
 ENV VITE_API_URL=/
 RUN npm run build
@@ -10,7 +10,7 @@ RUN npm run build
 FROM node:24-alpine
 WORKDIR /app
 COPY yaprak-api/package*.json ./
-RUN npm ci
+RUN npm ci --include=dev
 COPY yaprak-api/tsconfig.json ./
 COPY yaprak-api/src ./src
 COPY --from=web /web/dist /web
