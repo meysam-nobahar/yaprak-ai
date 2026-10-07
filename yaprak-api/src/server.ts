@@ -2,6 +2,8 @@ import cors from '@fastify/cors'
 import jwt from '@fastify/jwt'
 import multipart from '@fastify/multipart'
 import rateLimit from '@fastify/rate-limit'
+import fastifyStatic from '@fastify/static'
+import { existsSync } from 'node:fs'
 import Fastify from 'fastify'
 import type { FastifyInstance } from 'fastify'
 import { ZodError } from 'zod'
@@ -55,7 +57,14 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
     app.log.error(err)
     return reply.code(500).send({ error: { code: 'INTERNAL', message: 'مشکلی پیش آمد. دوباره امتحان کنید.' } })
   })
-  app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'پیدا نشد.' } }))
+  const webDir = config.webDir && existsSync(config.webDir) ? config.webDir : undefined
+  if (webDir) await app.register(fastifyStatic, { root: webDir, wildcard: false, index: 'index.html', cacheControl: true, maxAge: '1h', immutable: false })
+  app.setNotFoundHandler((req, reply) => {
+    const api = /^\/(api|files|images)(\/|$)/.test(req.url)
+    // single-page app: any other page address gets index.html so client-side routes survive a refresh
+    if (webDir && !api && req.method === 'GET') return reply.header('cache-control', 'no-cache').sendFile('index.html')
+    return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'پیدا نشد.' } })
+  })
 
   seedCatalogIfEmpty(db)
   const admin = db.users.find((u) => u.email === config.ADMIN_EMAIL)

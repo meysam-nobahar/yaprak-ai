@@ -289,3 +289,23 @@ describe('admin', () => {
     expect(res.json().url).toMatch(/^\/files\/catalog\//)
   })
 })
+
+describe('serving the website from the API (single-container deploy)', () => {
+  it('serves files, falls back to index.html for app routes and keeps API 404s as JSON', async () => {
+    const { mkdtempSync, writeFileSync, mkdirSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const dir = mkdtempSync(join(tmpdir(), 'web-'))
+    writeFileSync(join(dir, 'index.html'), '<html>app</html>')
+    mkdirSync(join(dir, 'assets'))
+    writeFileSync(join(dir, 'assets', 'a.js'), 'x=1')
+    const { app } = await makeApp({ config: { WEB_DIR: dir } })
+    expect((await app.inject('/')).body).toContain('app')
+    expect((await app.inject('/assets/a.js')).body).toBe('x=1')
+    expect((await app.inject('/admin/settings')).body).toContain('app')
+    const missingApi = await app.inject('/api/nope')
+    expect(missingApi.statusCode).toBe(404)
+    expect(missingApi.json().error.code).toBe('NOT_FOUND')
+    expect((await app.inject('/images/does-not-exist.jpg')).statusCode).toBe(404)
+  })
+})

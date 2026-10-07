@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+yaprak-api/data
+yaprak-studio/.claude
+.git
+*.png
+docs

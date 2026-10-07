@@ -1,5 +1,15 @@
 # Deploying YAPRAK AI Studio
 
+## Option A: one container (Runflare and other Dockerfile-based hosts)
+
+The `Dockerfile` in the repo root builds the website and runs the API, which also serves the website. One service, port **8787**.
+
+- Environment: `NODE_ENV=production`, `JWT_SECRET` (32+ chars), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CORS_ORIGIN=https://your-domain`. (`HOST`, `PORT`, `DATA_DIR`, `WEB_DIR` are preset in the image.)
+- Persistent disk (volume) mounted at `/data`. Without it every deploy loses the database and uploads.
+- Run a single instance only (the database is one JSON file).
+
+## Option B: two containers with docker compose
+
 ```bash
 cp .env.example .env      # fill JWT_SECRET, ADMIN_PASSWORD, PUBLIC_URL and API keys
 docker compose up -d --build

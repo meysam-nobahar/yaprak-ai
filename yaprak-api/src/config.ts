@@ -11,6 +11,8 @@ const schema = z.object({
   DATA_DIR: z.string().default('./data'),
   /** Folder that holds the catalog's static images (e.g. /images/sofa-milano.jpg). */
   ASSETS_DIR: z.string().default('../yaprak-studio/public'),
+  /** Built frontend (Vite dist). When set, this server also serves the website, so one container is enough. */
+  WEB_DIR: z.string().optional(),
 
   JWT_SECRET: z.string().min(32).optional(),
   ADMIN_EMAIL: z.string().email().default('admin@yaprak.ir'),
@@ -49,6 +51,7 @@ export type Config = Omit<z.infer<typeof schema>, 'JWT_SECRET' | 'ADMIN_PASSWORD
   generatedAdminPassword: boolean
   dataDir: string
   assetsDir: string
+  webDir?: string
   provider: 'mock' | 'gemini' | 'kie' | 'openrouter'
   requireLogin: boolean
 }
@@ -78,6 +81,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     generatedAdminPassword: !e.ADMIN_PASSWORD,
     dataDir: path.resolve(e.DATA_DIR),
     assetsDir: path.resolve(e.ASSETS_DIR),
+    webDir: e.WEB_DIR ? path.resolve(e.WEB_DIR) : undefined,
     provider,
     requireLogin: e.REQUIRE_CUSTOMER_LOGIN ? e.REQUIRE_CUSTOMER_LOGIN === 'true' : e.NODE_ENV !== 'test',
   }
