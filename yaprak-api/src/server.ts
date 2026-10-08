@@ -7,7 +7,9 @@ import { existsSync } from 'node:fs'
 import Fastify, { LogController } from 'fastify'
 import type { FastifyInstance } from 'fastify'
 import { ZodError } from 'zod'
-import { DynamicChat, DynamicImageProvider, SettingsService } from './settings'
+import { DynamicChat, DynamicImageProvider, DynamicSms, SettingsService } from './settings'
+import { OtpService } from './sms/otp'
+import type { SmsProvider } from './sms/types'
 import type { ChatProvider } from './chat/types'
 import type { Config } from './config'
 import { hashPassword, seedCatalogIfEmpty } from './db/seed'
@@ -30,6 +32,8 @@ export interface AppDeps {
   /** Omit to use whatever the admin settings select (the normal case). */
   provider?: ImageProvider
   chat?: ChatProvider
+  /** Omit to use the SMS service selected in the admin settings. */
+  sms?: SmsProvider
   logger?: boolean
   backoffScale?: number
 }
@@ -80,8 +84,10 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
 
   const settings = new SettingsService(db, config)
   const provider = deps.provider ?? new DynamicImageProvider(settings)
-  const jobs = new JobService({ db, storage, provider, config, settings: deps.provider ? undefined : settings, backoffScale: deps.backoffScale })
-  const ctx: Ctx = { config, db, storage, jobs, chat: deps.chat ?? new DynamicChat(settings), settings }
+  const jobs = new JobService({ db, storage, provider, config, settings: deps.provider ? undefined : settings, freeGenerations: () => settings.effective().auth.freeGenerations, backoffScale: deps.backoffScale })
+  const sms = deps.sms ?? new DynamicSms(settings)
+  const otp = new OtpService({ db, sms, policy: () => settings.effective().auth, secret: config.JWT_SECRET })
+  const ctx: Ctx = { config, db, storage, jobs, chat: deps.chat ?? new DynamicChat(settings), settings, sms, otp }
   registerPublic(app, ctx)
   registerAdmin(app, ctx)
   registerCustomers(app, ctx)

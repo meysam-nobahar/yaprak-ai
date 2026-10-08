@@ -1,25 +1,31 @@
 import { randomUUID } from 'node:crypto'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { hashPassword, verifyPassword } from '../db/seed'
-import { conflict, unauthorized } from '../lib/errors'
+import type { Customer } from '../contracts'
+import { AppError, badRequest, conflict, notFound, unauthorized } from '../lib/errors'
+import { normalizeMobile, toAsciiDigits } from '../sms/mobile'
 import type { Ctx } from './context'
 
-const usernameRule = z
+const MobileField = z
   .string()
-  .trim()
-  .toLowerCase()
-  .regex(/^[a-z0-9_.]{3,24}$/, 'نام کاربری ۳ تا ۲۴ نویسه و فقط شامل حرف انگلیسی، عدد، نقطه یا خط‌زیر باشد.')
+  .transform((s, ctx) => {
+    const m = normalizeMobile(s)
+    if (!m) ctx.addIssue({ code: 'custom', message: 'شمارهٔ موبایل را درست وارد کنید (مثل ۰۹۱۲۳۴۵۶۷۸۹).' })
+    return m ?? ''
+  })
 
-export const RegisterSchema = z.object({
-  username: usernameRule,
-  password: z.string().min(6, 'رمز عبور دست‌کم ۶ نویسه باشد.').max(100),
+const AgeField = z.preprocess((v) => (typeof v === 'string' ? Number(toAsciiDigits(v)) : v), z.number().int().min(10, 'سن واردشده معتبر نیست.').max(100, 'سن واردشده معتبر نیست.'))
+
+export const OtpRequestSchema = z.object({
+  intent: z.enum(['signup', 'login']),
+  mobile: MobileField,
   name: z.string().trim().min(2, 'نام را کامل بنویسید.').max(60).optional(),
+  age: AgeField.optional(),
 })
 
-export const CustomerLoginSchema = z.object({
-  username: z.string().trim().toLowerCase().min(1, 'نام کاربری را وارد کنید.'),
-  password: z.string().min(1, 'رمز عبور را وارد کنید.'),
+export const OtpVerifySchema = z.object({
+  mobile: MobileField,
+  code: z.string().transform((s) => toAsciiDigits(s).replace(/\s/g, '')).pipe(z.string().regex(/^\d{4,6}$/, 'کد تأیید را درست وارد کنید.')),
 })
 
 export interface CustomerClaims {
@@ -38,35 +44,81 @@ export async function customerIdOf(req: FastifyRequest): Promise<string | undefi
   }
 }
 
-export function registerCustomers(app: FastifyInstance, { db }: Ctx) {
-  const view = (c: { id: string; username: string; name: string }) => ({ id: c.id, username: c.username, name: c.name })
-  const sign = (id: string) => app.jwt.sign({ sub: id, role: 'customer' } satisfies CustomerClaims, { expiresIn: '30d' })
+export const customerView = (c: Customer) => ({ id: c.id, mobile: c.mobile, name: c.name, age: c.age ?? null })
 
-  app.post('/api/customers/register', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
-    const input = RegisterSchema.parse(req.body)
-    if (db.customers.find((c) => c.username === input.username)) throw conflict('USERNAME_TAKEN', 'این نام کاربری قبلاً گرفته شده است.')
-    const customer = db.customers.upsert({
-      id: `cus-${randomUUID().slice(0, 8)}`,
-      username: input.username,
-      name: input.name ?? input.username,
-      passwordHash: hashPassword(input.password),
-      createdAt: new Date().toISOString(),
-    })
-    return reply.code(201).send({ token: sign(customer.id), customer: view(customer) })
+export function registerCustomers(app: FastifyInstance, { db, config, settings, sms: smsSender, otp }: Ctx) {
+  const sign = (id: string) => app.jwt.sign({ sub: id, role: 'customer' } satisfies CustomerClaims, { expiresIn: '30d' })
+  const byMobile = (m: string) => db.customers.find((c) => c.mobile === m)
+
+  /** What the sign-up form needs to know; contains nothing secret. */
+  app.get('/api/auth/config', async () => {
+    const a = settings.effective().auth
+    const sms = settings.view().sms
+    return {
+      freeGenerations: a.freeGenerations,
+      askAge: a.askAge,
+      ageRequired: a.ageRequired,
+      minAge: a.minAge,
+      otpLength: a.otpLength,
+      resendSeconds: a.resendSeconds,
+      signupMessage: a.signupMessage,
+      // false while verification codes cannot be delivered (no real SMS service in production)
+      smsReady: sms.ready || config.NODE_ENV !== 'production',
+    }
   })
 
-  app.post('/api/customers/login', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
-    const input = CustomerLoginSchema.parse(req.body)
-    const customer = db.customers.find((c) => c.username === input.username)
-    // Same message for unknown user and wrong password.
-    if (!customer || !verifyPassword(input.password, customer.passwordHash)) throw unauthorized('نام کاربری یا رمز عبور درست نیست.')
-    return { token: sign(customer.id), customer: view(customer) }
+  /** How many free images this device has used, and who is signed in. */
+  app.get('/api/session', async (req) => {
+    const id = await customerIdOf(req)
+    const customer = id ? db.customers.get(id) : undefined
+    const raw = req.headers['x-client-id']
+    const clientId = Array.isArray(raw) ? raw[0] : raw
+    const limit = settings.effective().auth.freeGenerations
+    const used = clientId ? db.generations.filter((j) => j.clientId === clientId && !j.customerId && j.status !== 'failed').length : 0
+    return { signedIn: Boolean(customer), customer: customer ? customerView(customer) : null, freeLimit: limit, freeUsed: Math.min(used, limit) }
+  })
+
+  app.post('/api/auth/otp/request', { config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async (req) => {
+    const input = OtpRequestSchema.parse(req.body)
+    const a = settings.effective().auth
+    const existing = byMobile(input.mobile)
+
+    let profile: { name: string; age?: number } | undefined
+    if (input.intent === 'signup') {
+      if (existing) throw conflict('ALREADY_REGISTERED', 'این شماره قبلاً ثبت‌نام کرده است. وارد شوید.')
+      if (!input.name) throw badRequest('NAME_REQUIRED', 'نام را وارد کنید.')
+      if (a.askAge && a.ageRequired && input.age === undefined) throw badRequest('AGE_REQUIRED', 'سن را وارد کنید.')
+      if (a.askAge && input.age !== undefined && input.age < a.minAge) throw badRequest('AGE_TOO_LOW', `این سرویس برای افراد ${a.minAge} سال به بالا است.`)
+      profile = { name: input.name, age: a.askAge ? input.age : undefined }
+    } else if (!existing) {
+      throw notFound('با این شماره ثبت‌نام نکرده‌اید. ابتدا ثبت‌نام کنید.')
+    }
+
+    const sent = await otp.request(input.mobile, profile)
+    const showCode = smsSender.name === 'mock' && config.NODE_ENV !== 'production'
+    return { ttlSeconds: sent.ttlSeconds, resendSeconds: sent.resendSeconds, length: sent.length, ...(showCode ? { devCode: sent.code } : {}) }
+  })
+
+  app.post('/api/auth/otp/verify', { config: { rateLimit: { max: 12, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const input = OtpVerifySchema.parse(req.body)
+    const { profile } = otp.verify(input.mobile, input.code)
+    const now = new Date().toISOString()
+
+    let customer = byMobile(input.mobile)
+    let isNew = false
+    if (!customer) {
+      if (!profile) throw new AppError(400, 'OTP_INVALID', 'کد واردشده درست نیست یا منقضی شده است.')
+      customer = { id: `cus-${randomUUID().slice(0, 8)}`, mobile: input.mobile, name: profile.name, age: profile.age, createdAt: now }
+      isNew = true
+    }
+    customer = db.customers.upsert({ ...customer, lastLoginAt: now })
+    return reply.code(isNew ? 201 : 200).send({ token: sign(customer.id), customer: customerView(customer), isNew })
   })
 
   app.get('/api/customers/me', async (req) => {
     const id = await customerIdOf(req)
     const customer = id ? db.customers.get(id) : undefined
     if (!customer) throw unauthorized()
-    return { customer: view(customer) }
+    return { customer: customerView(customer) }
   })
 }

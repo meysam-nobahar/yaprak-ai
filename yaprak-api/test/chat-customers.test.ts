@@ -2,40 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { CleanApisChat } from '../src/chat/cleanapis'
 import { ChatError } from '../src/chat/types'
 import { customerSystemPrompt } from '../src/chat/prompt'
-import { makeApp } from './helpers'
+import type { MockSms } from '../src/sms/mock'
+import { makeApp, signUp } from './helpers'
 
 const CLIENT = { 'x-client-id': 'client-aaaaaaaa' }
 
 describe('customers', () => {
-  it('registers, logs in and reads the profile', { timeout: 20000 }, async () => {
-    const { app } = await makeApp()
-    const reg = await app.inject({ method: 'POST', url: '/api/customers/register', payload: { username: 'Sara_1', password: 'secret1', name: 'سارا' } })
-    expect(reg.statusCode).toBe(201)
-    expect(reg.json().customer).toEqual({ id: expect.any(String), username: 'sara_1', name: 'سارا' })
-    expect(JSON.stringify(reg.json())).not.toContain('passwordHash')
-
-    const login = await app.inject({ method: 'POST', url: '/api/customers/login', payload: { username: 'SARA_1', password: 'secret1' } })
-    expect(login.statusCode).toBe(200)
-    const me = await app.inject({ method: 'GET', url: '/api/customers/me', headers: { authorization: `Bearer ${login.json().token}` } })
-    expect(me.json().customer.username).toBe('sara_1')
-  })
-
-  it('rejects duplicate usernames, weak input and wrong passwords with the same message', async () => {
-    const { app } = await makeApp()
-    await app.inject({ method: 'POST', url: '/api/customers/register', payload: { username: 'ali', password: 'secret1' } })
-    expect((await app.inject({ method: 'POST', url: '/api/customers/register', payload: { username: 'ali', password: 'secret2' } })).statusCode).toBe(409)
-    expect((await app.inject({ method: 'POST', url: '/api/customers/register', payload: { username: 'a', password: 'secret2' } })).statusCode).toBe(400)
-    expect((await app.inject({ method: 'POST', url: '/api/customers/register', payload: { username: 'bob', password: '123' } })).statusCode).toBe(400)
-    const wrong = await app.inject({ method: 'POST', url: '/api/customers/login', payload: { username: 'ali', password: 'nope-nope' } })
-    const unknown = await app.inject({ method: 'POST', url: '/api/customers/login', payload: { username: 'ghost', password: 'nope-nope' } })
-    expect(wrong.statusCode).toBe(401)
-    expect(wrong.json().error.message).toBe(unknown.json().error.message)
-  })
-
   it('a customer token never opens the admin area', async () => {
-    const { app } = await makeApp()
-    const reg = await app.inject({ method: 'POST', url: '/api/customers/register', payload: { username: 'ali', password: 'secret1' } })
-    const headers = { authorization: `Bearer ${reg.json().token}` }
+    const { app, sms } = await makeApp()
+    const { token } = await signUp(app, sms as MockSms)
+    const headers = { authorization: `Bearer ${token}` }
     expect((await app.inject({ method: 'GET', url: '/api/admin/products', headers })).statusCode).toBe(401)
     expect((await app.inject({ method: 'GET', url: '/api/admin/system', headers })).statusCode).toBe(401)
     expect((await app.inject({ method: 'POST', url: '/api/admin/assistant', headers, payload: { messages: [{ role: 'user', content: 'سلام' }] } })).statusCode).toBe(401)
@@ -97,17 +73,6 @@ describe('CleanApisChat', () => {
 
     const denied = new CleanApisChat({ apiKey: 'k'.repeat(12), model: 'm1', fallbackModel: 'm2', fetchImpl: (async () => new Response('no', { status: 401 })) as unknown as typeof fetch })
     await expect(collect(denied.stream({ system: 's', messages: [{ role: 'user', content: 'hi' }] }))).rejects.toBeInstanceOf(ChatError)
-  })
-})
-
-describe('login requirement', () => {
-  it('blocks uploads and generations without a customer token when required', async () => {
-    const { app } = await makeApp({ config: { REQUIRE_CUSTOMER_LOGIN: 'true' } })
-    const up = await app.inject({ method: 'POST', url: '/api/uploads', headers: CLIENT })
-    expect(up.statusCode).toBe(401)
-    const gen = await app.inject({ method: 'POST', url: '/api/generations', headers: CLIENT, payload: { roomPhotoId: 'x', productId: 'prd-chilan', fabricId: 'fab-101' } })
-    expect(gen.statusCode).toBe(401)
-    expect(gen.json().error.code).toBe('UNAUTHORIZED')
   })
 })
 

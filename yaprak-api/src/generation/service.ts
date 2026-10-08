@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Config } from '../config'
 import type { CreateGeneration, GenerationJob, GenerationSnapshot, GenerationStage } from '../contracts'
 import type { Db } from '../db/store'
-import { badRequest, notFound, tooMany } from '../lib/errors'
+import { badRequest, notFound, signupRequired, tooMany } from '../lib/errors'
 import { finalizeResult, prepareReference } from '../lib/image'
 import { loadImageByUrl } from '../storage'
 import type { Storage } from '../storage'
@@ -25,6 +25,8 @@ export interface JobServiceDeps {
   config: Pick<Config, 'GENERATION_CONCURRENCY' | 'GENERATION_TIMEOUT_MS' | 'GENERATION_MAX_ATTEMPTS' | 'DAILY_GENERATIONS_PER_CLIENT' | 'assetsDir'> & { PUBLIC_BASE_URL?: string }
   /** Admin-editable prompt template and vision pre-pass; absent in tests that pin a provider. */
   settings?: SettingsService
+  /** Images a visitor without an account may create per device; undefined = unlimited. */
+  freeGenerations?: () => number
   /** Test hook: scales retry backoff. */
   backoffScale?: number
 }
@@ -53,8 +55,15 @@ export class JobService {
       if (existing) return existing
     }
 
+    const free = this.deps.freeGenerations?.()
+    if (!customerId && free !== undefined) {
+      // failed attempts do not use up the free allowance
+      const used = db.generations.filter((j) => j.clientId === clientId && !j.customerId && j.status !== 'failed').length
+      if (used >= free) throw signupRequired('پیش‌نمایش‌های رایگان شما تمام شد. برای ادامه، ثبت‌نام کنید.')
+    }
+
     const since = Date.now() - 24 * 3600 * 1000
-    const recent = db.generations.filter((j) => j.clientId === clientId && Date.parse(j.createdAt) >= since).length
+    const recent = db.generations.filter((j) => (customerId ? j.customerId === customerId : j.clientId === clientId) && Date.parse(j.createdAt) >= since).length
     if (recent >= config.DAILY_GENERATIONS_PER_CLIENT) throw tooMany('سقف ساخت تصویر امروز شما پر شده است. فردا دوباره امتحان کنید.')
 
     const upload = db.uploads.get(input.roomPhotoId)

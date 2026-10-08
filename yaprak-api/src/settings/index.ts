@@ -11,6 +11,9 @@ import { OpenRouterProvider } from '../generation/providers/openrouter'
 import type { ImageProvider, ProviderRequest, ProviderResult } from '../generation/providers/types'
 import { DEFAULT_TEMPLATE, promptVersionFor, validateTemplate } from '../generation/prompts'
 import { badRequest } from '../lib/errors'
+import { MockSms } from '../sms/mock'
+import { SmsIrProvider } from '../sms/smsir'
+import type { BulkResult, SmsProvider } from '../sms/types'
 import path from 'node:path'
 
 export type ImageService = 'mock' | 'kie' | 'gemini' | 'openrouter'
@@ -20,14 +23,34 @@ export interface StoredSettings {
   image?: { provider?: ImageService; kieModel?: string; geminiModel?: string; kieApiKey?: string; geminiApiKey?: string; openrouterModel?: string; openrouterApiKey?: string }
   chat?: { model?: string; fallbackModel?: string; apiKey?: string; baseUrl?: string }
   analysis?: { enabled?: boolean; model?: string }
+  auth?: Partial<AuthSettings>
+  sms?: { provider?: 'smsir' | 'mock'; apiKey?: string; lineNumber?: number; templateId?: number; paramName?: string }
   promptTemplate?: string
   updatedAt: string
 }
+
+/** Sign-up and verification-code rules the admin can change. */
+export interface AuthSettings {
+  freeGenerations: number
+  askAge: boolean
+  ageRequired: boolean
+  minAge: number
+  otpLength: number
+  otpTtlSeconds: number
+  resendSeconds: number
+  maxAttempts: number
+  maxSendsPerDay: number
+  signupMessage: string
+}
+
+export const DEFAULT_SIGNUP_MESSAGE = 'پیش‌نمایش‌های رایگان شما تمام شد. برای ادامه، ثبت‌نام کنید.'
 
 export interface EffectiveSettings {
   image: { provider: ImageService; kieModel: string; geminiModel: string; openrouterModel: string; kieApiKey?: string; geminiApiKey?: string; openrouterApiKey?: string }
   chat: { model: string; fallbackModel: string; apiKey?: string; baseUrl: string }
   analysis: { enabled: boolean; model: string }
+  auth: AuthSettings
+  sms: { provider: 'smsir' | 'mock'; apiKey?: string; lineNumber?: number; templateId?: number; paramName: string }
   promptTemplate?: string
 }
 
@@ -52,6 +75,25 @@ export const SettingsPatchSchema = z.object({
     baseUrl: z.string().trim().url().max(200).nullish(),
   }).partial().optional(),
   analysis: z.object({ enabled: z.boolean().nullish(), model: text.nullish() }).partial().optional(),
+  auth: z.object({
+    freeGenerations: z.number().int().min(0).max(100).nullish(),
+    askAge: z.boolean().nullish(),
+    ageRequired: z.boolean().nullish(),
+    minAge: z.number().int().min(0).max(40).nullish(),
+    otpLength: z.number().int().min(4).max(6).nullish(),
+    otpTtlSeconds: z.number().int().min(60).max(900).nullish(),
+    resendSeconds: z.number().int().min(20).max(600).nullish(),
+    maxAttempts: z.number().int().min(3).max(10).nullish(),
+    maxSendsPerDay: z.number().int().min(3).max(50).nullish(),
+    signupMessage: z.string().trim().min(5).max(200).nullish(),
+  }).partial().optional(),
+  sms: z.object({
+    provider: z.enum(['smsir', 'mock']).nullish(),
+    apiKey: key.nullish(),
+    lineNumber: z.number().int().positive().nullish(),
+    templateId: z.number().int().positive().nullish(),
+    paramName: z.string().trim().regex(/^[A-Za-z][A-Za-z0-9_]{0,30}$/, 'نام متغیر قالب فقط حرف و عدد انگلیسی باشد.').nullish(),
+  }).partial().optional(),
   promptTemplate: z.string().max(8000).nullish(),
 })
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>
@@ -62,11 +104,16 @@ const mask = (k?: string) => (k ? '••••' + k.slice(-4) : null)
 export class SettingsService {
   private readonly image = new Map<string, ImageProvider>()
   private readonly chat = new Map<string, ChatProvider>()
+  private readonly sms = new Map<string, SmsProvider>()
+  /** One shared offline sender, so a code requested before sms.ir is configured can still be read in tests. */
+  private readonly mockSms: MockSms
 
   constructor(
     private readonly db: Db,
     private readonly config: Config
-  ) {}
+  ) {
+    this.mockSms = new MockSms(config.NODE_ENV !== 'test')
+  }
 
   private stored(): StoredSettings {
     return this.db.settings.get('main') ?? { id: 'main', updatedAt: new Date(0).toISOString() }
@@ -84,6 +131,25 @@ export class SettingsService {
       image: { provider, kieModel: s.image?.kieModel ?? c.KIE_IMAGE_MODEL, geminiModel: s.image?.geminiModel ?? c.GEMINI_IMAGE_MODEL, openrouterModel: s.image?.openrouterModel ?? c.OPENROUTER_IMAGE_MODEL, kieApiKey, geminiApiKey, openrouterApiKey },
       chat: { model: s.chat?.model ?? c.CHAT_MODEL, fallbackModel: s.chat?.fallbackModel ?? c.CHAT_FALLBACK_MODEL, apiKey: chatKey, baseUrl: s.chat?.baseUrl ?? c.CLEANAPIS_BASE_URL },
       analysis: { enabled: s.analysis?.enabled ?? Boolean(chatKey), model: s.analysis?.model ?? 'gemini-3.7-flash' },
+      auth: {
+        freeGenerations: s.auth?.freeGenerations ?? c.FREE_GENERATIONS,
+        askAge: s.auth?.askAge ?? true,
+        ageRequired: s.auth?.ageRequired ?? true,
+        minAge: s.auth?.minAge ?? 15,
+        otpLength: s.auth?.otpLength ?? 5,
+        otpTtlSeconds: s.auth?.otpTtlSeconds ?? 120,
+        resendSeconds: s.auth?.resendSeconds ?? 60,
+        maxAttempts: s.auth?.maxAttempts ?? 5,
+        maxSendsPerDay: s.auth?.maxSendsPerDay ?? 8,
+        signupMessage: s.auth?.signupMessage ?? DEFAULT_SIGNUP_MESSAGE,
+      },
+      sms: {
+        provider: s.sms?.provider ?? (s.sms?.apiKey ?? c.SMSIR_API_KEY ? 'smsir' : 'mock'),
+        apiKey: s.sms?.apiKey ?? c.SMSIR_API_KEY,
+        lineNumber: s.sms?.lineNumber ?? c.SMSIR_LINE_NUMBER,
+        templateId: s.sms?.templateId ?? c.SMSIR_OTP_TEMPLATE_ID,
+        paramName: s.sms?.paramName ?? 'Code',
+      },
       promptTemplate: s.promptTemplate,
     }
   }
@@ -112,6 +178,16 @@ export class SettingsService {
         key: { configured: Boolean(e.chat.apiKey), hint: mask(e.chat.apiKey), source: src(s.chat?.apiKey, this.config.CLEANAPIS_API_KEY) },
       },
       analysis: e.analysis,
+      auth: e.auth,
+      sms: {
+        provider: e.sms.provider,
+        providerSource: s.sms?.provider ? 'admin' : 'env',
+        key: { configured: Boolean(e.sms.apiKey), hint: mask(e.sms.apiKey), source: src(s.sms?.apiKey, this.config.SMSIR_API_KEY) },
+        lineNumber: e.sms.lineNumber ?? null,
+        templateId: e.sms.templateId ?? null,
+        paramName: e.sms.paramName,
+        ready: e.sms.provider === 'smsir' && Boolean(e.sms.apiKey && e.sms.templateId),
+      },
       prompt: { template, isDefault: !e.promptTemplate, version: promptVersionFor(e.promptTemplate), defaultTemplate: DEFAULT_TEMPLATE },
       updatedAt: s.updatedAt,
     }
@@ -133,6 +209,8 @@ export class SettingsService {
     next.image = apply(next.image, patch.image)
     next.chat = apply(next.chat, patch.chat)
     next.analysis = apply(next.analysis, patch.analysis)
+    next.auth = apply(next.auth, patch.auth)
+    next.sms = apply(next.sms, patch.sms)
     if (patch.promptTemplate !== undefined) {
       if (patch.promptTemplate === null || patch.promptTemplate.trim() === DEFAULT_TEMPLATE.trim()) delete next.promptTemplate
       else {
@@ -146,10 +224,13 @@ export class SettingsService {
     if ((p ?? this.config.provider) === 'gemini' && !(next.image?.geminiApiKey ?? this.config.GEMINI_API_KEY)) throw badRequest('KEY_REQUIRED', 'برای Gemini کلید API لازم است.')
     // the built-in default may stay keyless (offline until a key is set); an explicit choice may not
     if (p === 'openrouter' && !(next.image?.openrouterApiKey ?? this.config.OPENROUTER_API_KEY)) throw badRequest('KEY_REQUIRED', 'برای OpenRouter کلید API لازم است.')
+    if (next.sms?.provider === 'smsir' && !(next.sms.apiKey ?? this.config.SMSIR_API_KEY)) throw badRequest('KEY_REQUIRED', 'برای sms.ir کلید API لازم است.')
+    if (next.sms?.provider === 'smsir' && !(next.sms.templateId ?? this.config.SMSIR_OTP_TEMPLATE_ID)) throw badRequest('TEMPLATE_REQUIRED', 'برای ارسال کد تأیید، شناسهٔ قالب sms.ir لازم است.')
     next.updatedAt = new Date().toISOString()
     this.db.settings.upsert(next)
     this.image.clear()
     this.chat.clear()
+    this.sms.clear()
     return this.view()
   }
 
@@ -165,6 +246,17 @@ export class SettingsService {
       else if (e.provider === 'gemini' && e.geminiApiKey) p = new GeminiProvider({ apiKey: e.geminiApiKey, model: e.geminiModel })
       else p = new MockProvider(this.config.MOCK_DELAY_MS)
       this.image.set(id, p)
+    }
+    return p
+  }
+
+  smsProvider(): SmsProvider {
+    const e = this.effective().sms
+    const id = JSON.stringify(e)
+    let p = this.sms.get(id)
+    if (!p) {
+      p = e.provider === 'smsir' && e.apiKey ? new SmsIrProvider({ apiKey: e.apiKey, templateId: e.templateId, lineNumber: e.lineNumber, paramName: e.paramName }) : this.mockSms
+      this.sms.set(id, p)
     }
     return p
   }
@@ -266,5 +358,22 @@ export class DynamicChat implements ChatProvider {
   }
   stream(req: ChatRequest) {
     return this.settings.chatProvider().stream(req)
+  }
+}
+
+/** Looks up the current SMS sender on every call, so admin changes apply without a restart. */
+export class DynamicSms implements SmsProvider {
+  constructor(private readonly settings: SettingsService) {}
+  get name() {
+    return this.settings.smsProvider().name
+  }
+  sendOtp(mobile: string, code: string) {
+    return this.settings.smsProvider().sendOtp(mobile, code)
+  }
+  sendBulk(mobiles: string[], text: string, sendAt?: number): Promise<BulkResult> {
+    return this.settings.smsProvider().sendBulk(mobiles, text, sendAt)
+  }
+  credit() {
+    return this.settings.smsProvider().credit()
   }
 }

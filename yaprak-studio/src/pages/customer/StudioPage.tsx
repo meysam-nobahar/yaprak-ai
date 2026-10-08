@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { Bookmark, Maximize2, NotebookPen, Palette, Plus, Sofa, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { GenerationOverlay } from '@/components/Customer/GenerationOverlay'
+import { useFreeQuota } from '@/hooks/useFreeQuota'
 import { useGenerate } from '@/hooks/useGenerate'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { ActionBar } from '@/components/Layout/ActionBar'
@@ -16,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { catalogService } from '@/services/catalog.service'
 import { projectService } from '@/services/project.service'
 import { useProjectStore } from '@/store/project.store'
+import { toFa } from '@/utils/format'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
 import type { Fabric, Product } from '@/types/models'
 import type { SampleRoom } from '@/types/journey'
@@ -61,6 +63,7 @@ export function StudioPage() {
   }, [visibleFabrics, fabricId])
 
   const { run, building, progress } = useGenerate(() => navigate('/result'))
+  const freeQuota = useFreeQuota()
   const build = () => run({ productId, fabricId, notes })
 
   const save = async () => {
@@ -80,9 +83,16 @@ export function StudioPage() {
   const notesField = <NotesField notes={notes} onChange={setNotes} />
 
   const buildButton = (
-    <Button size="lg" className="w-full" onClick={build} disabled={building}>
-      <Sparkles aria-hidden /> ساخت پیش‌نمایش روی عکس من
-    </Button>
+    <div className="flex w-full flex-col gap-2">
+      <Button size="lg" className="w-full" onClick={build} disabled={building}>
+        <Sparkles aria-hidden /> ساخت پیش‌نمایش روی عکس من
+      </Button>
+      {freeQuota && (
+        <p className="text-center text-caption text-text-muted" aria-live="polite">
+          {freeQuota.left > 0 ? `${toFa(freeQuota.left)} پیش‌نمایش رایگان باقی مانده است.` : 'پیش‌نمایش‌های رایگان تمام شد؛ برای ادامه ثبت‌نام کنید.'}
+        </p>
+      )}
+    </div>
   )
 
   const buildDialog = <GenerationOverlay open={building} progress={progress} roomUrl={photo?.url ?? '/images/room-studio.jpg'} product={product} fabric={fabric} />

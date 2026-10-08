@@ -172,8 +172,38 @@ export interface AdminUser {
 
 export interface Customer {
   id: string
-  username: string
+  /** Verified Iranian mobile number, 09xxxxxxxxx. Accounts from before phone sign-in have none. */
+  mobile: string
   name: string
-  passwordHash: string
+  age?: number
   createdAt: string
+  lastLoginAt?: string
+}
+
+/** A pending one-time code, keyed by mobile number. The code itself is never stored. */
+export interface OtpRecord {
+  id: string
+  codeHash: string
+  expiresAt: number
+  attempts: number
+  sentAt: number
+  used: boolean
+  /** Counts sends per calendar day to cap SMS cost per number. */
+  day: string
+  sendsToday: number
+  /** Sign-up details held until the code is confirmed. */
+  profile?: { name: string; age?: number }
+}
+
+export interface SmsLogEntry {
+  id: string
+  at: string
+  kind: 'otp' | 'single' | 'bulk' | 'test'
+  /** Numbers are masked for verification codes. */
+  to: string[]
+  text: string
+  ok: boolean
+  error?: string
+  cost?: number
+  provider: string
 }

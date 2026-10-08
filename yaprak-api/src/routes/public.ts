@@ -7,7 +7,6 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { badRequest, notFound } from '../lib/errors'
 import { normalizeUpload } from '../lib/image'
-import { unauthorized } from '../lib/errors'
 import { clientIdOf, publicJob } from './context'
 import { customerIdOf } from './customers'
 import type { Ctx } from './context'
@@ -22,11 +21,7 @@ export async function readUpload(req: import('fastify').FastifyRequest): Promise
 
 export function registerPublic(app: FastifyInstance, { config, db, storage, jobs }: Ctx) {
   /** Returns the customer id (or undefined) and enforces sign-in when the server requires it. */
-  const who = async (req: import('fastify').FastifyRequest) => {
-    const id = await customerIdOf(req)
-    if (config.requireLogin && !id) throw unauthorized('برای ادامه، وارد حساب خود شوید.')
-    return id
-  }
+  const who = (req: import('fastify').FastifyRequest) => customerIdOf(req)
   app.get('/api/health', async () => ({ ok: true, provider: config.provider, time: new Date().toISOString() }))
 
   /* catalog (read-only) */

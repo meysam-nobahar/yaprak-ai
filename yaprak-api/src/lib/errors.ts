@@ -12,4 +12,6 @@ export const badRequest = (code: string, message: string) => new AppError(400, c
 export const unauthorized = (message = 'ابتدا وارد شوید.') => new AppError(401, 'UNAUTHORIZED', message)
 export const notFound = (message = 'پیدا نشد.') => new AppError(404, 'NOT_FOUND', message)
 export const conflict = (code: string, message: string) => new AppError(409, code, message)
+/** The free allowance is used up: the app opens the sign-up form on this code. */
+export const signupRequired = (message: string) => new AppError(401, 'SIGNUP_REQUIRED', message)
 export const tooMany = (message: string) => new AppError(429, 'RATE_LIMITED', message)

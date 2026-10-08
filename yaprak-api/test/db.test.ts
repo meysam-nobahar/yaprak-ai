@@ -10,7 +10,7 @@ describe('json database', () => {
   it('treats a missing file as a first run and saves on flush', async () => {
     const file = path.join(tmp(), 'db.json')
     const db = await createDb(file)
-    db.customers.upsert({ id: 'c1', username: 'ali', name: 'Ali', passwordHash: 'x', createdAt: new Date().toISOString() })
+    db.customers.upsert({ id: 'c1', mobile: '09123456789', name: 'Ali', createdAt: new Date().toISOString() })
     await db.flush()
     expect(JSON.parse(readFileSync(file, 'utf8')).customers).toHaveLength(1)
   })
@@ -25,7 +25,7 @@ describe('json database', () => {
   it('keeps a dated backup of an existing database', async () => {
     const dir = tmp()
     const file = path.join(dir, 'db.json')
-    writeFileSync(file, JSON.stringify({ customers: [{ id: 'c1', username: 'ali', name: 'Ali', passwordHash: 'x', createdAt: '2026-01-01' }] }))
+    writeFileSync(file, JSON.stringify({ customers: [{ id: 'c1', mobile: '09123456789', name: 'Ali', createdAt: '2026-01-01' }] }))
     await createDb(file)
     await new Promise((r) => setTimeout(r, 200))
     const backups = readdirSync(dir).filter((f) => f.startsWith('db.json.bak-'))

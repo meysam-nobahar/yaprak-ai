@@ -34,8 +34,12 @@ const schema = z.object({
   CHAT_MODEL: z.string().default('gemini-3.7-flash'),
   CHAT_FALLBACK_MODEL: z.string().default('gpt-5.6-luna'),
 
-  /** Customers must sign in (username + password) before uploading or generating. Off by default in tests. */
-  REQUIRE_CUSTOMER_LOGIN: z.enum(['true', 'false']).optional(),
+  /** Images a visitor may create on one device before signing up (editable in the admin panel). */
+  FREE_GENERATIONS: z.coerce.number().int().min(0).max(1000).default(2),
+
+  SMSIR_API_KEY: z.string().min(10).optional(),
+  SMSIR_LINE_NUMBER: z.coerce.number().int().positive().optional(),
+  SMSIR_OTP_TEMPLATE_ID: z.coerce.number().int().positive().optional(),
 
   GENERATION_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(2),
   GENERATION_TIMEOUT_MS: z.coerce.number().int().min(1000).default(90_000),
@@ -53,7 +57,6 @@ export type Config = Omit<z.infer<typeof schema>, 'JWT_SECRET' | 'ADMIN_PASSWORD
   assetsDir: string
   webDir?: string
   provider: 'mock' | 'gemini' | 'kie' | 'openrouter'
-  requireLogin: boolean
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -83,6 +86,5 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     assetsDir: path.resolve(e.ASSETS_DIR),
     webDir: e.WEB_DIR ? path.resolve(e.WEB_DIR) : undefined,
     provider,
-    requireLogin: e.REQUIRE_CUSTOMER_LOGIN ? e.REQUIRE_CUSTOMER_LOGIN === 'true' : e.NODE_ENV !== 'test',
   }
 }

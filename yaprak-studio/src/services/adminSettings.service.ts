@@ -14,10 +14,54 @@ export interface ImageModelInfo {
   note: string
 }
 
+export interface AuthSettings {
+  freeGenerations: number
+  askAge: boolean
+  ageRequired: boolean
+  minAge: number
+  otpLength: number
+  otpTtlSeconds: number
+  resendSeconds: number
+  maxAttempts: number
+  maxSendsPerDay: number
+  signupMessage: string
+}
+
+export interface SmsView {
+  provider: 'smsir' | 'mock'
+  providerSource: 'admin' | 'env'
+  key: KeyState
+  lineNumber: number | null
+  templateId: number | null
+  paramName: string
+  ready: boolean
+}
+
+export interface SmsLogEntry {
+  id: string
+  at: string
+  kind: 'otp' | 'single' | 'bulk' | 'test'
+  to: string[]
+  text: string
+  ok: boolean
+  error?: string
+  cost?: number
+  provider: string
+}
+
+export interface SmsSendInput {
+  audience: 'numbers' | 'customers'
+  mobiles?: string[]
+  text: string
+  sendAt?: string
+}
+
 export interface AdminSettings {
   image: { provider: ImageService; providerSource: 'admin' | 'env'; kieModel: string; geminiModel: string; openrouterModel: string; kieKey: KeyState; geminiKey: KeyState; openrouterKey: KeyState }
   chat: { model: string; fallbackModel: string; baseUrl: string; key: KeyState }
   analysis: { enabled: boolean; model: string }
+  auth: AuthSettings
+  sms: SmsView
   prompt: { template: string; isDefault: boolean; version: string; defaultTemplate: string }
   updatedAt: string
   templateVars: { name: string; description: string; required?: boolean }[]
@@ -30,6 +74,8 @@ export interface SettingsPatch {
   image?: { provider?: ImageService | null; kieModel?: string | null; geminiModel?: string | null; openrouterModel?: string | null; kieApiKey?: string | null; geminiApiKey?: string | null; openrouterApiKey?: string | null }
   chat?: { model?: string | null; fallbackModel?: string | null; apiKey?: string | null; baseUrl?: string | null }
   analysis?: { enabled?: boolean | null; model?: string | null }
+  auth?: Partial<AuthSettings>
+  sms?: { provider?: 'smsir' | 'mock' | null; apiKey?: string | null; lineNumber?: number | null; templateId?: number | null; paramName?: string | null }
   promptTemplate?: string | null
 }
 
@@ -46,6 +92,9 @@ export interface IAdminSettingsService {
   test(target: 'image' | 'chat'): Promise<{ ok: boolean; message: string }>
   chatModels(): Promise<ChatModelInfo[]>
   imageModels(): Promise<ImageModelInfo[]>
+  testSms(target: 'credit' | 'otp', mobile?: string): Promise<{ ok: boolean; message: string }>
+  sendSms(input: SmsSendInput): Promise<{ sent: number; invalid: string[]; cost: number; scheduled: boolean }>
+  smsLog(): Promise<SmsLogEntry[]>
   preview(input: { productId: string; fabricId: string; template?: string; notes?: string }): Promise<{ text: string; version: string; characters: number }>
 }
 
@@ -55,6 +104,9 @@ const offline: IAdminSettingsService = {
   test: async () => ({ ok: false, message: 'سرور متصل نیست.' }),
   chatModels: async () => [],
   imageModels: async () => [],
+  testSms: async () => ({ ok: false, message: 'سرور متصل نیست.' }),
+  sendSms: async () => { throw new Error('سرور متصل نیست.') },
+  smsLog: async () => [],
   preview: async () => { throw new Error('سرور متصل نیست.') },
 }
 
@@ -64,6 +116,9 @@ const http: IAdminSettingsService = {
   test: (target) => apiFetch<{ ok: boolean; message: string }>('/api/admin/settings/test', { method: 'POST', json: { target } }),
   chatModels: () => apiFetch<ChatModelInfo[]>('/api/admin/chat/models'),
   imageModels: () => apiFetch<ImageModelInfo[]>('/api/admin/image/models'),
+  testSms: (target, mobile) => apiFetch<{ ok: boolean; message: string }>('/api/admin/sms/test', { method: 'POST', json: { target, mobile } }),
+  sendSms: (input) => apiFetch('/api/admin/sms/send', { method: 'POST', json: input }),
+  smsLog: () => apiFetch<SmsLogEntry[]>('/api/admin/sms/log'),
   preview: (input) => apiFetch('/api/admin/prompt/preview', { method: 'POST', json: input }),
 }
 

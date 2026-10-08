@@ -6,6 +6,8 @@ import type { GenerationJob } from '../contracts'
 import type { Db } from '../db/store'
 import type { JobService } from '../generation/service'
 import { badRequest } from '../lib/errors'
+import type { OtpService } from '../sms/otp'
+import type { SmsProvider } from '../sms/types'
 import type { Storage } from '../storage'
 
 export interface Ctx {
@@ -15,6 +17,8 @@ export interface Ctx {
   jobs: JobService
   chat: ChatProvider
   settings: SettingsService
+  sms: SmsProvider
+  otp: OtpService
 }
 
 const CLIENT_ID = /^[A-Za-z0-9-]{8,64}$/

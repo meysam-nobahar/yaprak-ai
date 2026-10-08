@@ -15,6 +15,18 @@ export interface GenerateInput {
 
 const FALLBACK_ROOM = { url: '/images/room-studio.jpg', label: 'اتاق', isSample: true }
 
+/** Refreshes the free-preview counter; once a visitor has used the last one, the sign-up form opens after they have seen the result. */
+async function afterBuild() {
+  try {
+    const s = await customerAuthService.session()
+    const { setQuota, openAuth } = useCustomerStore.getState()
+    setQuota({ limit: s.freeLimit, used: s.freeUsed })
+    if (!s.signedIn && s.freeUsed >= s.freeLimit) setTimeout(() => { if (!useCustomerStore.getState().token) openAuth('free-used') }, 1800)
+  } catch {
+    /* the counter is a convenience; never break a finished build */
+  }
+}
+
 /**
  * One place that builds a preview: sign-in gate, progress (with a creeping bar between server updates),
  * result bookkeeping. Used by the studio and by the edit dialog on the result page.
@@ -53,9 +65,11 @@ export function useGenerate(onDone?: (result: GenerationResult) => void) {
       addVersion()
       setProgress(100)
       onDoneRef.current?.(result)
+      void afterBuild()
       return result
     } catch (e) {
       // A 401 already opened the sign-in dialog; everything else gets a clear message.
+      if (e instanceof ApiError && e.code === 'SIGNUP_REQUIRED') pending.current = input
       if (!(e instanceof ApiError && e.status === 401)) {
         toast.error('ساخت تصویر انجام نشد', { description: e instanceof Error ? e.message : undefined })
       }
@@ -65,15 +79,8 @@ export function useGenerate(onDone?: (result: GenerationResult) => void) {
     }
   }, [])
 
-  const run = useCallback(async (input: GenerateInput) => {
-    const { token: current, openAuth } = useCustomerStore.getState()
-    if (customerAuthService.required && !current) {
-      pending.current = input
-      openAuth()
-      return null
-    }
-    return execute(input)
-  }, [execute])
+  // Visitors may build a few previews before signing up; the server says when that allowance is used up.
+  const run = useCallback((input: GenerateInput) => execute(input), [execute])
 
   // Signed in from the dialog while a build was waiting: continue where the customer left off.
   useEffect(() => {

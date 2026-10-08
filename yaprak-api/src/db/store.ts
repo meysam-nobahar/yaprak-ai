@@ -1,7 +1,7 @@
 import { copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { StoredSettings } from '../settings'
-import type { AdminUser, Collection, Customer, Fabric, GenerationJob, Product, Upload } from '../contracts'
+import type { AdminUser, Collection, Customer, Fabric, GenerationJob, OtpRecord, Product, SmsLogEntry, Upload } from '../contracts'
 
 interface Data {
   products: Product[]
@@ -12,9 +12,11 @@ interface Data {
   users: AdminUser[]
   customers: Customer[]
   settings: StoredSettings[]
+  otps: OtpRecord[]
+  smsLog: SmsLogEntry[]
 }
 
-const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [] })
+const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [], otps: [], smsLog: [] })
 
 export class Table<T extends { id: string }> {
   constructor(
@@ -63,6 +65,8 @@ export interface Db {
   users: Table<AdminUser>
   customers: Table<Customer>
   settings: Table<StoredSettings>
+  otps: Table<OtpRecord>
+  smsLog: Table<SmsLogEntry>
   flush(): Promise<void>
 }
 
@@ -141,6 +145,8 @@ export async function createDb(file?: string): Promise<Db> {
     users: new Table(data.users, schedule),
     customers: new Table(data.customers, schedule),
     settings: new Table(data.settings, schedule),
+    otps: new Table(data.otps, schedule),
+    smsLog: new Table(data.smsLog, schedule),
     async flush() {
       clearTimeout(timer)
       await write()

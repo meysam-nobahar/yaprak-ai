@@ -7,6 +7,7 @@ The `Dockerfile` in the repo root builds the website and runs the API, which als
 - Environment: `NODE_ENV=production`, `JWT_SECRET` (32+ chars), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CORS_ORIGIN=https://your-domain`. (`HOST`, `PORT`, `DATA_DIR`, `WEB_DIR` are preset in the image.)
 - Persistent disk (volume) mounted at `/data`. Without it every deploy loses the database and uploads.
 - Run a single instance only (the database is one JSON file).
+- Sign-up uses SMS codes. In sms.ir create a verification template, then enter the API key, template id and line number in Admin > Settings > Sign-in & SMS (or set `SMSIR_*`). Until then no code is delivered, so customers cannot sign up. While it is not configured, codes are only written to the server log.
 
 ## Option B: two containers with docker compose
 

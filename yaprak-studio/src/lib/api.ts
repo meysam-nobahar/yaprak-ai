@@ -79,8 +79,12 @@ export async function apiFetch<T>(path: string, opts: FetchOptions = {}): Promis
     try { localStorage.removeItem('yaprak-admin-session') } catch { /* ignore */ }
     location.assign('/admin/login')
   }
-  const isCredentialCall = path.startsWith('/api/customers/login') || path.startsWith('/api/customers/register')
-  if (res.status === 401 && !isAdminPath && !isCredentialCall) {
+  const errCode = (data as { error?: { code?: string } } | undefined)?.error?.code
+  const isCredentialCall = path.startsWith('/api/auth/otp/')
+  if (res.status === 401 && errCode === 'SIGNUP_REQUIRED') {
+    // The free previews are used up: open the sign-up form (the caller keeps the build waiting).
+    useCustomerStore.getState().openAuth('free-used')
+  } else if (res.status === 401 && !isAdminPath && !isCredentialCall) {
     // Session expired or sign-in required: ask again instead of showing a dead end.
     useCustomerStore.getState().signOut()
     useCustomerStore.getState().openAuth()

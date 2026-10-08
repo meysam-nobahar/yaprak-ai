@@ -5,26 +5,66 @@ import { delay } from './delay'
 export interface AuthResult {
   customer: Customer
   token: string
+  isNew: boolean
+}
+
+export interface AuthConfig {
+  freeGenerations: number
+  askAge: boolean
+  ageRequired: boolean
+  minAge: number
+  otpLength: number
+  resendSeconds: number
+  signupMessage: string
+  /** False while verification codes cannot be delivered. */
+  smsReady: boolean
+}
+
+export interface Session {
+  signedIn: boolean
+  freeLimit: number
+  freeUsed: number
+}
+
+export interface CodeRequest {
+  intent: 'signup' | 'login'
+  mobile: string
+  name?: string
+  age?: number
+}
+
+export interface CodeSent {
+  ttlSeconds: number
+  resendSeconds: number
+  length: number
+  /** Only present in development with the offline SMS sender. */
+  devCode?: string
 }
 
 export interface ICustomerAuthService {
   /** False when the app runs without a server: sign-in is not needed there. */
   readonly required: boolean
-  login(username: string, password: string): Promise<AuthResult>
-  register(input: { username: string; password: string; name?: string }): Promise<AuthResult>
+  config(): Promise<AuthConfig>
+  session(): Promise<Session>
+  requestCode(input: CodeRequest): Promise<CodeSent>
+  verifyCode(mobile: string, code: string): Promise<AuthResult>
 }
 
 const http: ICustomerAuthService = {
   required: true,
-  login: (username, password) => apiFetch<AuthResult>('/api/customers/login', { method: 'POST', json: { username, password } }),
-  register: (input) => apiFetch<AuthResult>('/api/customers/register', { method: 'POST', json: input }),
+  config: () => apiFetch<AuthConfig>('/api/auth/config'),
+  session: () => apiFetch<Session>('/api/session'),
+  requestCode: (input) => apiFetch<CodeSent>('/api/auth/otp/request', { method: 'POST', json: input }),
+  verifyCode: (mobile, code) => apiFetch<AuthResult>('/api/auth/otp/verify', { method: 'POST', json: { mobile, code } }),
 }
 
 /** Offline mode keeps the journey open: there is no server to sign in to. */
 const offline: ICustomerAuthService = {
   required: false,
-  login: async (username) => delay({ customer: { id: 'local', username, name: username }, token: 'local' }, 300),
-  register: async (input) => delay({ customer: { id: 'local', username: input.username, name: input.name ?? input.username }, token: 'local' }, 300),
+  config: async () => ({ freeGenerations: 1000, askAge: true, ageRequired: false, minAge: 0, otpLength: 5, resendSeconds: 30, signupMessage: '', smsReady: true }),
+  session: async () => ({ signedIn: false, freeLimit: 1000, freeUsed: 0 }),
+  requestCode: async () => delay({ ttlSeconds: 120, resendSeconds: 30, length: 5, devCode: '12345' }, 300),
+  verifyCode: async (mobile) => delay({ customer: { id: 'local', mobile, name: 'مهمان' }, token: 'local', isNew: true }, 300),
 }
 
 export const customerAuthService: ICustomerAuthService = API_ENABLED ? http : offline

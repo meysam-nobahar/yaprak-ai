@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CheckCircle2, Eye, ImageIcon, KeyRound, MessageCircle, RotateCcw, Save, ScrollText, Wifi, XCircle } from 'lucide-react'
+import { CheckCircle2, Eye, ImageIcon, MessageCircle, RotateCcw, Save, ScrollText, Wifi, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,8 +12,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { KeyField } from '@/components/Admin/KeyField'
 import { adminSettingsService } from '@/services/adminSettings.service'
-import type { AdminSettings, ChatModelInfo, ImageModelInfo, ImageService, KeyState, SettingsPatch } from '@/services/adminSettings.service'
+import type { AdminSettings, ChatModelInfo, ImageModelInfo, ImageService, SettingsPatch } from '@/services/adminSettings.service'
 import { toFa } from '@/utils/format'
 
 const PROVIDERS = { openrouter: 'OpenRouter (پیش‌فرض)', kie: 'KIE.AI (Gemini Nano Banana)', gemini: 'Google Gemini (مستقیم)', mock: 'آفلاین (آزمایشی)' } as const
@@ -28,21 +29,6 @@ const modelOf = (s: AdminSettings, p: ImageService) => (p === 'openrouter' ? s.i
 const keyStateOf = (s: AdminSettings, p: ImageService) => (p === 'openrouter' ? s.image.openrouterKey : p === 'gemini' ? s.image.geminiKey : s.image.kieKey)
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : 'انجام نشد.')
-
-function KeyField({ id, label, state, value, onChange }: { id: string; label: string; state: KeyState; value: string; onChange: (v: string) => void }) {
-  return (
-    <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <div className="relative">
-        <KeyRound className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-text-muted" aria-hidden />
-        <Input id={id} dir="ltr" type="password" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} placeholder={state.configured ? `${state.hint} — برای تغییر، کلید جدید را وارد کنید` : 'کلید API را وارد کنید'} className="ps-10 text-start" />
-      </div>
-      <FieldDescription>
-        {state.configured ? `کلید فعلی از ${state.source === 'admin' ? 'همین پنل' : 'تنظیمات سرور'} آمده است. کلید در سرور ذخیره می‌شود و دوباره نمایش داده نمی‌شود.` : 'هنوز کلیدی تنظیم نشده است.'}
-      </FieldDescription>
-    </Field>
-  )
-}
 
 function TestButton({ target }: { target: 'image' | 'chat' }) {
   const [state, setState] = useState<'idle' | 'busy' | { ok: boolean; message: string }>('idle')

@@ -4,6 +4,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { customerAuthService } from '@/services/customerAuth.service'
 import { useCustomerStore } from '@/store/customer.store'
 import { cn } from '@/lib/utils'
+import { formatPhoneFa } from '@/utils/format'
 
 interface AccountMenuProps {
   /** On phones with a back button the pill collapses to the icon only. */
@@ -23,9 +24,9 @@ export function AccountMenu({ compact }: AccountMenuProps) {
 
   if (!customer) {
     return (
-      <button type="button" dir="rtl" onClick={openAuth} className={cn('flex', pill, compact && 'hidden md:flex')}>
+      <button type="button" dir="rtl" onClick={() => openAuth()} className={cn('flex', pill, compact && 'hidden md:flex')}>
         <LogIn className="size-8 rounded-full border border-border-default bg-surface p-1.5" strokeWidth={1.6} aria-hidden />
-        <span className="hidden whitespace-nowrap text-label font-semibold xl:inline">ورود / ساخت حساب</span>
+        <span className="hidden whitespace-nowrap text-label font-semibold xl:inline">ورود / ثبت‌نام</span>
         <span className="sr-only xl:hidden">ورود به حساب</span>
       </button>
     )
@@ -44,7 +45,7 @@ export function AccountMenu({ compact }: AccountMenuProps) {
           <UserRound className="size-5 text-text-muted" aria-hidden />
           <span className="flex min-w-0 flex-col leading-tight">
             <span className="truncate text-body font-bold">{customer.name}</span>
-            <bdi dir="ltr" className="truncate text-caption font-normal text-text-muted">@{customer.username}</bdi>
+            <bdi dir="ltr" className="truncate text-caption font-normal text-text-muted">{formatPhoneFa(customer.mobile)}</bdi>
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

@@ -5,6 +5,11 @@ export function toFa(value: number | string): string {
   return String(value).replace(/\d/g, (d) => FA_DIGITS[Number(d)]).replace('.', '٫')
 }
 
+/** Persian and Arabic-Indic digits become 0-9; everything else is kept. */
+export function toEn(input: string): string {
+  return input.replace(/[۰-۹]/g, (d) => String(FA_DIGITS.indexOf(d))).replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)))
+}
+
 export function parseNumber(input: string): number {
   const latin = input
     .replace(/[۰-۹]/g, (d) => String(FA_DIGITS.indexOf(d)))

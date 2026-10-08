@@ -3,19 +3,27 @@ import { persist } from 'zustand/middleware'
 
 export interface Customer {
   id: string
-  username: string
+  mobile: string
   name: string
+  age?: number | null
 }
+
+/** Why the sign-in form was opened; changes the wording at the top of it. */
+export type AuthReason = 'manual' | 'free-used'
 
 interface CustomerState {
   customer: Customer | null
   token: string | null
   /** Set by anything that needs a signed-in customer; the AuthDialog in the shell listens to it. */
   authOpen: boolean
+  authReason: AuthReason
+  /** Free previews used on this device (not saved; the server is the source of truth). */
+  quota: { limit: number; used: number } | null
   signIn: (customer: Customer, token: string) => void
   signOut: () => void
-  openAuth: () => void
+  openAuth: (reason?: AuthReason) => void
   closeAuth: () => void
+  setQuota: (quota: { limit: number; used: number } | null) => void
 }
 
 export const useCustomerStore = create<CustomerState>()(
@@ -24,12 +32,21 @@ export const useCustomerStore = create<CustomerState>()(
       customer: null,
       token: null,
       authOpen: false,
+      authReason: 'manual',
+      quota: null,
       signIn: (customer, token) => set({ customer, token, authOpen: false }),
       signOut: () => set({ customer: null, token: null }),
-      openAuth: () => set({ authOpen: true }),
+      openAuth: (reason = 'manual') => set({ authOpen: true, authReason: reason }),
       closeAuth: () => set({ authOpen: false }),
+      setQuota: (quota) => set({ quota }),
     }),
-    { name: 'yaprak-customer', version: 1, partialize: (s) => ({ customer: s.customer, token: s.token }) }
+    {
+      name: 'yaprak-customer',
+      version: 2,
+      // accounts from the username/password era have no phone number: they sign up again
+      migrate: () => ({ customer: null, token: null }),
+      partialize: (s) => ({ customer: s.customer, token: s.token }),
+    }
   )
 )
 
