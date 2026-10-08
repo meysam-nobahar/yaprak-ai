@@ -82,20 +82,21 @@ export function UploadRoomPage() {
               onDragLeave={() => setDragging(false)}
               onDrop={(e) => { e.preventDefault(); setDragging(false); acceptFile(e.dataTransfer.files[0]) }}
               className={cn(
-                '@container relative flex min-h-64 flex-col items-center justify-center gap-4 overflow-hidden rounded-xl border-2 border-dashed p-6 text-center transition-colors md:min-h-80',
-                dragging ? 'border-brand-green bg-accent' : 'border-border bg-surface-soft'
+                '@container relative flex min-h-64 transition-[transform,background-color,border-color] duration-200 flex-col items-center justify-center gap-4 overflow-hidden rounded-xl border-2 border-dashed p-6 text-center transition-colors md:min-h-80',
+                dragging ? 'scale-[1.01] border-brand-green bg-accent' : 'border-border bg-surface/70 backdrop-blur-sm'
               )}
             >
               {userPhoto ? (
                 <>
                   <img ref={previewRef} src={photo.url} alt="عکس انتخاب‌شده" className="absolute inset-0 size-full object-cover" />
+                  <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/3 animate-scan bg-gradient-to-b from-transparent via-white/40 to-transparent [animation-iteration-count:2]" />
                   <Button variant="secondary" size="sm" className="relative mt-auto" onClick={() => fileRef.current?.click()}>
                     تغییر عکس
                   </Button>
                 </>
               ) : (
                 <>
-                  <span className="flex size-16 items-center justify-center rounded-full bg-surface shadow-xs">
+                  <span className="float-soft ring-pulse relative flex size-16 items-center justify-center rounded-full bg-surface text-brand-green shadow-sm">
                     <Upload className="size-6" strokeWidth={1.6} aria-hidden />
                   </span>
                   <div className="flex flex-col gap-2">
@@ -166,7 +167,7 @@ export function UploadRoomPage() {
                           popOnce(e.currentTarget)
                         }}
                         className={cn(
-                          'w-[72%] shrink-0 snap-start overflow-hidden rounded-lg border bg-surface text-start transition-shadow hover:shadow-sm sm:w-auto',
+                          'lift w-[72%] shrink-0 snap-start cursor-pointer overflow-hidden rounded-lg border bg-surface text-start sm:w-auto',
                           selected ? 'border-2 border-brand-green' : 'border-border-soft'
                         )}
                       >

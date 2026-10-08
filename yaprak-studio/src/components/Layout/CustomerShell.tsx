@@ -40,8 +40,9 @@ export function CustomerShell({ step, children, backTo, variant = 'default' }: C
 
   return (
     <div ref={scope} className="min-h-dvh bg-canvas sm:p-3 lg:p-4">
-      <div className="mx-auto max-w-[1536px] overflow-clip border-border-soft bg-canvas sm:rounded-2xl sm:border sm:shadow-glass">
-        <header className="sticky top-0 z-30 border-b border-border-soft bg-surface/95 backdrop-blur sm:static">
+      <div className="relative isolate mx-auto max-w-[1536px] overflow-clip border-border-soft bg-canvas sm:rounded-2xl sm:border sm:shadow-glass">
+        <div className="ambient" aria-hidden><span /><span /><span /></div>
+        <header className="sticky top-0 z-30 border-b border-border-soft bg-surface/80 backdrop-blur-xl sm:static sm:bg-surface/90">
           <div dir="ltr" className="flex h-14 items-center justify-between gap-3 px-3 sm:h-20 sm:px-8">
             <Link to="/start" className="flex items-center gap-3 text-brand-green" aria-label="صفحه‌ی اول یاپراک">
               <Leaf className="size-8 sm:size-9" strokeWidth={1.5} />
@@ -111,7 +112,7 @@ export function CustomerShell({ step, children, backTo, variant = 'default' }: C
         <main
           dir="rtl"
           lang="fa"
-          className={cn(variant === 'studio' ? 'p-0 xl:p-8' : 'px-4 pb-6 pt-6 sm:p-6 xl:p-8 xl:pb-10')}
+          className={cn('relative z-10', variant === 'studio' ? 'p-0 xl:p-8' : 'px-4 pb-6 pt-6 sm:p-6 xl:p-8 xl:pb-10')}
         >
           {children}
         </main>

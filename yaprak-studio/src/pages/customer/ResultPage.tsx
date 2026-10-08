@@ -206,7 +206,7 @@ ${link}`)}`, '_blank', 'noopener')
             <Badge variant="secondary" className="h-9 px-4 text-label font-bold">نسخه‌ی {toFa(current.versionNumber)} از {toFa(ordered.length)}</Badge>
           </header>
 
-          <div ref={stage} className="relative overflow-hidden rounded-2xl bg-surface-soft shadow-md ring-1 ring-border-soft">
+          <div ref={stage} key={current.versionNumber} className="sheen relative overflow-hidden rounded-2xl bg-surface-soft shadow-md ring-1 ring-border-soft">
             {showCompare ? (
               <CompareSlider data-reveal="img" before={beforeUrl} after={current.imageUrl} beforeLabel={beforeLabel} afterLabel={afterLabel} afterAlt="نتیجه‌ی ساخته‌شده" className="max-h-[72dvh]" style={frameStyle} />
             ) : (

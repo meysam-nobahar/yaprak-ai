@@ -34,8 +34,8 @@ export function ActionBar({ children, className, spacer = true }: ActionBarProps
       <div
         ref={bar}
         className={cn(
-          'fixed inset-x-0 bottom-0 z-40 flex flex-col gap-2 border-t border-border-soft bg-surface/95 px-4 pt-3 pb-safe backdrop-blur',
-          'xl:static xl:z-auto xl:border-0 xl:bg-transparent xl:p-0 xl:backdrop-blur-none',
+          'fixed inset-x-0 bottom-0 z-40 flex flex-col gap-2 rounded-t-2xl border-t border-border-soft bg-surface/85 px-4 pt-3 pb-safe shadow-[0_-8px_24px_rgba(25,28,24,0.06)] backdrop-blur-xl',
+          'xl:static xl:z-auto xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none xl:backdrop-blur-none',
           className
         )}
       >

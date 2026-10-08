@@ -154,7 +154,7 @@ export function RecommendationsPage() {
                     <div className="order-2 flex min-w-0 flex-col justify-between gap-4 p-2 @xl:order-1">
                       <div className="flex flex-col gap-3">
                         {i === 0 && (
-                          <Badge variant="secondary" className="w-fit gap-1 text-brand-green">
+                          <Badge variant="secondary" className="sheen sheen-loop w-fit gap-1 text-brand-green">
                             <Sparkles data-icon="inline-start" aria-hidden /> بهترین انتخاب برای شما
                           </Badge>
                         )}

@@ -88,7 +88,7 @@ export function ProfilePage() {
                     aria-checked={on}
                     onClick={(e) => { patch({ type: r.value }); popOnce(e.currentTarget) }}
                     className={cn(
-                      'relative flex min-h-28 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 p-4 text-label font-bold transition-colors',
+                      'lift relative flex min-h-28 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 p-4 text-label font-bold transition-colors',
                       on ? 'border-brand-green bg-accent text-brand-green' : 'border-border-soft bg-surface hover:border-border-default'
                     )}
                   >
@@ -117,7 +117,7 @@ export function ProfilePage() {
                     aria-checked={on}
                     onClick={(e) => { patch({ stylePreference: s.value }); popOnce(e.currentTarget) }}
                     className={cn(
-                      'group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border-2 bg-surface text-start transition-colors',
+                      'lift group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border-2 bg-surface text-start',
                       on ? 'border-brand-green shadow-sm' : 'border-border-soft hover:border-border-default'
                     )}
                   >

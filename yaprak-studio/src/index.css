@@ -253,6 +253,9 @@
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
   }
+  /* app-like touch: no grey flash on tap, no double-tap zoom delay, no rubber-banding of the page */
+  html { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+  button, a, [role='button'], [role='radio'], [role='switch'], label { touch-action: manipulation; }
   a { color: inherit; text-decoration: none; }
   button, input, select, textarea { font-family: inherit; }
   :focus-visible { outline: 2px solid var(--color-brand-green); outline-offset: 2px; }
@@ -265,6 +268,35 @@
     border: 1px solid rgba(255, 255, 255, 0.75);
     box-shadow: var(--shadow-glass);
   }
+}
+
+/* the customer app's moving background: three soft blobs drifting slowly behind the content */
+@layer components {
+  .ambient { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .ambient > span { position: absolute; border-radius: 9999px; filter: blur(70px); will-change: transform; }
+  .ambient > span:nth-child(1) { width: 38rem; height: 38rem; inset-block-start: -12rem; inset-inline-start: -10rem; background: radial-gradient(circle, rgba(167, 184, 154, 0.55), transparent 68%); }
+  .ambient > span:nth-child(2) { width: 32rem; height: 32rem; inset-block-end: -10rem; inset-inline-end: -8rem; background: radial-gradient(circle, rgba(74, 103, 79, 0.22), transparent 68%); }
+  .ambient > span:nth-child(3) { width: 26rem; height: 26rem; inset-block-start: 38%; inset-inline-start: 42%; background: radial-gradient(circle, rgba(222, 205, 176, 0.5), transparent 70%); }
+  .ambient::after { content: ''; position: absolute; inset: 0; opacity: 0.5; background-image: radial-gradient(rgba(31, 61, 46, 0.09) 1px, transparent 1.2px); background-size: 22px 22px; mask-image: linear-gradient(to bottom, black, transparent 70%); }
+  @media (prefers-reduced-motion: no-preference) {
+    .ambient > span:nth-child(1) { animation: drift-a 26s ease-in-out infinite alternate; }
+    .ambient > span:nth-child(2) { animation: drift-b 32s ease-in-out infinite alternate; }
+    .ambient > span:nth-child(3) { animation: drift-c 38s ease-in-out infinite alternate; }
+  }
+  /* a soft light sweeping once across something that just appeared (a result, a best-choice badge) */
+  .sheen { position: relative; overflow: hidden; }
+  .sheen::after { content: ''; position: absolute; inset: 0; pointer-events: none; transform: translateX(120%); background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%); }
+  @media (prefers-reduced-motion: no-preference) {
+    .sheen::after { animation: sheen 1.6s 0.9s cubic-bezier(0.4, 0, 0.2, 1) 1 both; }
+    .sheen-loop::after { animation-iteration-count: infinite; animation-duration: 3.6s; animation-delay: 1.5s; }
+    .float-soft { animation: float-soft 4.5s ease-in-out infinite; }
+    .ring-pulse::before { content: ''; position: absolute; inset: -6px; border-radius: inherit; border: 2px solid var(--color-brand-sage); animation: ring-pulse 2.4s ease-out infinite; pointer-events: none; }
+    .rise-in { animation: rise-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  }
+  /* cards that can be tapped lift a little on hover and press in on touch */
+  .lift { transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s, border-color 0.2s; }
+  @media (hover: hover) { .lift:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); } }
+  .lift:active { transform: scale(0.985); }
 }
 
 @utility pb-safe {
@@ -280,6 +312,14 @@
   --animate-scan: scan 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   --animate-shimmer: shimmer 1.8s linear infinite;
   --animate-breathe: breathe 3.2s ease-in-out infinite;
+
+  @keyframes drift-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(9rem, 6rem, 0) scale(1.15); } }
+  @keyframes drift-b { from { transform: translate3d(0, 0, 0) scale(1.1); } to { transform: translate3d(-8rem, -7rem, 0) scale(0.95); } }
+  @keyframes drift-c { from { transform: translate3d(-5rem, 3rem, 0); } to { transform: translate3d(6rem, -4rem, 0) scale(1.2); } }
+  @keyframes sheen { to { transform: translateX(-120%); } }
+  @keyframes float-soft { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  @keyframes ring-pulse { 0% { transform: scale(0.96); opacity: 0.8; } 100% { transform: scale(1.12); opacity: 0; } }
+  @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
   @keyframes scan {
     0% { transform: translateY(-110%); }
