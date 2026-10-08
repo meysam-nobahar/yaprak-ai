@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Camera, ChevronLeft, CircleCheck, Eye, TriangleAlert, ImageUp, Lock, Maximize, ShieldCheck, Sun, Upload } from 'lucide-react'
+import { Camera, ChevronLeft, CircleCheck, TriangleAlert, ImageUp, Lock, Maximize, ShieldCheck, Sun, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { ActionBar } from '@/components/Layout/ActionBar'
@@ -15,9 +15,16 @@ import { useProjectStore } from '@/store/project.store'
 import { gsap, popOnce, prefersReducedMotion } from '@/lib/motion'
 import { inspectPhoto } from '@/lib/roomPhoto'
 import type { ProjectSummary, SampleRoom } from '@/types/journey'
+import { toFa } from '@/utils/format'
 import { cn } from '@/lib/utils'
 
 const MAX_BYTES = 10 * 1024 * 1024
+
+const STEPS = [
+  { title: 'عکس اتاق‌تان را بدهید', text: 'یک عکس ساده با گوشی کافی است.' },
+  { title: 'دو انتخاب بکنید', text: 'نوع فضا و حال‌وهوایی که دوست دارید.' },
+  { title: 'مبل را در اتاق خودتان ببینید', text: 'سه پیشنهاد مناسب شما، با پارچه‌ی دلخواه.' },
+]
 
 const TIPS = [
   { icon: Camera, title: 'از روبه‌رو عکس بگیرید', text: 'مبل کامل در کادر باشد.' },
@@ -64,6 +71,11 @@ export function UploadRoomPage() {
   }
 
   const userPhoto = photo && !photo.isSample
+  const pickSample = (s: SampleRoom, el: HTMLElement) => {
+    setPhoto({ url: s.image, label: s.title, isSample: true }, s.title)
+    useProjectStore.getState().setPhotoCheck(null)
+    popOnce(el)
+  }
   const hints = userPhoto ? photoCheck?.hints ?? [] : []
 
   return (
@@ -118,11 +130,33 @@ export function UploadRoomPage() {
               <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => acceptFile(e.target.files?.[0])} />
             </div>
 
-            <div className="relative hidden min-h-60 overflow-hidden rounded-xl md:block">
-              <img src="/images/room-upload.jpg" alt="نمونه‌ی عکس مناسب از اتاق نشیمن" className="size-full object-cover" />
-              <Badge className="absolute bottom-3 start-3 h-8 gap-2 bg-surface/90 px-4 text-text-primary">
-                <Eye data-icon="inline-start" aria-hidden /> نمونه‌ی عکس مناسب
-              </Badge>
+            <div className="hidden min-h-64 flex-col gap-3 rounded-xl border border-border-soft bg-surface/70 p-4 backdrop-blur-sm md:flex">
+              <div className="flex flex-col gap-1">
+                <h2 className="text-body-lg font-bold">عکس ندارید؟ از یک اتاق آماده شروع کنید</h2>
+                <Caption>همین حالا امتحان کنید؛ بعداً با عکس خودتان هم می‌توانید.</Caption>
+              </div>
+              <div className="flex flex-1 flex-col gap-2">
+                {samples === null
+                  ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-16 rounded-lg" />)
+                  : samples.map((s) => {
+                      const selected = photo?.isSample && photo.url === s.image
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          aria-pressed={Boolean(selected)}
+                          onClick={(e) => pickSample(s, e.currentTarget)}
+                          className={cn('lift flex cursor-pointer items-center gap-3 rounded-lg border bg-surface p-2 text-start', selected ? 'border-2 border-brand-green' : 'border-border-soft')}
+                        >
+                          <img src={s.image} alt="" className="h-14 w-24 shrink-0 rounded-md object-cover" />
+                          <span className="flex min-w-0 flex-col gap-0.5">
+                            <span className="truncate text-label font-bold">{s.title}</span>
+                            <span className="truncate text-caption text-text-muted">{s.subtitle}</span>
+                          </span>
+                        </button>
+                      )
+                    })}
+              </div>
             </div>
           </div>
 
@@ -148,7 +182,7 @@ export function UploadRoomPage() {
             ))}
           </Card>
 
-          <section data-anim="block" className="flex flex-col gap-4">
+          <section data-anim="block" className="flex flex-col gap-4 md:hidden">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <H3>یا از یک اتاق آماده شروع کنید</H3>
             </div>
@@ -223,6 +257,21 @@ export function UploadRoomPage() {
             </ul>
           </Card>
           )}
+
+          <Card className="hidden gap-4 p-5 xl:flex">
+            <h2 className="text-body-lg font-bold">چطور کار می‌کند؟</h2>
+            <ol className="flex flex-col gap-4">
+              {STEPS.map((s, i) => (
+                <li key={s.title} className="flex items-start gap-3">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-label font-bold text-brand-green">{toFa(i + 1)}</span>
+                  <span className="flex flex-col gap-0.5">
+                    <span className="text-label font-bold">{s.title}</span>
+                    <Caption className="leading-relaxed">{s.text}</Caption>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </Card>
 
           <Card className="flex-row items-center gap-4 bg-surface-soft p-4 sm:p-5">
             <div className="flex min-w-0 flex-1 flex-col gap-2">

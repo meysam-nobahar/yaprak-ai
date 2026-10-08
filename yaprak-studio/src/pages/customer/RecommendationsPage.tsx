@@ -139,7 +139,9 @@ export function RecommendationsPage() {
                 <div key={p.id} data-rec-card className="@container">
                   <Card className={cn('grid grid-cols-1 gap-3 overflow-hidden p-3 transition-shadow @xl:grid-cols-2', active ? 'ring-2 ring-brand-green/40' : '')} onClick={() => setFocusId(p.id)}>
                     <div className="relative order-1 overflow-hidden rounded-lg @xl:order-2">
-                      <ProductImage src={productCover(p)} alt={`مبل ${p.name}`} className="aspect-[16/10] w-full @xl:aspect-auto @xl:h-full @xl:min-h-56" />
+                      <div className="bg-[linear-gradient(135deg,#f4f0e6,#e6dfce)]">
+                        <ProductImage src={productCover(p)} alt={`مبل ${p.name}`} className="aspect-[16/9] w-full object-contain p-3 mix-blend-multiply @xl:aspect-auto @xl:h-full @xl:min-h-56" />
+                      </div>
                       <button
                         type="button"
                         aria-label={fav ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'}
@@ -169,14 +171,38 @@ export function RecommendationsPage() {
                         <div className="flex flex-col gap-2 rounded-lg bg-surface-soft p-3">
                           <p className="text-caption font-bold text-brand-green">چرا این مبل؟</p>
                           <ul className="flex flex-col gap-1.5">
-                            {(reasons.length ? reasons : ['از پرفروش‌ترین مدل‌های یاپراک است']).map((r) => (
-                              <li key={r} className="flex items-start gap-2 text-label leading-relaxed text-text-secondary">
+                            {(reasons.length ? reasons : ['از پرفروش‌ترین مدل‌های یاپراک است']).map((r, ri) => (
+                              <li key={r} className={cn('items-start gap-2 text-label leading-relaxed text-text-secondary', ri >= 2 ? 'hidden sm:flex' : 'flex')}>
                                 <Check className="mt-0.5 size-3.5 shrink-0 text-brand-green" aria-hidden /> {r}
                               </li>
                             ))}
                           </ul>
                         </div>
                       </div>
+                      {fabrics && (
+                        <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+                          <span className="text-caption text-text-muted">پارچه</span>
+                          <div className="flex items-center gap-2" role="radiogroup" aria-label={`پارچه‌ی ${p.name}`}>
+                            {pickFabrics(profile, fabrics, p.compatibleFabrics).slice(0, 4).map(({ fabric: f }) => {
+                              const on = fabricFor(p) === f.id
+                              return (
+                                <button
+                                  key={f.id}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={on}
+                                  aria-label={f.name}
+                                  title={f.name}
+                                  onClick={(e) => { setChosenFabric((c) => ({ ...c, [p.id]: f.id })); popOnce(e.currentTarget) }}
+                                  className={cn('size-8 cursor-pointer rounded-full border-2 transition-[box-shadow,border-color]', on ? 'border-brand-green shadow-[0_0_0_2px_rgba(31,61,46,0.2)]' : 'border-border-soft')}
+                                  style={fabricSwatchStyle(f)}
+                                />
+                              )
+                            })}
+                          </div>
+                          <span className="truncate text-caption font-semibold text-text-secondary">{fabrics.find((f) => f.id === fabricFor(p))?.name}</span>
+                        </div>
+                      )}
                       <div className="flex flex-wrap items-center gap-2">
                         <Button variant={i === 0 ? 'primary' : 'secondary'} className="grow @xl:grow-0" onClick={(e) => { e.stopPropagation(); choose(p, true) }}>
                           <Wand2 data-icon="inline-start" aria-hidden /> ببین در اتاق من
@@ -198,7 +224,7 @@ export function RecommendationsPage() {
         </div>
 
         <aside data-anim="aside" className="flex flex-col gap-4 xl:sticky xl:top-4 xl:self-start">
-          <Card className="flex flex-col gap-4 p-4 sm:p-5">
+          <Card className="hidden flex-col gap-4 p-4 sm:p-5 xl:flex">
             <div className="flex items-start gap-4">
               <Button variant="secondary" size="icon" aria-label="بازگشت" onClick={() => navigate('/taste')} className="hidden shrink-0 rounded-full xl:flex">
                 <ArrowRight aria-hidden />
@@ -237,11 +263,9 @@ export function RecommendationsPage() {
               </Button>
             </div>
 
-            <ActionBar>
-              <Button variant="primary" size="lg" className="w-full" onClick={() => focus && choose(focus.product, true)} disabled={!focus}>
-                <Wand2 aria-hidden /> ببین در اتاق من
-              </Button>
-            </ActionBar>
+            <Button variant="primary" size="lg" className="w-full" onClick={() => focus && choose(focus.product, true)} disabled={!focus}>
+              <Wand2 aria-hidden /> ببین در اتاق من
+            </Button>
           </Card>
 
           <div className="relative overflow-hidden rounded-xl">
@@ -266,6 +290,12 @@ export function RecommendationsPage() {
           </div>
         </aside>
       </div>
+
+      <ActionBar className="xl:hidden">
+        <Button variant="primary" size="lg" className="w-full" onClick={() => focus && choose(focus.product, true)} disabled={!focus}>
+          <Wand2 aria-hidden /> ببین {focus?.product.name ?? 'مبل'} در اتاق من
+        </Button>
+      </ActionBar>
 
       {compare.length === 2 && (
         <div className="fixed inset-x-0 bottom-[calc(var(--action-bar-h,0px)+0.75rem)] z-40 flex justify-center px-4 xl:bottom-6">

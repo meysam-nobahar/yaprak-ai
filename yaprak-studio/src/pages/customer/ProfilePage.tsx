@@ -31,6 +31,11 @@ const STYLES: { value: StyleKey; label: string; hint: string; tag: string }[] = 
   { value: 'rustic', label: 'روستیک', hint: 'خودمانی و چوبی', tag: 'روستیک' },
 ]
 
+/** One recognisable catalog sofa for each look (see public/images/catalog). */
+const STYLE_MODEL: Record<StyleKey, string> = {
+  modern: 'prd-kia-l', minimal: 'prd-goodman', classic: 'prd-elena', scandinavian: 'prd-toya-l', japandi: 'prd-elf', rustic: 'prd-verta',
+}
+
 const LIGHT_LEVELS: { value: RoomProfile['naturalLight']; label: string }[] = [
   { value: 'low', label: 'کم' },
   { value: 'medium', label: 'متوسط' },
@@ -53,8 +58,12 @@ export function ProfilePage() {
   // a real photo of a sofa in each style, so the customer chooses by looking, not by the name of the style
   const covers = useMemo(() => {
     const map: Record<string, string | undefined> = {}
+    const used = new Set<string>()
     for (const s of STYLES) {
-      const hit = (products ?? []).find((p) => p.tags.includes(s.tag) && productCover(p))
+      // a hand-picked model per style so the six cards look different; the first tagged model is the fallback
+      const picked = (products ?? []).find((p) => p.id === STYLE_MODEL[s.value] && productCover(p))
+      const hit = picked ?? (products ?? []).find((p) => p.tags.includes(s.tag) && productCover(p) && !used.has(p.id))
+      if (hit) used.add(hit.id)
       map[s.value] = hit ? productCover(hit) : undefined
     }
     return map

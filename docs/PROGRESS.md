@@ -142,3 +142,14 @@ Known limits / next:
 - Fabric picker redesigned: fixed-size named tiles (4.5-5.25rem) that wrap, filters above, compact selected-fabric card; sofa picker is a 2/3-column grid; studio panel content capped at 42rem so tablets do not stretch it. Photo area is shorter on small phones so the sheet has room.
 - Cards were clipped on narrow phones because the page grid had an implicit auto column that grew to the widest child; all customer page grids now use `grid-cols-1`, and the main area clips horizontal overflow.
 - `ActionBar` now publishes its height as `--action-bar-h`; the shell turns it into bottom padding, so the end of the page is never hidden behind the sticky bar (the old in-flow spacer sat in the middle of the page when the bar lived inside a side column). The bar is nearly opaque with a soft fade above it.
+
+## Customer app structure pass (v0.7.0)
+- Audit (desktop and phone) found: no account/profile page, chat only on the result page, 3-screen-tall studio panel with the fabric picker 2000px down, fabric picker 2000px down the page on phones, blank flash between pages, near-identical style photos, empty side margins.
+- `/account` (`AccountPage`): profile (edit name/age via `PATCH /api/customers/me`), free-preview quota for guests, previews built on this device (`GET /api/generations`), project in progress, conversation status with continue / ask-for-a-person. `/profile` redirects to `/taste` (the taste questionnaire).
+- Global chat: `ChatDock` + `chatDock.store` on every customer page: floating button on tablet/desktop with unread badge, tab on the phone bottom bar; the result page no longer owns the chat, "ask the assistant" chips open the dock with a prepared question.
+- Studio on desktop is one screen: room photo beside a tabbed panel (sofa / fabric / notes) that scrolls by itself, with the build button pinned under it. Phones keep the sheet.
+- Phone bottom bar (`MobileNav`: start, projects, chat, account); `--bottom-nav-h` and `--action-bar-h` keep every fixed bar and the end of the page clear of each other.
+- Header: free-preview pill and account menu (account, projects, chats, sign out). Page-load skeleton (`PageFallback`).
+- Suggestions: fabric choice inside each sofa card, phone shows two reasons, the side palette is desktop-only, sofa photos on a warm backdrop. Start page: sample rooms beside the upload box, "how it works" card. Style cards use a hand-picked catalog sofa each.
+- Result page: actions as icon tiles under the picture (phone) or in a side panel (desktop).
+- Tests: 136 backend tests pass.
