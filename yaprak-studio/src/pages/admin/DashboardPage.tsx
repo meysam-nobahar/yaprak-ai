@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts'
-import { ArrowDownRight, ArrowUpRight, Flame, MessageSquare, Minus, PenLine, ShoppingBag, Sparkles, TrendingUp, UserPlus, Users } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, CircleCheckBig, Flame, MessageSquare, Minus, PenLine, ShoppingBag, Sparkles, TrendingUp, UserPlus, Users } from 'lucide-react'
 import { AdminPage } from '@/components/Admin/AdminPage'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -16,7 +16,7 @@ import { toFa } from '@/utils/format'
 import { timeAgoFa } from '@/utils/time'
 import { cn } from '@/lib/utils'
 
-const KPI_ICON = { new: UserPlus, hot: Flame, handoff: MessageSquare, jobs: PenLine } as const
+const KPI_ICON = { new: UserPlus, hot: Flame, handoff: MessageSquare, done: CircleCheckBig, jobs: PenLine } as const
 const ACTIVITY_ICON = { customer: Users, project: PenLine, conversation: MessageSquare, order: ShoppingBag } as const
 
 const weeklyConfig = {

@@ -1,6 +1,6 @@
 import type { ActivityItem, AdminNotification, AdminProject, AssistantMessage, AssistantSettings, Kpi, TeamMember } from '@/types/admin'
 import type { AdminAiSuggestion } from '@/types/models'
-import { API_ENABLED } from '@/lib/api'
+import { API_ENABLED, apiFetch } from '@/lib/api'
 import { askAdminAssistant } from './chat.service'
 import { activities, adminNotifications, adminProjects, adminUsers, aiSuggestions, defaultAssistantSettings } from '@/data/admin'
 import { crmService } from './crm.service'
@@ -15,7 +15,7 @@ export interface IDashboardService {
   topFabrics(): Promise<{ name: string; hex: string; share: number }[]>
 }
 
-export const dashboardService: IDashboardService = {
+const mockDashboard: IDashboardService = {
   async kpis() {
     const customers = await crmService.list()
     const conversations = await conversationService.list()
@@ -56,7 +56,7 @@ export interface IProjectAdminService {
 
 const projectDb: AdminProject[] = adminProjects.map((p) => ({ ...p }))
 
-export const projectAdminService: IProjectAdminService = {
+const mockProjects: IProjectAdminService = {
   list: () => delay(projectDb.map((p) => ({ ...p })), 200),
   archive: (id) => {
     const p = projectDb.find((x) => x.id === id)
@@ -64,6 +64,38 @@ export const projectAdminService: IProjectAdminService = {
     return delay(undefined, 200)
   },
 }
+
+interface DashboardPayload {
+  kpis: Kpi[]
+  weekly: { day: string; projects: number; customers: number }[]
+  funnel: { stage: string; count: number }[]
+  activities: ActivityItem[]
+  topFabrics: { name: string; hex: string; share: number }[]
+}
+
+/** One request feeds the whole dashboard; the five calls below share it for a few seconds. */
+let dash: { at: number; p: Promise<DashboardPayload> } | null = null
+const dashboardPayload = () => {
+  if (!dash || Date.now() - dash.at > 4000) dash = { at: Date.now(), p: apiFetch<DashboardPayload>('/api/admin/dashboard') }
+  return dash.p
+}
+
+export const dashboardService: IDashboardService = API_ENABLED
+  ? {
+      kpis: () => dashboardPayload().then((d) => d.kpis),
+      weekly: () => dashboardPayload().then((d) => d.weekly),
+      funnel: () => dashboardPayload().then((d) => d.funnel),
+      activities: () => dashboardPayload().then((d) => d.activities),
+      topFabrics: () => dashboardPayload().then((d) => d.topFabrics),
+    }
+  : mockDashboard
+
+export const projectAdminService: IProjectAdminService = API_ENABLED
+  ? {
+      list: () => apiFetch<AdminProject[]>('/api/admin/projects'),
+      archive: (id) => apiFetch<void>(`/api/admin/projects/${id}/archive`, { method: 'POST' }),
+    }
+  : mockProjects
 
 export interface IAdminAiService {
   suggestions(): Promise<AdminAiSuggestion[]>
@@ -108,7 +140,27 @@ export interface IAdminMiscService {
   notifications(): Promise<AdminNotification[]>
 }
 
-export const adminMiscService: IAdminMiscService = {
+const mockMisc: IAdminMiscService = {
   team: () => delay(adminUsers.map((u) => ({ ...u })), 150),
   notifications: () => delay(adminNotifications.map((n) => ({ ...n })), 100),
+}
+
+const READ_KEY = 'yaprak-admin-notifications-read'
+const readIds = (): string[] => {
+  try { return JSON.parse(localStorage.getItem(READ_KEY) ?? '[]') as string[] } catch { return [] }
+}
+
+export const adminMiscService: IAdminMiscService = API_ENABLED
+  ? {
+      team: () => apiFetch<TeamMember[]>('/api/admin/team'),
+      notifications: async () => {
+        const seen = new Set(readIds())
+        return (await apiFetch<AdminNotification[]>('/api/admin/notifications')).map((n) => ({ ...n, read: seen.has(n.id) }))
+      },
+    }
+  : mockMisc
+
+/** Remembers in this browser which notifications were opened. */
+export function markNotificationsRead(ids: string[]) {
+  try { localStorage.setItem(READ_KEY, JSON.stringify([...new Set([...readIds(), ...ids])].slice(-200))) } catch { /* ignore */ }
 }

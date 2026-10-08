@@ -5,6 +5,7 @@ import { AppError, badRequest } from '../lib/errors'
 import { maskMobile, normalizeMobile } from '../sms/mobile'
 import { SmsError } from '../sms/types'
 import type { SmsErrorCode } from '../sms/types'
+import { pushHistory } from './crm'
 import type { Ctx } from './context'
 
 const MESSAGES: Record<SmsErrorCode, string> = {
@@ -28,13 +29,15 @@ const SendSchema = z.object({
   mobiles: z.array(z.string()).max(500).optional(),
   text: z.string().trim().min(2, 'متن پیام را بنویسید.').max(600, 'متن پیام بیش از حد طولانی است.'),
   sendAt: z.string().datetime().optional(),
+  /** Set when the message is sent from a customer's profile, so it appears in that customer's history. */
+  customerId: z.string().max(40).optional(),
 })
 
 const CHUNK = 100
 
 /** Admin-only SMS tools: connection test, single and bulk sends, history. */
 export function registerSmsAdmin(admin: FastifyInstance, { db, sms }: Ctx) {
-  const log = (entry: { kind: 'single' | 'bulk' | 'test'; to: string[]; text: string; ok: boolean; error?: string; cost?: number }) =>
+  const log = (entry: { kind: 'single' | 'bulk' | 'test'; to: string[]; text: string; ok: boolean; error?: string; cost?: number; customerId?: string }) =>
     db.smsLog.upsert({ id: `sms_${randomUUID().slice(0, 12)}`, at: new Date().toISOString(), provider: sms.name, ...entry })
 
   admin.post('/api/admin/sms/test', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
@@ -56,7 +59,7 @@ export function registerSmsAdmin(admin: FastifyInstance, { db, sms }: Ctx) {
 
   admin.post('/api/admin/sms/send', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
     const body = SendSchema.parse(req.body)
-    const wanted = body.audience === 'customers' ? db.customers.list().map((c) => c.mobile).filter(Boolean) : body.mobiles ?? []
+    const wanted = body.audience === 'customers' ? db.customers.filter((c) => Boolean(c.mobile) && !c.lead).map((c) => c.mobile) : body.mobiles ?? []
     const valid = new Set<string>()
     const invalid: string[] = []
     for (const raw of wanted) {
@@ -77,10 +80,11 @@ export function registerSmsAdmin(admin: FastifyInstance, { db, sms }: Ctx) {
       }
     } catch (e) {
       const x = explain(e)
-      log({ kind: numbers.length === 1 ? 'single' : 'bulk', to: numbers.slice(0, 20).map(maskMobile), text: body.text, ok: false, error: `${x.code}: ${x.detail}` })
+      log({ kind: numbers.length === 1 ? 'single' : 'bulk', to: numbers.slice(0, 20).map(maskMobile), text: body.text, ok: false, error: `${x.code}: ${x.detail}`, customerId: body.customerId })
       throw new AppError(502, 'SMS_FAILED', x.message)
     }
-    log({ kind: numbers.length === 1 ? 'single' : 'bulk', to: numbers.slice(0, 20).map(maskMobile), text: body.text, ok: true, cost })
+    log({ kind: numbers.length === 1 ? 'single' : 'bulk', to: numbers.slice(0, 20).map(maskMobile), text: body.text, ok: true, cost, customerId: body.customerId })
+    if (body.customerId && numbers.length === 1) pushHistory(db, body.customerId, { kind: 'sms', text: `پیامک ارسال شد: «${body.text.slice(0, 60)}${body.text.length > 60 ? '…' : ''}»`, by: 'تیم' })
     return { sent: numbers.length, invalid, cost, scheduled: Boolean(sendAt) }
   })
 

@@ -47,12 +47,18 @@ export function NewCustomerDialog({ ownerId, onCreated }: Props) {
       return setErrors({ name: f.name?.[0], phone: f.phone?.[0] })
     }
     setPending(true)
-    const created = await crmService.create({ name: parsed.data.name, phone: parsed.data.phone, stage, source }, ownerId)
-    setPending(false)
-    setOpen(false)
-    reset()
-    onCreated(created)
-    toast.success('مشتری اضافه شد', { description: created.name })
+    try {
+      const created = await crmService.create({ name: parsed.data.name, phone: parsed.data.phone, stage, source }, ownerId)
+      setOpen(false)
+      reset()
+      onCreated(created)
+      toast.success('مشتری اضافه شد', { description: created.name })
+    } catch (err) {
+      // e.g. the number already belongs to a customer
+      setErrors({ phone: err instanceof Error ? err.message : 'ثبت مشتری انجام نشد.' })
+    } finally {
+      setPending(false)
+    }
   }
 
   return (

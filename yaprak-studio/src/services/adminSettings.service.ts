@@ -54,6 +54,8 @@ export interface SmsSendInput {
   mobiles?: string[]
   text: string
   sendAt?: string
+  /** Set when sent from a customer's profile, so it appears in that customer's history. */
+  customerId?: string
 }
 
 export interface AdminSettings {

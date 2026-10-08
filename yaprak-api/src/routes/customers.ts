@@ -48,7 +48,9 @@ export const customerView = (c: Customer) => ({ id: c.id, mobile: c.mobile, name
 
 export function registerCustomers(app: FastifyInstance, { db, config, settings, sms: smsSender, otp }: Ctx) {
   const sign = (id: string) => app.jwt.sign({ sub: id, role: 'customer' } satisfies CustomerClaims, { expiresIn: '30d' })
-  const byMobile = (m: string) => db.customers.find((c) => c.mobile === m)
+  /** Registered accounts only; a lead added by the team has no account yet. */
+  const byMobile = (m: string) => db.customers.find((c) => c.mobile === m && !c.lead)
+  const anyByMobile = (m: string) => db.customers.find((c) => c.mobile === m)
 
   /** What the sign-up form needs to know; contains nothing secret. */
   app.get('/api/auth/config', async () => {
@@ -108,7 +110,11 @@ export function registerCustomers(app: FastifyInstance, { db, config, settings, 
     let isNew = false
     if (!customer) {
       if (!profile) throw new AppError(400, 'OTP_INVALID', 'کد واردشده درست نیست یا منقضی شده است.')
-      customer = { id: `cus-${randomUUID().slice(0, 8)}`, mobile: input.mobile, name: profile.name, age: profile.age, createdAt: now }
+      const lead = anyByMobile(input.mobile)
+      // the person was added by the team earlier: keep that record (stage, notes, owner) and make it an account
+      customer = lead
+        ? { ...lead, lead: false, name: profile.name, age: profile.age }
+        : { id: `cus-${randomUUID().slice(0, 8)}`, mobile: input.mobile, name: profile.name, age: profile.age, createdAt: now }
       isNew = true
     }
     customer = db.customers.upsert({ ...customer, lastLoginAt: now })

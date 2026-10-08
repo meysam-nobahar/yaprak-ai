@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/sidebar'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { crmService } from '@/services/crm.service'
-import { adminMiscService } from '@/services/adminOps.service'
+import { adminMiscService, markNotificationsRead } from '@/services/adminOps.service'
 import { useAuthStore } from '@/store/auth.store'
 import { useAdminUi } from '@/store/adminUi.store'
 import { usePageEnter } from '@/lib/motion'
@@ -171,7 +171,7 @@ function NotificationsPopover() {
       <PopoverContent align="end" dir="rtl" className="w-80 gap-0 p-0">
         <div className="flex items-center justify-between border-b border-border-soft p-4">
           <h2 className="text-body-lg font-bold">اعلان‌ها</h2>
-          <Button variant="ghost" size="xs" disabled={unread === 0} onClick={() => setItems((l) => l.map((i) => ({ ...i, read: true })))}>
+          <Button variant="ghost" size="xs" disabled={unread === 0} onClick={() => { markNotificationsRead(items.map((i) => i.id)); setItems((l) => l.map((i) => ({ ...i, read: true }))) }}>
             خوانده شد
           </Button>
         </div>
@@ -180,7 +180,7 @@ function NotificationsPopover() {
             <li key={n.id}>
               <button
                 type="button"
-                onClick={() => { setItems((l) => l.map((i) => (i.id === n.id ? { ...i, read: true } : i))); if (n.href) navigate(n.href) }}
+                onClick={() => { markNotificationsRead([n.id]); setItems((l) => l.map((i) => (i.id === n.id ? { ...i, read: true } : i))); if (n.href) navigate(n.href) }}
                 className="flex w-full items-start gap-3 border-b border-border-soft p-4 text-start transition-colors last:border-b-0 hover:bg-surface-soft"
               >
                 <span className={cn('mt-2 size-2 shrink-0 rounded-full', n.read ? 'bg-border' : 'bg-brand-green')} aria-hidden />

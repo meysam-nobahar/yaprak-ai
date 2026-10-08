@@ -156,6 +156,8 @@ export interface GenerationJob {
   createdAt: string
   startedAt?: string
   finishedAt?: string
+  /** Hidden from the admin project list (the customer still sees it). */
+  archived?: boolean
 }
 
 /* ---------- auth ---------- */
@@ -178,6 +180,34 @@ export interface Customer {
   age?: number
   createdAt: string
   lastLoginAt?: string
+  /** CRM: where the customer is in the sales funnel. */
+  stage?: CrmStage
+  ownerId?: string
+  tags?: string[]
+  notes?: CustomerNote[]
+  source?: string
+  /** Added by a team member; the person has not signed up yet, so there is no account to sign in to. */
+  lead?: boolean
+  /** Changes made by the team (stage, owner, tags, messages), newest first. */
+  history?: CustomerEvent[]
+}
+
+export const CRM_STAGES = ['new', 'interested', 'consultation', 'quotation', 'purchase'] as const
+export type CrmStage = (typeof CRM_STAGES)[number]
+
+export interface CustomerNote {
+  id: string
+  author: string
+  text: string
+  at: string
+}
+
+export interface CustomerEvent {
+  id: string
+  at: string
+  kind: 'stage' | 'owner' | 'tags' | 'sms'
+  text: string
+  by: string
 }
 
 /** A pending one-time code, keyed by mobile number. The code itself is never stored. */
@@ -206,4 +236,5 @@ export interface SmsLogEntry {
   error?: string
   cost?: number
   provider: string
+  customerId?: string
 }

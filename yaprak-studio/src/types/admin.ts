@@ -33,6 +33,45 @@ export interface CrmCustomer {
   images: string[]
   notes: Note[]
   source?: string
+  /** Set by the server for real customers. */
+  age?: number | null
+  /** False for a lead added by hand who has not signed up. */
+  registered?: boolean
+  /** How many previews this customer has built. */
+  previews?: number
+}
+
+export type TimelineKind = 'signup' | 'login' | 'preview' | 'stage' | 'owner' | 'tags' | 'sms' | 'note' | 'lead'
+
+export interface TimelineEvent {
+  id: string
+  at: string
+  kind: TimelineKind
+  title: string
+  detail?: string
+  by?: string
+  image?: string
+  status?: string
+}
+
+export interface PreviewItem {
+  id: string
+  at: string
+  status: 'queued' | 'running' | 'succeeded' | 'failed'
+  before: string
+  after: string | null
+  product: string
+  fabric: string
+  hex: string
+  room: string
+}
+
+/** One customer with everything the profile shows. */
+export interface CrmDetail extends CrmCustomer {
+  createdAt: string
+  lastLoginAt: string | null
+  timeline: TimelineEvent[]
+  previewList: PreviewItem[]
 }
 
 export interface NewCustomerInput {

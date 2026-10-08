@@ -1,4 +1,5 @@
-import type { CrmCustomer, CrmFilter, NewCustomerInput, Stage } from '@/types/admin'
+import { API_ENABLED, apiFetch } from '@/lib/api'
+import type { CrmCustomer, CrmDetail, CrmFilter, NewCustomerInput, Stage } from '@/types/admin'
 import { crmCustomers } from '@/data/admin'
 import { delay } from './delay'
 
@@ -9,6 +10,8 @@ export interface ICrmService {
   moveStage(id: string, stage: Stage): Promise<CrmCustomer>
   update(id: string, patch: Partial<Pick<CrmCustomer, 'ownerId' | 'tags' | 'stage' | 'images'>>): Promise<CrmCustomer>
   addNote(id: string, author: string, text: string): Promise<CrmCustomer>
+  /** The full profile: history and the previews this customer built. */
+  detail(id: string): Promise<CrmDetail>
 }
 
 const db: CrmCustomer[] = crmCustomers.map((c) => ({ ...c, tags: [...c.tags], notes: [...c.notes], images: [...c.images] }))
@@ -19,7 +22,7 @@ const find = (id: string) => {
   return c
 }
 
-export const crmService: ICrmService = {
+const mock: ICrmService = {
   list: (filter = {}) => {
     const q = filter.query?.trim().toLowerCase()
     const rows = db.filter(
@@ -56,4 +59,38 @@ export const crmService: ICrmService = {
     c.notes = [{ id: `n-${Date.now()}`, author, text, at: new Date().toISOString() }, ...c.notes]
     return delay({ ...c }, 200)
   },
+  detail: (id) => {
+    const c = find(id)
+    return delay<CrmDetail>(
+      {
+        ...c,
+        createdAt: c.lastActivityAt,
+        lastLoginAt: null,
+        timeline: c.notes.map((n) => ({ id: n.id, at: n.at, kind: 'note' as const, title: n.text, by: n.author })),
+        previewList: c.images.map((src, i) => ({ id: `p-${i}`, at: c.lastActivityAt, status: 'succeeded' as const, before: src, after: null, product: c.product ?? '', fabric: c.fabric?.name ?? '', hex: c.fabric?.hex ?? '#cccccc', room: 'اتاق' })),
+      },
+      150
+    )
+  },
 }
+
+const qs = (filter: CrmFilter) => {
+  const p = new URLSearchParams()
+  if (filter.query?.trim()) p.set('query', filter.query.trim())
+  if (filter.stage && filter.stage !== 'all') p.set('stage', filter.stage)
+  if (filter.ownerId && filter.ownerId !== 'all') p.set('ownerId', filter.ownerId)
+  const s = p.toString()
+  return s ? `?${s}` : ''
+}
+
+const http: ICrmService = {
+  list: (filter = {}) => apiFetch<CrmCustomer[]>(`/api/admin/crm/customers${qs(filter)}`),
+  get: (id) => apiFetch<CrmDetail>(`/api/admin/crm/customers/${id}`),
+  detail: (id) => apiFetch<CrmDetail>(`/api/admin/crm/customers/${id}`),
+  create: (input) => apiFetch<CrmCustomer>('/api/admin/crm/customers', { method: 'POST', json: input }),
+  moveStage: (id, stage) => apiFetch<CrmDetail>(`/api/admin/crm/customers/${id}`, { method: 'PATCH', json: { stage } }),
+  update: (id, patch) => apiFetch<CrmDetail>(`/api/admin/crm/customers/${id}`, { method: 'PATCH', json: { stage: patch.stage, ...('ownerId' in patch ? { ownerId: patch.ownerId ?? null } : {}), tags: patch.tags } }),
+  addNote: (id, _author, text) => apiFetch<CrmDetail>(`/api/admin/crm/customers/${id}/notes`, { method: 'POST', json: { text } }),
+}
+
+export const crmService: ICrmService = API_ENABLED ? http : mock

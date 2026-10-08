@@ -1,0 +1,254 @@
+import { randomUUID } from 'node:crypto'
+import type { FastifyInstance } from 'fastify'
+import { z } from 'zod'
+import { CRM_STAGES } from '../contracts'
+import type { CrmStage, Customer, CustomerEvent, GenerationJob } from '../contracts'
+import type { Db } from '../db/store'
+import { badRequest, conflict, notFound } from '../lib/errors'
+import { normalizeMobile } from '../sms/mobile'
+import type { Ctx } from './context'
+
+const STAGE_LABEL: Record<CrmStage, string> = { new: 'جدید', interested: 'علاقه‌مند', consultation: 'مشاوره', quotation: 'پیشنهاد قیمت', purchase: 'خرید / پیگیری' }
+const ROOM_LABEL: Record<string, string> = { 'living-room': 'اتاق نشیمن', bedroom: 'اتاق خواب', office: 'دفتر کار', 'dining-room': 'پذیرایی' }
+const DAY = 24 * 3600 * 1000
+
+const tehran = { timeZone: 'Asia/Tehran' } as const
+const dayKey = (d: string | number | Date) => new Intl.DateTimeFormat('en-CA', tehran).format(new Date(d))
+const weekday = (d: Date) => new Intl.DateTimeFormat('fa-IR', { ...tehran, weekday: 'long' }).format(d)
+const pct = (cur: number, prev: number) => (prev > 0 ? Math.round(((cur - prev) / prev) * 100) : cur > 0 ? 100 : 0)
+
+const jobsOf = (db: Db, c: Customer) => db.generations.filter((j) => j.customerId === c.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+const stageOf = (c: Customer): CrmStage => c.stage ?? 'new'
+const isHot = (db: Db, c: Customer) => {
+  const since = Date.now() - 7 * DAY
+  const recent = jobsOf(db, c).filter((j) => Date.parse(j.createdAt) >= since && j.status !== 'failed').length
+  return recent >= 3 || stageOf(c) === 'consultation' || stageOf(c) === 'quotation'
+}
+
+/** Appends a team action to the customer's history (newest first, bounded). */
+export function pushHistory(db: Db, customerId: string, ev: Omit<CustomerEvent, 'id' | 'at'>) {
+  const c = db.customers.get(customerId)
+  if (!c) return
+  const entry: CustomerEvent = { id: `ev-${randomUUID().slice(0, 8)}`, at: new Date().toISOString(), ...ev }
+  db.customers.upsert({ ...c, history: [entry, ...(c.history ?? [])].slice(0, 100) })
+}
+
+function lastActivity(db: Db, c: Customer): string {
+  const times = [c.createdAt, c.lastLoginAt, jobsOf(db, c)[0]?.createdAt, c.notes?.[0]?.at, c.history?.[0]?.at].filter((t): t is string => Boolean(t))
+  return times.sort().at(-1)!
+}
+
+/** The card the pipeline and the list show; shaped like the app's CrmCustomer. */
+function crmView(db: Db, c: Customer) {
+  const jobs = jobsOf(db, c)
+  const done = jobs.filter((j) => j.status === 'succeeded' && j.result)
+  const last = jobs[0]
+  const images = [...new Set([...done.slice(0, 4).map((j) => j.result!.imageUrl), ...jobs.slice(0, 3).map((j) => j.roomPhotoUrl)])].slice(0, 6)
+  const fresh = stageOf(c) === 'new' && Date.now() - Date.parse(c.createdAt) < DAY
+  const badge = isHot(db, c)
+    ? { label: 'داغ', tone: 'red' as const }
+    : fresh
+      ? { label: c.lead ? 'ثبت دستی' : 'جدید', tone: 'amber' as const }
+      : last && last.status === 'succeeded' && Date.now() - Date.parse(last.createdAt) < 2 * DAY
+        ? { label: 'پیش‌نمایش ساخته', tone: 'blue' as const }
+        : c.lead
+          ? { label: 'ثبت دستی', tone: 'gray' as const }
+          : undefined
+  return {
+    id: c.id,
+    name: c.name,
+    phone: c.mobile,
+    stage: stageOf(c),
+    ownerId: c.ownerId,
+    tags: c.tags ?? [],
+    product: last?.snapshot.product.name,
+    fabric: last ? { name: last.snapshot.fabric.name, hex: last.snapshot.fabric.hex } : undefined,
+    badge,
+    lastActivityAt: lastActivity(db, c),
+    images,
+    notes: c.notes ?? [],
+    source: c.source ?? (c.lead ? 'ثبت دستی' : 'سایت'),
+    age: c.age ?? null,
+    registered: !c.lead,
+    previews: jobs.length,
+  }
+}
+
+type Kind = 'signup' | 'login' | 'preview' | 'stage' | 'owner' | 'tags' | 'sms' | 'note' | 'lead'
+
+/** Everything known about one customer, in time order, for the profile's history tab. */
+function detailView(db: Db, c: Customer) {
+  const jobs = jobsOf(db, c)
+  const events: { id: string; at: string; kind: Kind; title: string; detail?: string; by?: string; image?: string; status?: string }[] = []
+  events.push(c.lead ? { id: 'e-create', at: c.createdAt, kind: 'lead', title: 'افزوده شد به فهرست مشتریان', detail: c.source } : { id: 'e-signup', at: c.createdAt, kind: 'signup', title: 'ثبت‌نام در سایت' })
+  if (c.lastLoginAt && c.lastLoginAt !== c.createdAt) events.push({ id: 'e-login', at: c.lastLoginAt, kind: 'login', title: 'آخرین ورود' })
+  for (const j of jobs) {
+    const state = j.status === 'succeeded' ? 'ساخته شد' : j.status === 'failed' ? 'ناموفق بود' : 'در حال ساخت'
+    events.push({ id: j.id, at: j.createdAt, kind: 'preview', title: `پیش‌نمایش ${j.snapshot.product.name} · ${j.snapshot.fabric.name}`, detail: state, status: j.status, image: j.result?.imageUrl })
+  }
+  for (const n of c.notes ?? []) events.push({ id: n.id, at: n.at, kind: 'note', title: n.text, by: n.author })
+  for (const h of c.history ?? []) events.push({ id: h.id, at: h.at, kind: h.kind, title: h.text, by: h.by })
+  events.sort((a, b) => b.at.localeCompare(a.at))
+
+  const previews = jobs.map((j) => ({
+    id: j.id,
+    at: j.createdAt,
+    status: j.status,
+    before: j.roomPhotoUrl,
+    after: j.result?.imageUrl ?? null,
+    product: j.snapshot.product.name,
+    fabric: j.snapshot.fabric.name,
+    hex: j.snapshot.fabric.hex,
+    room: ROOM_LABEL[j.input.profile?.type ?? ''] ?? 'اتاق',
+  }))
+  return { ...crmView(db, c), createdAt: c.createdAt, lastLoginAt: c.lastLoginAt ?? null, timeline: events.slice(0, 80), previewList: previews }
+}
+
+const TagsSchema = z.array(z.string().trim().min(1).max(24)).max(12)
+
+export function registerCrmAdmin(admin: FastifyInstance, { db }: Ctx) {
+  const who = (req: { user?: unknown }): string => {
+    const sub = (req.user as { sub?: string } | undefined)?.sub
+    return (sub && db.users.get(sub)?.name) || 'تیم'
+  }
+  const find = (id: string) => {
+    const c = db.customers.get(id)
+    if (!c) throw notFound('مشتری پیدا نشد.')
+    return c
+  }
+
+  admin.get<{ Querystring: { query?: string; stage?: string; ownerId?: string } }>('/api/admin/crm/customers', async (req) => {
+    const q = req.query.query?.trim().toLowerCase()
+    return db.customers
+      .filter((c) => Boolean(c.mobile))
+      .map((c) => crmView(db, c))
+      .filter((c) => (!req.query.stage || req.query.stage === 'all' || c.stage === req.query.stage) && (!req.query.ownerId || req.query.ownerId === 'all' || c.ownerId === req.query.ownerId))
+      .filter((c) => !q || [c.name, c.phone, c.product, c.fabric?.name, ...c.tags].some((v) => v?.toLowerCase().includes(q)))
+      .sort((a, b) => b.lastActivityAt.localeCompare(a.lastActivityAt))
+  })
+
+  admin.get<{ Params: { id: string } }>('/api/admin/crm/customers/:id', async (req) => detailView(db, find(req.params.id)))
+
+  admin.post('/api/admin/crm/customers', async (req, reply) => {
+    const body = z.object({ name: z.string().trim().min(2, 'نام را کامل بنویسید.').max(60), phone: z.string(), stage: z.enum(CRM_STAGES).optional(), source: z.string().trim().max(40).optional() }).parse(req.body)
+    const mobile = normalizeMobile(body.phone)
+    if (!mobile) throw badRequest('INVALID_MOBILE', 'شمارهٔ موبایل را درست وارد کنید.')
+    if (db.customers.find((c) => c.mobile === mobile)) throw conflict('CUSTOMER_EXISTS', 'مشتری با این شماره قبلاً ثبت شده است.')
+    const c = db.customers.upsert({ id: `cus-${randomUUID().slice(0, 8)}`, mobile, name: body.name, createdAt: new Date().toISOString(), stage: body.stage ?? 'new', source: body.source || 'ثبت دستی', lead: true })
+    return reply.code(201).send(crmView(db, c))
+  })
+
+  admin.patch<{ Params: { id: string } }>('/api/admin/crm/customers/:id', async (req) => {
+    const body = z.object({ stage: z.enum(CRM_STAGES).optional(), ownerId: z.string().max(40).nullable().optional(), tags: TagsSchema.optional() }).parse(req.body)
+    let c = find(req.params.id)
+    const by = who(req)
+    if (body.ownerId && !db.users.get(body.ownerId)) throw badRequest('OWNER_NOT_FOUND', 'مسئول انتخاب‌شده پیدا نشد.')
+    const log: Omit<CustomerEvent, 'id' | 'at'>[] = []
+    if (body.stage && body.stage !== stageOf(c)) log.push({ kind: 'stage', text: `مرحله از «${STAGE_LABEL[stageOf(c)]}» به «${STAGE_LABEL[body.stage]}» تغییر کرد`, by })
+    if (body.ownerId !== undefined && (body.ownerId ?? undefined) !== c.ownerId) log.push({ kind: 'owner', text: body.ownerId ? `مسئول پیگیری: ${db.users.get(body.ownerId)!.name}` : 'مسئول پیگیری برداشته شد', by })
+    if (body.tags && body.tags.join('|') !== (c.tags ?? []).join('|')) log.push({ kind: 'tags', text: body.tags.length ? `برچسب‌ها: ${body.tags.join('، ')}` : 'برچسب‌ها پاک شد', by })
+    c = db.customers.upsert({
+      ...c,
+      ...(body.stage ? { stage: body.stage } : {}),
+      ...(body.ownerId !== undefined ? { ownerId: body.ownerId ?? undefined } : {}),
+      ...(body.tags ? { tags: [...new Set(body.tags)] } : {}),
+    })
+    for (const ev of log) pushHistory(db, c.id, ev)
+    return detailView(db, find(c.id))
+  })
+
+  admin.post<{ Params: { id: string } }>('/api/admin/crm/customers/:id/notes', async (req) => {
+    const { text } = z.object({ text: z.string().trim().min(1, 'متن یادداشت را بنویسید.').max(500) }).parse(req.body)
+    const c = find(req.params.id)
+    const note = { id: `n-${randomUUID().slice(0, 8)}`, author: who(req), text, at: new Date().toISOString() }
+    db.customers.upsert({ ...c, notes: [note, ...(c.notes ?? [])].slice(0, 200) })
+    return detailView(db, find(c.id))
+  })
+
+  /* team (the admin accounts that exist on the server) */
+  admin.get('/api/admin/team', async () => db.users.list().map((u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, active: true })))
+
+  /* notifications, derived from what happened recently; "read" is remembered by the browser */
+  admin.get('/api/admin/notifications', async () => {
+    const since = Date.now() - 3 * DAY
+    const signups = db.customers.filter((c) => !c.lead && Date.parse(c.createdAt) >= since).map((c) => ({ id: `n-cus-${c.id}`, title: 'مشتری جدید', body: `${c.name} ثبت‌نام کرد.`, at: c.createdAt, read: false, href: `/admin/customers?c=${c.id}` }))
+    const failed = db.generations.filter((j) => j.status === 'failed' && Date.parse(j.createdAt) >= since).map((j) => ({ id: `n-gen-${j.id}`, title: 'ساخت تصویر ناموفق', body: `${j.snapshot.product.name} · ${j.snapshot.fabric.name}: ${j.error?.message ?? 'خطا'}`, at: j.createdAt, read: false, href: '/admin/projects' }))
+    return [...signups, ...failed].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20)
+  })
+
+  /* design projects = the previews customers built */
+  const projectView = (j: GenerationJob) => {
+    const customer = j.customerId ? db.customers.get(j.customerId) : undefined
+    return {
+      id: j.id,
+      customerId: j.customerId ?? j.clientId,
+      customerName: customer?.name ?? 'مهمان',
+      title: `${j.snapshot.product.name} · ${j.snapshot.fabric.name}`,
+      roomType: ROOM_LABEL[j.input.profile?.type ?? ''] ?? 'اتاق',
+      status: j.status === 'succeeded' ? ('completed' as const) : j.status === 'failed' ? ('draft' as const) : ('in-progress' as const),
+      productName: j.snapshot.product.name,
+      fabricName: j.snapshot.fabric.name,
+      fabricHex: j.snapshot.fabric.hex,
+      versions: db.generations.filter((x) => x.roomPhotoUrl === j.roomPhotoUrl && x.status !== 'failed').length,
+      image: j.result?.imageUrl ?? j.roomPhotoUrl,
+      updatedAt: j.finishedAt ?? j.createdAt,
+      error: j.error ? { code: j.error.code, detail: j.error.detail ?? j.error.message } : null,
+    }
+  }
+  admin.get('/api/admin/projects', async () => db.generations.filter((j) => !j.archived).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 200).map(projectView))
+  admin.post<{ Params: { id: string } }>('/api/admin/projects/:id/archive', async (req, reply) => {
+    const j = db.generations.get(req.params.id)
+    if (!j) throw notFound('پروژه پیدا نشد.')
+    db.generations.upsert({ ...j, archived: true })
+    return reply.code(204).send()
+  })
+
+  /* dashboard numbers, all computed from the database */
+  admin.get('/api/admin/dashboard', async () => {
+    const now = Date.now()
+    const today = dayKey(now)
+    const yesterday = dayKey(now - DAY)
+    const customers = db.customers.list()
+    const jobs = db.generations.list()
+    const ok = jobs.filter((j) => j.status === 'succeeded' && j.result)
+
+    const newToday = customers.filter((c) => dayKey(c.createdAt) === today).length
+    const newYesterday = customers.filter((c) => dayKey(c.createdAt) === yesterday).length
+    const doneToday = ok.filter((j) => dayKey(j.createdAt) === today).length
+    const doneYesterday = ok.filter((j) => dayKey(j.createdAt) === yesterday).length
+    const kpis = [
+      { id: 'new', label: 'مشتری جدید امروز', value: newToday, delta: pct(newToday, newYesterday), hint: 'نسبت به دیروز' },
+      { id: 'hot', label: 'سرنخ داغ', value: customers.filter((c) => isHot(db, c)).length, delta: 0, hint: 'آماده‌ی پیگیری' },
+      { id: 'done', label: 'پیش‌نمایش ساخته‌شده امروز', value: doneToday, delta: pct(doneToday, doneYesterday), hint: 'نسبت به دیروز' },
+      { id: 'jobs', label: 'پیش‌نمایش در حال ساخت', value: jobs.filter((j) => j.status === 'queued' || j.status === 'running').length, delta: 0, hint: 'در صف پردازش' },
+    ]
+
+    const weekly = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(now - (6 - i) * DAY)
+      const key = dayKey(d)
+      return { day: weekday(d), projects: jobs.filter((j) => dayKey(j.createdAt) === key).length, customers: customers.filter((c) => dayKey(c.createdAt) === key).length }
+    })
+
+    const funnel = CRM_STAGES.map((s) => ({ stage: STAGE_LABEL[s], count: customers.filter((c) => stageOf(c) === s).length }))
+
+    const activities = [
+      ...customers.map((c) => ({ id: `a-c-${c.id}`, text: c.lead ? `${c.name} به فهرست مشتریان اضافه شد` : `${c.name} ثبت‌نام کرد`, at: c.createdAt, kind: 'customer' as const })),
+      ...jobs.filter((j) => j.status !== 'queued' && j.status !== 'running').map((j) => ({
+        id: `a-j-${j.id}`,
+        text: `${j.status === 'succeeded' ? 'پیش‌نمایش ساخته شد' : 'ساخت ناموفق بود'}: ${j.snapshot.product.name} · ${j.snapshot.fabric.name}`,
+        at: j.finishedAt ?? j.createdAt,
+        kind: 'project' as const,
+      })),
+    ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12)
+
+    const share = new Map<string, { name: string; hex: string; n: number }>()
+    for (const j of ok) {
+      const cur = share.get(j.snapshot.fabric.id) ?? { name: j.snapshot.fabric.name, hex: j.snapshot.fabric.hex, n: 0 }
+      cur.n++
+      share.set(j.snapshot.fabric.id, cur)
+    }
+    const topFabrics = [...share.values()].sort((a, b) => b.n - a.n).slice(0, 4).map((f) => ({ name: f.name, hex: f.hex, share: Math.round((f.n / Math.max(1, ok.length)) * 100) }))
+
+    return { kpis, weekly, funnel, activities, topFabrics }
+  })
+}
