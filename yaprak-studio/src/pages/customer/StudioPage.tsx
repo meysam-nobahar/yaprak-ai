@@ -124,7 +124,7 @@ export function StudioPage() {
     return (
       <CustomerShell step={4} variant="studio">
         <div className="flex h-[calc(100dvh-3.75rem)] flex-col bg-canvas">
-          <div className="relative h-[38dvh] min-h-52 max-h-96 shrink-0 bg-surface-soft">
+          <div className="relative h-[32dvh] min-h-40 max-h-96 shrink-0 bg-surface-soft">
             <img src={roomImage} alt="عکس اتاق شما" className="size-full object-cover" />
             <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/40 to-transparent" aria-hidden />
             <Button variant="outline" size="icon" aria-label="ذخیره‌ی پروژه" onClick={save} disabled={saving} className="absolute start-3 top-3 rounded-full border-transparent bg-surface/85 backdrop-blur">
@@ -147,9 +147,9 @@ export function StudioPage() {
                 <TabsTrigger value="fabric" className="h-14 gap-2 text-label"><Palette className="size-[18px]" aria-hidden /> پارچه</TabsTrigger>
                 <TabsTrigger value="notes" className="h-14 gap-2 text-label"><NotebookPen className="size-[18px]" aria-hidden /> ملاحظات</TabsTrigger>
               </TabsList>
-              <TabsContent value="sofa" className="min-h-0 overflow-y-auto px-4 pb-32 pt-5 scrollbar-none">{sofa}</TabsContent>
-              <TabsContent value="fabric" className="min-h-0 overflow-y-auto px-4 pb-32 pt-5 scrollbar-none">{fabricPanel}</TabsContent>
-              <TabsContent value="notes" className="min-h-0 overflow-y-auto px-4 pb-32 pt-5 scrollbar-none">{notesField}</TabsContent>
+              <TabsContent value="sofa" className="mx-auto min-h-0 w-full max-w-2xl overflow-y-auto px-4 pb-32 pt-5 scrollbar-none">{sofa}</TabsContent>
+              <TabsContent value="fabric" className="mx-auto min-h-0 w-full max-w-2xl overflow-y-auto px-4 pb-32 pt-5 scrollbar-none">{fabricPanel}</TabsContent>
+              <TabsContent value="notes" className="mx-auto min-h-0 w-full max-w-2xl overflow-y-auto px-4 pb-32 pt-5 scrollbar-none">{notesField}</TabsContent>
             </Tabs>
           </div>
         </div>
@@ -163,7 +163,7 @@ export function StudioPage() {
 
   return (
     <CustomerShell step={4} variant="studio">
-      <div className="grid gap-8 xl:grid-cols-[400px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[400px_minmax(0,1fr)]">
         <aside data-anim="aside">
           <Card className="gap-6 p-6">
             <div className="flex flex-col gap-3">

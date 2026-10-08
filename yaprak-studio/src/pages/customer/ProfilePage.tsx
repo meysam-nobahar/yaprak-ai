@@ -64,7 +64,7 @@ export function ProfilePage() {
 
   return (
     <CustomerShell step={2}>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-8">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-8">
         <div className="flex min-w-0 flex-col gap-8">
           <PageHeading
             eyebrow="مرحله‌ی ۲ از ۴"

@@ -21,13 +21,13 @@ interface SofaPickerProps {
 
 export function SofaPicker({ products, selectedId, onSelect, layout }: SofaPickerProps) {
   const selected = products?.find((p) => p.id === selectedId)
-  const wrap = layout === 'sheet' ? '-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 scrollbar-none' : 'grid grid-cols-2 gap-3'
+  const wrap = layout === 'sheet' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3' : 'grid grid-cols-2 gap-3'
 
   return (
     <section className="flex flex-col gap-4" aria-label="انتخاب مبل">
       <div className={wrap}>
         {products === null
-          ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-36 w-40 shrink-0 rounded-lg" />)
+          ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-36 w-full rounded-lg" />)
           : products.map((p) => {
               const active = p.id === selectedId
               return (
@@ -37,8 +37,8 @@ export function SofaPicker({ products, selectedId, onSelect, layout }: SofaPicke
                   aria-pressed={active}
                   onClick={(e) => { onSelect(p.id); popOnce(e.currentTarget) }}
                   className={cn(
-                    'group relative flex shrink-0 snap-start flex-col overflow-hidden rounded-lg border bg-card text-start transition-colors',
-                    layout === 'sheet' ? 'w-40' : 'w-full',
+                    'group relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-lg border bg-card text-start transition-colors',
+                    'w-full',
                     active ? 'border-2 border-brand-green' : 'border-border-soft hover:border-border'
                   )}
                 >
@@ -86,9 +86,9 @@ export function FabricPicker({ fabrics, visible, selectedId, onSelect, filters, 
   return (
     <section className="flex flex-col gap-4" aria-label="انتخاب پارچه">
       {selected ? (
-        <div className="flex items-center gap-4 rounded-lg border border-border-soft bg-surface-soft p-3">
-          <span className="size-14 shrink-0 rounded-full border border-border shadow-xs" style={fabricSwatchStyle(selected)} aria-hidden />
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex items-center gap-3 rounded-xl border border-border-soft bg-surface-soft p-3">
+          <span className="size-12 shrink-0 rounded-lg border border-border-soft shadow-xs" style={fabricSwatchStyle(selected)} aria-hidden />
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="truncate text-body-lg font-bold">{selected.name}</h3>
               <bdi dir="ltr" className="shrink-0 text-caption text-text-muted">{selected.code}</bdi>
@@ -102,31 +102,8 @@ export function FabricPicker({ fabrics, visible, selectedId, onSelect, filters, 
           </div>
         </div>
       ) : (
-        <Skeleton className="h-20 rounded-lg" />
+        <Skeleton className="h-[4.5rem] rounded-xl" />
       )}
-
-      <div className="grid grid-cols-5 gap-3" role="radiogroup" aria-label="رنگ پارچه">
-        {fabrics === null
-          ? Array.from({ length: 10 }, (_, i) => <Skeleton key={i} className="aspect-square w-full rounded-full" />)
-          : visible.map((f) => {
-              const active = f.id === selectedId
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  aria-label={`${f.name} ${f.code}`}
-                  onClick={(e) => { onSelect(f.id); popOnce(e.currentTarget) }}
-                  className={cn('relative aspect-square w-full rounded-full border-2 transition-shadow', active ? 'border-text-primary ring-2 ring-card ring-offset-2' : 'border-card shadow-xs')}
-                  style={fabricSwatchStyle(f)}
-                >
-                  {active && <Check className="absolute inset-0 m-auto size-5 text-white drop-shadow" aria-hidden />}
-                </button>
-              )
-            })}
-      </div>
-      {fabrics && visible.length === 0 && <p className="text-label text-text-muted">با این فیلترها پارچه‌ای پیدا نشد. یکی از فیلترها را بردارید.</p>}
 
       <ChoiceChips
         mode="multiple"
@@ -139,6 +116,42 @@ export function FabricPicker({ fabrics, visible, selectedId, onSelect, filters, 
           { value: 'petFriendly', label: 'مناسب حیوان خانگی' },
         ]}
       />
+
+      {/* fixed-size tiles that wrap, so the swatches stay small and readable on a phone, a tablet and the side panel alike */}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,5.25rem))] justify-start gap-x-3 gap-y-4" role="radiogroup" aria-label="رنگ پارچه">
+        {fabrics === null
+          ? Array.from({ length: 10 }, (_, i) => <Skeleton key={i} className="aspect-square w-full rounded-xl" />)
+          : visible.map((f) => {
+              const active = f.id === selectedId
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  aria-label={`${f.name} ${f.code}`}
+                  onClick={(e) => { onSelect(f.id); popOnce(e.currentTarget) }}
+                  className="group flex cursor-pointer flex-col items-center gap-1.5 text-center"
+                >
+                  <span
+                    className={cn(
+                      'relative block aspect-square w-full overflow-hidden rounded-xl border-2 transition-[box-shadow,border-color,transform] duration-150 group-active:scale-95',
+                      active ? 'border-brand-green shadow-[0_0_0_3px_rgba(31,61,46,0.15)]' : 'border-border-soft group-hover:border-border-default'
+                    )}
+                    style={fabricSwatchStyle(f)}
+                  >
+                    {active && (
+                      <span className="absolute end-1 top-1 flex size-5 items-center justify-center rounded-full bg-brand-green text-white shadow-xs">
+                        <Check className="size-3" aria-hidden />
+                      </span>
+                    )}
+                  </span>
+                  <span className={cn('line-clamp-1 w-full text-[11px] leading-tight', active ? 'font-bold text-text-primary' : 'text-text-secondary')}>{f.name}</span>
+                </button>
+              )
+            })}
+      </div>
+      {fabrics && visible.length === 0 && <p className="text-label text-text-muted">با این فیلترها پارچه‌ای پیدا نشد. یکی از فیلترها را بردارید.</p>}
     </section>
   )
 }

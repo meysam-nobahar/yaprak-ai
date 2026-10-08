@@ -112,7 +112,7 @@ export function CustomerShell({ step, children, backTo, variant = 'default' }: C
         <main
           dir="rtl"
           lang="fa"
-          className={cn('relative z-10', variant === 'studio' ? 'p-0 xl:p-8' : 'px-4 pb-6 pt-6 sm:p-6 xl:p-8 xl:pb-10')}
+          className={cn('relative z-10 max-w-full overflow-x-clip', variant === 'studio' ? 'p-0 xl:p-8' : 'px-4 pb-[calc(1.5rem+var(--action-bar-h,0px))] pt-6 sm:px-6 sm:pt-6 sm:pb-[calc(1.5rem+var(--action-bar-h,0px))] xl:p-8 xl:pb-10')}
         >
           {children}
         </main>

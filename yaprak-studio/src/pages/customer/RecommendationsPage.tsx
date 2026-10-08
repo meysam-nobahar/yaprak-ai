@@ -90,7 +90,7 @@ export function RecommendationsPage() {
 
   return (
     <CustomerShell step={3}>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-8">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-8">
         <div className="flex min-w-0 flex-col gap-5">
           <PageHeading
             eyebrow="مرحله‌ی ۳ از ۴"
@@ -137,7 +137,7 @@ export function RecommendationsPage() {
               const active = (focus?.product.id ?? '') === p.id
               return (
                 <div key={p.id} data-rec-card className="@container">
-                  <Card className={cn('grid gap-3 overflow-hidden p-3 transition-shadow @xl:grid-cols-2', active ? 'ring-2 ring-brand-green/40' : '')} onClick={() => setFocusId(p.id)}>
+                  <Card className={cn('grid grid-cols-1 gap-3 overflow-hidden p-3 transition-shadow @xl:grid-cols-2', active ? 'ring-2 ring-brand-green/40' : '')} onClick={() => setFocusId(p.id)}>
                     <div className="relative order-1 overflow-hidden rounded-lg @xl:order-2">
                       <ProductImage src={productCover(p)} alt={`مبل ${p.name}`} className="aspect-[16/10] w-full @xl:aspect-auto @xl:h-full @xl:min-h-56" />
                       <button
@@ -268,7 +268,7 @@ export function RecommendationsPage() {
       </div>
 
       {compare.length === 2 && (
-        <div className="fixed inset-x-0 bottom-20 z-40 flex justify-center px-4 xl:bottom-6">
+        <div className="fixed inset-x-0 bottom-[calc(var(--action-bar-h,0px)+0.75rem)] z-40 flex justify-center px-4 xl:bottom-6">
           <Button size="lg" className="shadow-lg" onClick={() => setCompareOpen(true)}>
             <Columns2 aria-hidden /> مقایسهٔ این دو مبل
           </Button>

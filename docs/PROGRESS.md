@@ -137,3 +137,8 @@ Known limits / next:
 - Root cause of left-aligned choice controls: Radix primitives default to `dir="ltr"` unless wrapped in a direction provider. `main.tsx` now wraps the app in `Direction.Provider dir="rtl"`, which fixes chips, segmented controls, tabs, selects and sliders everywhere (customer and admin).
 - Customer shell: slowly drifting soft background (`.ambient`, CSS transforms only, off under reduced motion), frosted sticky header, glass bottom action bar with safe-area padding, `viewport-fit=cover`, no tap flash / double-tap delay / page rubber-banding.
 - Interaction: buttons press in and primary buttons lift, selected chips are clearly green, tappable cards lift on hover and press in on touch (`.lift`), a light sheen on the best-choice badge and on each new result, floating upload icon with a pulsing ring and a scan beam over a just-chosen photo, balanced headings.
+
+## Small-phone fixes (v0.6.2)
+- Fabric picker redesigned: fixed-size named tiles (4.5-5.25rem) that wrap, filters above, compact selected-fabric card; sofa picker is a 2/3-column grid; studio panel content capped at 42rem so tablets do not stretch it. Photo area is shorter on small phones so the sheet has room.
+- Cards were clipped on narrow phones because the page grid had an implicit auto column that grew to the widest child; all customer page grids now use `grid-cols-1`, and the main area clips horizontal overflow.
+- `ActionBar` now publishes its height as `--action-bar-h`; the shell turns it into bottom padding, so the end of the page is never hidden behind the sticky bar (the old in-flow spacer sat in the middle of the page when the bar lived inside a side column). The bar is nearly opaque with a soft fade above it.

@@ -187,7 +187,7 @@ ${link}`)}`, '_blank', 'noopener')
 
   return (
     <CustomerShell step={4}>
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-8">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-8">
         <div className="flex min-w-0 flex-col gap-5">
           <header data-anim="head" className="flex flex-wrap items-end justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-1.5">
