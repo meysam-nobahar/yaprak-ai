@@ -200,7 +200,7 @@ export function RecommendationsPage() {
         <aside data-anim="aside" className="flex flex-col gap-4 xl:sticky xl:top-4 xl:self-start">
           <Card className="flex flex-col gap-4 p-4 sm:p-5">
             <div className="flex items-start gap-4">
-              <Button variant="secondary" size="icon" aria-label="بازگشت" onClick={() => navigate('/profile')} className="hidden shrink-0 rounded-full xl:flex">
+              <Button variant="secondary" size="icon" aria-label="بازگشت" onClick={() => navigate('/taste')} className="hidden shrink-0 rounded-full xl:flex">
                 <ArrowRight aria-hidden />
               </Button>
               <div className="flex flex-col gap-1">

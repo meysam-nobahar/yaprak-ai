@@ -4,7 +4,6 @@ import { Download, FolderOpen, Headset, Layers, MessageCircle, Maximize2, Share2
 import { toast } from 'sonner'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { ActionBar } from '@/components/Layout/ActionBar'
-import { ChatPanel } from '@/components/Customer/ChatPanel'
 import { GenerationOverlay } from '@/components/Customer/GenerationOverlay'
 import { RefineDialog } from '@/components/Customer/RefineDialog'
 import { OrderDetailsDialog } from '@/components/Customer/OrderDetailsDialog'
@@ -15,10 +14,10 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { useAssistantChat } from '@/hooks/useAssistantChat'
+import { chatService } from '@/services/chat.service'
+import { useChatDock } from '@/store/chatDock.store'
 import { API_ENABLED } from '@/lib/api'
 import { useGenerate } from '@/hooks/useGenerate'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
@@ -35,6 +34,8 @@ import { toFa } from '@/utils/format'
 import { cn } from '@/lib/utils'
 
 type CompareWith = 'previous' | 'original'
+
+const ASK = ['کدام پارچه برای من بهتر است؟', 'قیمت و زمان تحویل چقدر است؟', 'مبل در اتاق من جا می‌شود؟']
 
 export function ResultPage() {
   const { photo, results, versionCount } = useProjectStore()
@@ -88,8 +89,6 @@ export function ResultPage() {
     toast.success(`نسخه‌ی ${toFa(result.versionNumber)} آماده شد`, { description: 'با کلید «قبل و بعد» می‌توانید با نسخه‌ی قبلی مقایسه کنید.' })
   })
 
-  const chat = useAssistantChat({ productId: current?.productId, fabricId: current?.fabricId, versions: versionCount })
-
   // Match the frame to the picture so nothing is cropped on either side of the comparison.
   useEffect(() => {
     if (!current) return
@@ -128,12 +127,18 @@ export function ResultPage() {
   const requestConsult = async (brief?: string) => {
     setConsulting(true)
     // with a server this opens a real ticket the team sees in its inbox; the answer arrives in the chat
-    const ok = API_ENABLED ? await chat.requestHuman(brief) : (await projectService.requestConsultation(useProjectStore.getState().title), true)
+    try {
+      if (API_ENABLED) await chatService.requestHuman(brief)
+      else await projectService.requestConsultation(useProjectStore.getState().title)
+    } catch (e) {
+      setConsulting(false)
+      return void toast.error('درخواست ثبت نشد', { description: e instanceof Error ? e.message : undefined })
+    }
     setConsulting(false)
-    if (!ok) return
     setOrderOpen(false)
     setConsulted(true)
-    toast.success('درخواست مشاوره ثبت شد', { description: API_ENABLED ? 'پاسخ کارشناس را در همین گفتگو می‌بینید.' : 'مشاور یاپراک به‌زودی با شما تماس می‌گیرد.' })
+    toast.success('درخواست مشاوره ثبت شد', { description: API_ENABLED ? 'پاسخ کارشناس را در گفتگو می‌بینید.' : 'مشاور یاپراک به‌زودی با شما تماس می‌گیرد.' })
+    if (API_ENABLED) useChatDock.getState().setOpen(true)
   }
 
   /** Sends the picture to a partner or friend: the phone's share sheet when it can carry the image, WhatsApp otherwise. */
@@ -159,25 +164,14 @@ ${link}`)}`, '_blank', 'noopener')
     return pickProducts(profile, products, 4).filter((a) => a.product.id !== current.productId).slice(0, 3).map((a) => ({ ...a, fabricId: pickFabrics(profile, fabrics, a.product.compatibleFabrics)[0]?.fabric.id }))
   }, [products, fabrics, current, profile])
 
-  const chatPanel = (
-    <ChatPanel
-      messages={chat.messages}
-      typing={chat.typing}
-      draft={chat.draft}
-      onDraftChange={chat.setDraft}
-      onSend={chat.send}
-      voice={chat.voice}
-      className="h-full"
-      status={chat.conversation?.status}
-      assignedName={chat.conversation?.assignedName}
-      ticketNo={chat.conversation?.ticketNo}
-      quickReplies={API_ENABLED ? chat.config.quickReplies : undefined}
-      assistantName={chat.config.assistantName}
-      canRequestHuman={API_ENABLED && chat.config.offerHuman}
-      onRequestHuman={chat.requestHuman}
-      unread={chat.conversation?.unreadCustomer}
-      onRead={chat.markRead}
-    />
+  const tile = 'flex h-auto min-h-16 flex-col gap-1.5 rounded-xl px-2 py-3 text-[11px] font-semibold xl:min-h-0 xl:flex-row xl:justify-start xl:gap-2 xl:px-3 xl:py-2.5 xl:text-label'
+  const actionTiles = current && (
+    <>
+      <Button variant="outline" className={tile} onClick={save} disabled={saving}><FolderOpen aria-hidden /> {saving ? 'ذخیره…' : 'ذخیره'}</Button>
+      <Button variant="outline" className={tile} onClick={share}><Share2 aria-hidden /> ارسال</Button>
+      <Button variant="outline" className={tile} asChild><a href={current.imageUrl} download={`yaprak-v${current.versionNumber}.jpg`}><Download aria-hidden /> دانلود</a></Button>
+      <Button variant="outline" className={tile} onClick={() => setOrderOpen(true)} disabled={consulting || consulted}><Headset aria-hidden /> {consulted ? 'ثبت شد' : 'مشاور'}</Button>
+    </>
   )
 
   if (!current) return <Navigate to="/studio" replace />
@@ -286,56 +280,41 @@ ${link}`)}`, '_blank', 'noopener')
             </section>
           )}
 
-          <div data-anim="block" className="flex flex-wrap items-center gap-3">
-            <Button size="lg" className="hidden xl:inline-flex" onClick={() => setRefineOpen(true)} disabled={building}>
-              <SlidersHorizontal aria-hidden /> ویرایش پیش‌نمایش
-            </Button>
-            <Button variant="outline" size="lg" asChild>
-              <a href={current.imageUrl} download={`yaprak-v${current.versionNumber}.jpg`}><Download aria-hidden /> دانلود</a>
-            </Button>
-            <Button variant="outline" size="lg" onClick={save} disabled={saving}>
-              <FolderOpen aria-hidden /> {saving ? 'در حال ذخیره…' : 'ذخیره'}
-            </Button>
-            <Button variant="outline" size="lg" onClick={share}>
-              <Share2 aria-hidden /> ارسال برای همسر یا دوستان
-            </Button>
-            <Button variant="outline" size="lg" onClick={() => setOrderOpen(true)} disabled={consulting || consulted}>
-              <Headset aria-hidden /> {consulted ? 'درخواست ثبت شد' : consulting ? 'در حال ثبت…' : 'مشاوره با طراح'}
-            </Button>
+          {/* the actions people look for, right under the picture: icon tiles on phones, a panel beside it on desktop */}
+          <div data-anim="block" className="grid grid-cols-4 gap-2 xl:hidden">
+            {actionTiles}
           </div>
         </div>
 
-        {isDesktop && (
-          <aside data-anim="aside">
-            <Card className="flex h-[calc(100dvh-8rem)] min-h-[560px] flex-col gap-4 rounded-2xl p-5 xl:sticky xl:top-4">
-              <h2 className="text-h3 font-bold">دستیار یاپراک</h2>
-              {chatPanel}
-            </Card>
-          </aside>
-        )}
+        <aside data-anim="aside" className="hidden xl:block">
+          <Card className="sticky top-4 flex flex-col gap-5 rounded-2xl p-5">
+            <div className="flex items-center gap-3">
+              <span className="size-12 shrink-0 rounded-lg border border-border-soft" style={{ backgroundColor: fabric?.hex }} aria-hidden />
+              <div className="flex min-w-0 flex-col">
+                <h2 className="truncate text-body-lg font-bold">{product?.name ?? '—'}</h2>
+                <p className="truncate text-label text-text-secondary">پارچه‌ی {fabric?.name ?? '—'}</p>
+              </div>
+            </div>
+            <Button size="lg" onClick={() => setRefineOpen(true)} disabled={building}><SlidersHorizontal aria-hidden /> ویرایش پیش‌نمایش</Button>
+            <div className="grid grid-cols-2 gap-2">{actionTiles}</div>
+            <div className="flex flex-col gap-3 border-t border-border-soft pt-4">
+              <p className="flex items-center gap-2 text-label font-bold"><MessageCircle className="size-4 text-brand-green" aria-hidden /> از دستیار بپرسید</p>
+              <div className="flex flex-wrap gap-2">
+                {ASK.map((q) => (
+                  <button key={q} type="button" onClick={() => useChatDock.getState().openWith(q)} className="cursor-pointer rounded-full border border-border bg-surface px-3 py-2 text-caption font-semibold transition-colors hover:bg-accent">{q}</button>
+                ))}
+              </div>
+              <Button variant="outline" onClick={() => useChatDock.getState().setOpen(true)}><MessageCircle data-icon="inline-start" aria-hidden /> باز کردن گفتگو</Button>
+            </div>
+          </Card>
+        </aside>
       </div>
 
       {!isDesktop && (
         <ActionBar>
-          <div className="flex items-center gap-2">
-            <Drawer>
-              <DrawerTrigger asChild>
-                <Button variant="outline" size="lg" className="shrink-0" aria-label="گفتگو با دستیار">
-                  <MessageCircle aria-hidden /> گفتگو
-                </Button>
-              </DrawerTrigger>
-              <DrawerContent dir="rtl" lang="fa" className="h-[88dvh]">
-                <DrawerHeader>
-                  <DrawerTitle>دستیار یاپراک</DrawerTitle>
-                  <DrawerDescription className="sr-only">پرسش‌های خود را درباره‌ی نتیجه بپرسید.</DrawerDescription>
-                </DrawerHeader>
-                <div className="min-h-0 flex-1 px-4 pb-6">{chatPanel}</div>
-              </DrawerContent>
-            </Drawer>
-            <Button size="lg" className="flex-1" onClick={() => setRefineOpen(true)} disabled={building}>
-              <SlidersHorizontal aria-hidden /> ویرایش پیش‌نمایش
-            </Button>
-          </div>
+          <Button size="lg" onClick={() => setRefineOpen(true)} disabled={building}>
+            <SlidersHorizontal aria-hidden /> ویرایش پیش‌نمایش
+          </Button>
         </ActionBar>
       )}
 

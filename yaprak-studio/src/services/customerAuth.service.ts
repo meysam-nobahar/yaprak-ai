@@ -48,6 +48,7 @@ export interface ICustomerAuthService {
   session(): Promise<Session>
   requestCode(input: CodeRequest): Promise<CodeSent>
   verifyCode(mobile: string, code: string): Promise<AuthResult>
+  updateProfile(patch: { name?: string; age?: number | null }): Promise<Customer>
 }
 
 const http: ICustomerAuthService = {
@@ -56,6 +57,7 @@ const http: ICustomerAuthService = {
   session: () => apiFetch<Session>('/api/session'),
   requestCode: (input) => apiFetch<CodeSent>('/api/auth/otp/request', { method: 'POST', json: input }),
   verifyCode: (mobile, code) => apiFetch<AuthResult>('/api/auth/otp/verify', { method: 'POST', json: { mobile, code } }),
+  updateProfile: async (patch) => (await apiFetch<{ customer: Customer }>('/api/customers/me', { method: 'PATCH', json: patch })).customer,
 }
 
 /** Offline mode keeps the journey open: there is no server to sign in to. */
@@ -65,6 +67,7 @@ const offline: ICustomerAuthService = {
   session: async () => ({ signedIn: false, freeLimit: 1000, freeUsed: 0 }),
   requestCode: async () => delay({ ttlSeconds: 120, resendSeconds: 30, length: 5, devCode: '12345' }, 300),
   verifyCode: async (mobile) => delay({ customer: { id: 'local', mobile, name: 'مهمان' }, token: 'local', isNew: true }, 300),
+  updateProfile: async (patch) => ({ id: 'local', mobile: '', name: patch.name ?? 'مهمان', age: patch.age }),
 }
 
 export const customerAuthService: ICustomerAuthService = API_ENABLED ? http : offline

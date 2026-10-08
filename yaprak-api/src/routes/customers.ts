@@ -131,4 +131,16 @@ export function registerCustomers(app: FastifyInstance, { db, config, settings, 
     if (!customer) throw unauthorized()
     return { customer: customerView(customer) }
   })
+
+  /** The customer edits their own name and age (the mobile number is the login and cannot change here). */
+  app.patch('/api/customers/me', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req) => {
+    const id = await customerIdOf(req)
+    const customer = id ? db.customers.get(id) : undefined
+    if (!customer) throw unauthorized()
+    const body = z.object({ name: z.string().trim().min(2, 'نام را کامل بنویسید.').max(60).optional(), age: AgeField.nullable().optional() }).parse(req.body)
+    const a = settings.effective().auth
+    if (body.age !== undefined && body.age !== null && body.age < a.minAge) throw badRequest('AGE_TOO_LOW', `این سرویس برای افراد ${a.minAge} سال به بالا است.`)
+    const next = db.customers.upsert({ ...customer, ...(body.name ? { name: body.name } : {}), ...(body.age !== undefined ? { age: body.age ?? undefined } : {}) })
+    return { customer: customerView(next) }
+  })
 }

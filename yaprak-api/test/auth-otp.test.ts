@@ -30,6 +30,16 @@ describe('sign-up and sign-in with a verification code', () => {
     expect(JSON.stringify(db.otps.list())).not.toContain(code)
   })
 
+  it('lets a signed-in customer fix their own name and age, but nobody else', async () => {
+    const { app, sms } = await makeApp()
+    const { res } = await signUp(app, sms as MockSms, '09123456789', 'سارا', 24)
+    const auth = { authorization: `Bearer ${res.json().token}` }
+    const edit = await app.inject({ method: 'PATCH', url: '/api/customers/me', headers: auth, payload: { name: 'سارا احمدی', age: 27 } })
+    expect(edit.json().customer).toMatchObject({ name: 'سارا احمدی', age: 27, mobile: '09123456789' })
+    expect((await app.inject({ method: 'PATCH', url: '/api/customers/me', headers: auth, payload: { name: 'x' } })).statusCode).toBe(400)
+    expect((await app.inject({ method: 'PATCH', url: '/api/customers/me', payload: { name: 'سارا' } })).statusCode).toBe(401)
+  })
+
   it('does not create the account until the code is confirmed', async () => {
     const { app, db } = await makeApp()
     await post(app, '/api/auth/otp/request', { intent: 'signup', mobile: '09123456789', name: 'سارا', age: 24 })

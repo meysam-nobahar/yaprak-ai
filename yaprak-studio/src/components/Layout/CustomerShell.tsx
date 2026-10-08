@@ -3,6 +3,9 @@ import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Leaf } from 'lucide-react'
 import { AccountMenu } from '@/components/Layout/AccountMenu'
+import { MobileNav } from '@/components/Layout/MobileNav'
+import { ChatDock } from '@/components/Customer/ChatDock'
+import { useFreeQuota } from '@/hooks/useFreeQuota'
 import { AuthDialog } from '@/components/Customer/AuthDialog'
 import { cn } from '@/lib/utils'
 import { gsap, prefersReducedMotion, useGSAP, usePageEnter } from '@/lib/motion'
@@ -10,13 +13,16 @@ import { toFa } from '@/utils/format'
 
 export const JOURNEY_STEPS = [
   { n: 1, label: 'عکس اتاق', path: '/start' },
-  { n: 2, label: 'سلیقه‌ی شما', path: '/profile' },
+  { n: 2, label: 'سلیقه‌ی شما', path: '/taste' },
   { n: 3, label: 'انتخاب مبل', path: '/recommendations' },
   { n: 4, label: 'پیش‌نمایش', path: '/studio' },
 ] as const
 
 interface CustomerShellProps {
-  step: 1 | 2 | 3 | 4
+  /** 0 = a page outside the journey (the account page): no step bar. */
+  step: 0 | 1 | 2 | 3 | 4
+  /** Heading shown in the phone header on pages outside the journey. */
+  heading?: string
   children: ReactNode
   /** Where the header back button goes. Defaults to the previous step. */
   backTo?: string
@@ -24,15 +30,28 @@ interface CustomerShellProps {
   variant?: 'default' | 'studio'
 }
 
-export function CustomerShell({ step, children, backTo, variant = 'default' }: CustomerShellProps) {
+/** "2 free previews left" for visitors, so the limit is never a surprise. */
+function QuotaPill() {
+  const quota = useFreeQuota()
+  if (!quota) return null
+  return (
+    <Link to="/account" dir="rtl" className="hidden h-11 items-center gap-2 whitespace-nowrap rounded-full border border-border-soft bg-surface-soft px-4 text-label font-semibold transition-colors hover:bg-accent md:flex">
+      <span className={cn('size-2 rounded-full', quota.left > 0 ? 'bg-brand-green-secondary' : 'bg-warning')} aria-hidden />
+      {quota.left > 0 ? `${toFa(quota.left)} ساخت رایگان` : 'ساخت رایگان تمام شد'}
+    </Link>
+  )
+}
+
+export function CustomerShell({ step, heading, children, backTo, variant = 'default' }: CustomerShellProps) {
   const scope = usePageEnter()
   const navigate = useNavigate()
   const fill = useRef<HTMLDivElement>(null)
   const current = JOURNEY_STEPS[step - 1]
   const back = backTo ?? (step > 1 ? JOURNEY_STEPS[step - 2].path : undefined)
+  const inJourney = step > 0
 
   useGSAP(() => {
-    if (!fill.current) return
+    if (!fill.current || step === 0) return
     const to = `${(step / 4) * 100}%`
     if (prefersReducedMotion()) return void gsap.set(fill.current, { width: to })
     gsap.fromTo(fill.current, { width: `${((step - 1) / 4) * 100}%` }, { width: to, duration: 0.8, ease: 'power3.out' })
@@ -53,11 +72,11 @@ export function CustomerShell({ step, children, backTo, variant = 'default' }: C
             </Link>
 
             <p dir="rtl" className="flex min-w-0 flex-col items-center leading-tight md:hidden" aria-live="polite">
-              <span className="text-caption text-text-muted">مرحله‌ی {toFa(step)} از {toFa(4)}</span>
-              <span className="truncate text-body font-bold">{current.label}</span>
+              {inJourney && <span className="text-caption text-text-muted">مرحله‌ی {toFa(step)} از {toFa(4)}</span>}
+              <span className="truncate text-body font-bold">{inJourney ? current.label : heading}</span>
             </p>
 
-            <nav dir="rtl" aria-label="مراحل پروژه" className="hidden items-center gap-4 md:flex">
+            <nav dir="rtl" aria-label="مراحل پروژه" className={cn('hidden items-center gap-4', inJourney && 'md:flex')}>
               {JOURNEY_STEPS.map((s, i) => {
                 const active = s.n === step
                 const done = s.n < step
@@ -89,7 +108,8 @@ export function CustomerShell({ step, children, backTo, variant = 'default' }: C
               })}
             </nav>
 
-            <div className="flex items-center">
+            <div className="flex items-center gap-2">
+              <QuotaPill />
               {back && (
                 <button
                   type="button"
@@ -104,7 +124,7 @@ export function CustomerShell({ step, children, backTo, variant = 'default' }: C
             </div>
           </div>
 
-          <div dir="rtl" className="h-1 bg-border-soft md:hidden" role="progressbar" aria-valuemin={1} aria-valuemax={4} aria-valuenow={step} aria-label="پیشرفت مراحل">
+          <div dir="rtl" className={cn('h-1 bg-border-soft md:hidden', !inJourney && 'hidden')} role="progressbar" aria-valuemin={1} aria-valuemax={4} aria-valuenow={step} aria-label="پیشرفت مراحل">
             <div ref={fill} className="h-full rounded-e-full bg-brand-green" style={{ width: `${(step / 4) * 100}%` }} />
           </div>
         </header>
@@ -112,11 +132,13 @@ export function CustomerShell({ step, children, backTo, variant = 'default' }: C
         <main
           dir="rtl"
           lang="fa"
-          className={cn('relative z-10 max-w-full overflow-x-clip', variant === 'studio' ? 'p-0 xl:p-8' : 'px-4 pb-[calc(1.5rem+var(--action-bar-h,0px))] pt-6 sm:px-6 sm:pt-6 sm:pb-[calc(1.5rem+var(--action-bar-h,0px))] xl:p-8 xl:pb-10')}
+          className={cn('relative z-10 max-w-full overflow-x-clip', variant === 'studio' ? 'p-0 xl:p-8' : 'px-4 pb-[calc(1.5rem+var(--action-bar-h,0px)+var(--bottom-nav-h))] pt-6 sm:px-6 sm:pt-6 sm:pb-[calc(1.5rem+var(--action-bar-h,0px)+var(--bottom-nav-h))] md:pb-[calc(1.5rem+var(--action-bar-h,0px))] xl:p-8 xl:pb-10')}
         >
           {children}
         </main>
         <AuthDialog />
+        <MobileNav />
+        <ChatDock />
       </div>
     </div>
   )

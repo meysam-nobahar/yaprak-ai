@@ -185,7 +185,7 @@ export function UploadRoomPage() {
           </section>
 
         <ActionBar className="xl:items-start">
-          <Button variant="primary" size="lg" disabled={!photo} onClick={() => navigate('/profile')} className="w-full xl:w-auto xl:min-w-56">
+          <Button variant="primary" size="lg" disabled={!photo} onClick={() => navigate('/taste')} className="w-full xl:w-auto xl:min-w-56">
             ادامه
           </Button>
           {!photo && <p className="text-center text-caption text-text-muted xl:hidden">برای ادامه، یک عکس یا اتاق آماده انتخاب کنید.</p>}

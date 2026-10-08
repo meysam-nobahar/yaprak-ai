@@ -12,8 +12,21 @@ export class GenerationError extends Error {
 
 export type OnProgress = (progress: GenerationProgress) => void
 
+/** One finished preview from this device, for the account page. */
+export interface PastPreview {
+  id: string
+  imageUrl: string
+  roomUrl?: string
+  productName: string
+  fabricName: string
+  fabricHex: string
+  createdAt: string
+}
+
 export interface IGenerationService {
   generate(request: GenerationRequest, versionNumber: number, onProgress?: OnProgress): Promise<GenerationResult>
+  /** Previews built on this device, newest first. */
+  listMine(): Promise<PastPreview[]>
 }
 
 /* ---------- offline mock: simulated stages, canned result ---------- */
@@ -25,6 +38,7 @@ const MOCK_STAGES: { stage: GenerationStage; percent: number; wait: number }[] =
 ]
 
 export const mockGenerationService: IGenerationService = {
+  listMine: async () => [],
   async generate(_request, versionNumber, onProgress) {
     for (const s of MOCK_STAGES) {
       onProgress?.({ stage: s.stage, percent: s.percent })
@@ -69,7 +83,21 @@ async function roomFile(photo: GenerationRequest['roomPhoto']): Promise<File> {
   return new File([blob], 'room.jpg', { type: blob.type || 'image/jpeg' })
 }
 
+interface JobListItem extends JobResponse {
+  createdAt: string
+  roomPhotoUrl: string
+  product: { name: string }
+  fabric: { name: string; hex: string }
+}
+
 export const httpGenerationService: IGenerationService = {
+  async listMine() {
+    const jobs = await apiFetch<JobListItem[]>('/api/generations')
+    return jobs
+      .filter((j) => j.status === 'succeeded' && j.result)
+      .map((j) => ({ id: j.id, imageUrl: apiUrl(j.result!.imageUrl), roomUrl: j.roomPhotoUrl ? apiUrl(j.roomPhotoUrl) : undefined, productName: j.product.name, fabricName: j.fabric.name, fabricHex: j.fabric.hex, createdAt: j.createdAt }))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  },
   async generate(request, versionNumber, onProgress) {
     onProgress?.({ stage: 'queued', percent: 3 })
 

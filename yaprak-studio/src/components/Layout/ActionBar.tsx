@@ -40,9 +40,9 @@ export function ActionBar({ children, className, spacer = true }: ActionBarProps
       ref={bar}
       className={cn(
         // nearly opaque so nothing reads through it; a short fade above it softens the edge
-        'fixed inset-x-0 bottom-0 z-40 flex flex-col gap-2 rounded-t-2xl border-t border-border-soft bg-surface/[0.97] px-4 pt-3 pb-safe shadow-[0_-8px_24px_rgba(25,28,24,0.08)] backdrop-blur-xl',
+        'fixed inset-x-0 bottom-[var(--bottom-nav-h)] z-40 flex flex-col gap-2 rounded-t-2xl border-t border-border-soft bg-surface/[0.97] px-4 pb-3 pt-3 shadow-[0_-8px_24px_rgba(25,28,24,0.08)] backdrop-blur-xl',
         'before:pointer-events-none before:absolute before:inset-x-0 before:-top-7 before:h-7 before:bg-gradient-to-t before:from-canvas/70 before:to-transparent before:content-[""]',
-        'xl:static xl:z-auto xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none xl:backdrop-blur-none xl:before:hidden',
+        'md:bottom-0 md:pb-safe xl:static xl:z-auto xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none xl:backdrop-blur-none xl:before:hidden',
         className
       )}
     >

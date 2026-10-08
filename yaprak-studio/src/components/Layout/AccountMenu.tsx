@@ -1,4 +1,6 @@
-import { LogIn, LogOut, UserRound } from 'lucide-react'
+import { FolderOpen, LogIn, LogOut, MessageCircle, UserRound } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { useChatDock } from '@/store/chatDock.store'
 import { toast } from 'sonner'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { customerAuthService } from '@/services/customerAuth.service'
@@ -16,6 +18,8 @@ export function AccountMenu({ compact }: AccountMenuProps) {
   const customer = useCustomerStore((s) => s.customer)
   const openAuth = useCustomerStore((s) => s.openAuth)
   const signOut = useCustomerStore((s) => s.signOut)
+  const navigate = useNavigate()
+  const openChat = useChatDock((s) => s.setOpen)
 
   // Offline mode has no server to sign in to, so there is nothing to show.
   if (!customerAuthService.required) return null
@@ -48,6 +52,10 @@ export function AccountMenu({ compact }: AccountMenuProps) {
             <bdi dir="ltr" className="truncate text-caption font-normal text-text-muted">{formatPhoneFa(customer.mobile)}</bdi>
           </span>
         </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => navigate('/account')}><UserRound aria-hidden /> حساب من</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => navigate('/account#projects')}><FolderOpen aria-hidden /> پروژه‌های من</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => openChat(true)}><MessageCircle aria-hidden /> گفتگوها</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => { signOut(); toast('از حساب خارج شدید') }} className="text-error focus:text-error">
           <LogOut aria-hidden /> خروج

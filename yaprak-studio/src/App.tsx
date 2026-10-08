@@ -2,12 +2,14 @@ import { lazy, Suspense, useEffect } from 'react'
 import type { ComponentType } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Toaster } from '@/components/ui/sonner'
+import { PageFallback } from '@/components/Layout/PageFallback'
 
 const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(() => loader().then((m) => ({ default: m[name] })))
 
 const UploadRoomPage = page(() => import('./pages/customer/UploadRoomPage'), 'UploadRoomPage')
 const ProfilePage = page(() => import('./pages/customer/ProfilePage'), 'ProfilePage')
+const AccountPage = page(() => import('./pages/customer/AccountPage'), 'AccountPage')
 const RecommendationsPage = page(() => import('./pages/customer/RecommendationsPage'), 'RecommendationsPage')
 const StudioPage = page(() => import('./pages/customer/StudioPage'), 'StudioPage')
 const ResultPage = page(() => import('./pages/customer/ResultPage'), 'ResultPage')
@@ -35,11 +37,13 @@ function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <Suspense fallback={<div className="min-h-dvh bg-canvas" aria-busy="true" />}>
+      <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<Navigate to="/start" replace />} />
           <Route path="/start" element={<UploadRoomPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/taste" element={<ProfilePage />} />
+          <Route path="/profile" element={<Navigate to="/taste" replace />} />
+          <Route path="/account" element={<AccountPage />} />
           <Route path="/recommendations" element={<RecommendationsPage />} />
           <Route path="/studio" element={<StudioPage />} />
           <Route path="/result" element={<ResultPage />} />

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Bookmark, Maximize2, NotebookPen, Palette, Plus, Sofa, Sparkles } from 'lucide-react'
+import { Bookmark, Maximize2, NotebookPen, Palette, Sofa, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { GenerationOverlay } from '@/components/Customer/GenerationOverlay'
 import { useFreeQuota } from '@/hooks/useFreeQuota'
@@ -9,10 +9,8 @@ import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { ActionBar } from '@/components/Layout/ActionBar'
 import { FabricPicker, NotesField, SofaPicker } from '@/components/Customer/StudioPanels'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { catalogService } from '@/services/catalog.service'
 import { projectService } from '@/services/project.service'
@@ -20,7 +18,6 @@ import { useProjectStore } from '@/store/project.store'
 import { toFa } from '@/utils/format'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
 import type { Fabric, Product } from '@/types/models'
-import type { SampleRoom } from '@/types/journey'
 
 export function StudioPage() {
   const navigate = useNavigate()
@@ -30,7 +27,6 @@ export function StudioPage() {
 
   const [products, setProducts] = useState<Product[] | null>(null)
   const [fabrics, setFabrics] = useState<Fabric[] | null>(null)
-  const [samples, setSamples] = useState<SampleRoom[]>([])
   const [filters, setFilters] = useState<string[]>([])
   const [tab, setTab] = useState('fabric')
   const [zoom, setZoom] = useState(false)
@@ -39,7 +35,6 @@ export function StudioPage() {
   useEffect(() => {
     catalogService.getProducts().then(setProducts)
     catalogService.getFabrics().then(setFabrics)
-    projectService.getSampleRooms().then(setSamples)
   }, [])
 
   const product = products?.find((p) => p.id === productId)
@@ -123,7 +118,7 @@ export function StudioPage() {
   if (!isDesktop) {
     return (
       <CustomerShell step={4} variant="studio">
-        <div className="flex h-[calc(100dvh-3.75rem)] flex-col bg-canvas">
+        <div className="flex h-[calc(100dvh-3.75rem-var(--bottom-nav-h))] flex-col bg-canvas">
           <div className="relative h-[32dvh] min-h-40 max-h-96 shrink-0 bg-surface-soft">
             <img src={roomImage} alt="عکس اتاق شما" className="size-full object-cover" />
             <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/40 to-transparent" aria-hidden />
@@ -163,42 +158,42 @@ export function StudioPage() {
 
   return (
     <CustomerShell step={4} variant="studio">
-      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[400px_minmax(0,1fr)]">
-        <aside data-anim="aside">
-          <Card className="gap-6 p-6">
-            <div className="flex flex-col gap-3">
-              <h2 className="text-h3 font-bold">مبل</h2>
-              {sofa}
-            </div>
-            <Separator />
-            <div className="flex flex-col gap-3">
-              <h2 className="text-h3 font-bold">پارچه</h2>
-              {fabricPanel}
-            </div>
-            <Separator />
-            <div className="flex flex-col gap-3">
-              <h2 className="text-h3 font-bold">ملاحظات چیدمان</h2>
-              {notesField}
-            </div>
-            <ActionBar>{buildButton}</ActionBar>
+      {/* one screen: the room stays in view on the left, choices live in a panel that scrolls by itself, and the build button never leaves the panel */}
+      <div className="grid h-[calc(100dvh-8.5rem)] min-h-[34rem] grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
+        <aside data-anim="aside" className="min-h-0">
+          <Card className="h-full min-h-0 gap-0 overflow-hidden rounded-2xl p-0">
+            <Tabs value={tab} onValueChange={setTab} dir="rtl" className="min-h-0 flex-1 gap-0">
+              <TabsList variant="line" className="grid w-full grid-cols-3 border-b border-border-soft px-2 group-data-horizontal/tabs:h-14">
+                <TabsTrigger value="sofa" className="h-14 gap-2 text-label"><Sofa className="size-[18px]" aria-hidden /> مبل</TabsTrigger>
+                <TabsTrigger value="fabric" className="h-14 gap-2 text-label"><Palette className="size-[18px]" aria-hidden /> پارچه</TabsTrigger>
+                <TabsTrigger value="notes" className="h-14 gap-2 text-label"><NotebookPen className="size-[18px]" aria-hidden /> ملاحظات</TabsTrigger>
+              </TabsList>
+              <TabsContent value="sofa" className="min-h-0 overflow-y-auto p-5">{sofa}</TabsContent>
+              <TabsContent value="fabric" className="min-h-0 overflow-y-auto p-5">{fabricPanel}</TabsContent>
+              <TabsContent value="notes" className="min-h-0 overflow-y-auto p-5">{notesField}</TabsContent>
+            </Tabs>
+            <div className="flex shrink-0 flex-col gap-2 border-t border-border-soft bg-surface p-4">{buildButton}</div>
           </Card>
         </aside>
 
-        <div className="flex min-w-0 flex-col gap-5 xl:sticky xl:top-4 xl:self-start">
-          <header data-anim="head" className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-h-0 min-w-0 flex-col gap-4">
+          <header data-anim="head" className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-1">
-              <h1 className="text-h2 font-bold">{title}</h1>
-              <p className="text-body text-text-secondary">{selectionLabel}</p>
+              <h1 className="truncate text-h2 font-bold">{title}</h1>
+              <p className="flex flex-wrap items-center gap-2 text-body text-text-secondary">
+                <button type="button" onClick={() => setTab('sofa')} className="cursor-pointer rounded-full bg-accent px-3 py-1 text-label font-semibold text-brand-green hover:bg-border-soft">{product?.name ?? '—'}</button>
+                <button type="button" onClick={() => setTab('fabric')} className="flex cursor-pointer items-center gap-2 rounded-full bg-accent px-3 py-1 text-label font-semibold text-brand-green hover:bg-border-soft">
+                  <span className="size-3 rounded-full border border-white/70" style={{ backgroundColor: fabric?.hex }} aria-hidden /> {fabric?.name ?? '—'}
+                </button>
+              </p>
             </div>
-            <div className="flex items-center gap-3">
-              <Button variant="outline" onClick={save} disabled={saving}>
-                <Bookmark aria-hidden /> {saving ? 'در حال ذخیره…' : 'ذخیره‌ی پروژه'}
-              </Button>
-            </div>
+            <Button variant="outline" onClick={save} disabled={saving}>
+              <Bookmark aria-hidden /> {saving ? 'در حال ذخیره…' : 'ذخیره‌ی پروژه'}
+            </Button>
           </header>
 
-          <div data-anim="block" className="relative overflow-hidden rounded-xl bg-surface-soft">
-            <img src={roomImage} alt="عکس اتاق شما" className="h-[min(560px,calc(100dvh-17rem))] min-h-[380px] w-full object-cover" />
+          <div data-anim="block" className="relative min-h-0 flex-1 overflow-hidden rounded-2xl bg-surface-soft shadow-sm ring-1 ring-border-soft">
+            <img src={roomImage} alt="عکس اتاق شما" className="absolute inset-0 size-full object-cover" />
             <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/35 to-transparent" aria-hidden />
             <div className="glass absolute bottom-4 start-4 flex items-center gap-3 rounded-full py-2 pe-5 ps-2">
               <span className="size-9 rounded-full border border-white/70" style={{ backgroundColor: fabric?.hex }} aria-hidden />
@@ -208,27 +203,9 @@ export function StudioPage() {
               <Maximize2 aria-hidden />
             </Button>
           </div>
-
-          <div data-anim="block" className="grid items-center gap-4 sm:grid-cols-[180px_160px_minmax(0,1fr)]">
-            <div className="relative overflow-hidden rounded-lg border-2 border-brand-green">
-              <img src={photo?.url ?? '/images/room-original.jpg'} alt="عکس اصلی" className="h-28 w-full object-cover" />
-              <Badge className="absolute bottom-2 start-2 bg-brand-green text-white">عکس اصلی</Badge>
-            </div>
-            <div className="flex h-28 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border text-center text-caption text-text-muted">
-              <Plus className="size-5" aria-hidden />
-              <span>نسخه‌ی جدید<br />هنوز ساخته نشده</span>
-            </div>
-            <div className="flex flex-col gap-2">
-              <span className="text-caption font-semibold text-text-primary">اتاق‌های مشابه</span>
-              <div className="grid grid-cols-3 gap-3">
-                {samples.map((s) => (
-                  <img key={s.id} src={s.image} alt={s.title} className="h-24 w-full rounded-sm object-cover" loading="lazy" />
-                ))}
-              </div>
-            </div>
-          </div>
         </div>
       </div>
+
       {buildDialog}
       {zoomDialog}
     </CustomerShell>

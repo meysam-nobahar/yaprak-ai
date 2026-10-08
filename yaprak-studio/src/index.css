@@ -299,6 +299,10 @@
   .lift:active { transform: scale(0.985); }
 }
 
+/* phones get a bottom bar; everything fixed to the bottom sits above it */
+:root { --bottom-nav-h: 0px; }
+@media (max-width: 767px) { :root { --bottom-nav-h: calc(3.5rem + env(safe-area-inset-bottom)); } }
+
 @utility pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
