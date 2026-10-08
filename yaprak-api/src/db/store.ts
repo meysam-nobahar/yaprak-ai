@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { StoredSettings } from '../settings'
 import type { AdminUser, Collection, Customer, Fabric, GenerationJob, Product, Upload } from '../contracts'
@@ -74,10 +74,20 @@ export interface Db {
 export async function createDb(file?: string): Promise<Db> {
   let data = empty()
   if (file) {
+    let raw: string | undefined
     try {
-      data = { ...empty(), ...(JSON.parse(await readFile(file, 'utf8')) as Partial<Data>) }
-    } catch {
-      /* first run */
+      raw = await readFile(file, 'utf8')
+    } catch (e) {
+      // only a missing file means "first run"; any other read error must not be treated as an empty database
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e
+    }
+    if (raw !== undefined) {
+      try {
+        data = { ...empty(), ...(JSON.parse(raw) as Partial<Data>) }
+      } catch (e) {
+        // starting empty here would overwrite the real data on the next save
+        throw new Error(`Database file ${file} is unreadable (${e instanceof Error ? e.message : 'invalid JSON'}). Not starting so nothing is overwritten; restore it from a ${path.basename(file)}.bak-* copy.`)
+      }
     }
   }
 
@@ -98,6 +108,28 @@ export async function createDb(file?: string): Promise<Db> {
     clearTimeout(timer)
     timer = setTimeout(() => void write(), 150)
     timer.unref()
+  }
+
+  // one dated copy per day, last 7 kept (the file is replaced atomically, so a copy is always whole)
+  const backup = async () => {
+    if (!file) return
+    try {
+      const stamp = new Date().toISOString().slice(0, 10)
+      const target = `${file}.bak-${stamp}`
+      await copyFile(file, target).catch((e: NodeJS.ErrnoException) => {
+        if (e.code !== 'ENOENT') throw e
+      })
+      const dir = path.dirname(file)
+      const prefix = `${path.basename(file)}.bak-`
+      const old = (await readdir(dir)).filter((f) => f.startsWith(prefix)).sort().slice(0, -7)
+      await Promise.all(old.map((f) => rm(path.join(dir, f), { force: true })))
+    } catch {
+      /* a failed backup must never stop the app */
+    }
+  }
+  if (file) {
+    void backup()
+    setInterval(() => void backup(), 6 * 60 * 60 * 1000).unref()
   }
 
   return {

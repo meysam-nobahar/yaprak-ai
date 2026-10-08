@@ -4,7 +4,7 @@ import multipart from '@fastify/multipart'
 import rateLimit from '@fastify/rate-limit'
 import fastifyStatic from '@fastify/static'
 import { existsSync } from 'node:fs'
-import Fastify from 'fastify'
+import Fastify, { LogController } from 'fastify'
 import type { FastifyInstance } from 'fastify'
 import { ZodError } from 'zod'
 import { DynamicChat, DynamicImageProvider, SettingsService } from './settings'
@@ -36,7 +36,12 @@ export interface AppDeps {
 
 export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; jobs: JobService }> {
   const { config, db, storage } = deps
-  const app = Fastify({ logger: deps.logger ?? false, trustProxy: true, bodyLimit: 1024 * 1024 })
+  const app = Fastify({ logger: deps.logger ?? false, trustProxy: true, bodyLimit: 1024 * 1024, logController: new LogController({ disableRequestLogging: true }) })
+  // Log what matters (changes and failures), not the 2-second status polling of every open browser.
+  app.addHook('onResponse', (req, reply, done) => {
+    if (req.method !== 'GET' || reply.statusCode >= 400) req.log.info({ method: req.method, url: req.url.split('?')[0], status: reply.statusCode, ms: Math.round(reply.elapsedTime) }, 'request')
+    done()
+  })
 
   await app.register(cors, { origin: config.CORS_ORIGIN.split(',').map((s) => s.trim()), allowedHeaders: ['content-type', 'authorization', 'x-client-id', 'idempotency-key'] })
   await app.register(rateLimit, {
