@@ -1,5 +1,5 @@
 import type {
-  ActivityItem, AdminConversation, AdminNotification, AdminProject, AssistantSettings, CrmCustomer, TeamMember,
+  ActivityItem, AdminNotification, AdminProject, AssistantSettings, CrmCustomer, TeamMember,
 } from '@/types/admin'
 import type { AdminAiSuggestion } from '@/types/models'
 import { ago } from '@/utils/time'
@@ -47,51 +47,6 @@ export const crmCustomers: CrmCustomer[] = [
     product: 'نوا', fabric: { name: 'زغالی', hex: '#34363A' }, badge: { label: 'در انتظار تحویل', tone: 'gray' },
     lastActivityAt: ago(60 * 24 * 2), images: ['/images/sample-light.jpg'], source: 'سایت',
     notes: [],
-  },
-]
-
-export const adminConversations: AdminConversation[] = [
-  {
-    id: 'con-1', customerId: 'cus-4', customerName: 'سارا احمدی', status: 'handoff_suggested', assignedAdminId: 'adm-1',
-    unread: 2, updatedAt: ago(8), internalNotes: 'مشتری به پارچه‌ی ضد خراش حساس است.',
-    suggestedReplies: [
-      'سلام سارا خانم، پارچه‌ی YF-203 برای گربه مناسب‌تر است. اگر بخواهید نسخه‌اش را در اتاق شما می‌سازم.',
-      'ابعاد کابین آسانسور را تأیید کردم؛ مبل میلانو بدون مشکل وارد می‌شود.',
-    ],
-    messages: [
-      { id: 'm1', sender: 'customer', text: 'سلام، گربه دارم. این پارچه خط‌خطی نمی‌شود؟', at: ago(40) },
-      { id: 'm2', sender: 'ai', text: 'کتان پیشنهادی برای خراش حساسیت کمتر دارد و بافت مقاوم است. پارچه‌ی ضد لک YF-203 هم گزینه‌ی خوبی است.', at: ago(39) },
-      { id: 'm3', sender: 'customer', text: 'آسانسور ما کوچک است، مبل رد می‌شود؟', at: ago(12) },
-      { id: 'm4', sender: 'customer', text: 'می‌خواهم با یک مشاور صحبت کنم.', at: ago(8) },
-    ],
-  },
-  {
-    id: 'con-2', customerId: 'cus-2', customerName: 'پویا صادقی', status: 'ai_active', assignedAdminId: undefined,
-    unread: 0, updatedAt: ago(30), internalNotes: '',
-    suggestedReplies: ['سلام پویا آقا، مدل آرکو در سه رنگ زیتونی موجود است. کدام را ترجیح می‌دهید؟'],
-    messages: [
-      { id: 'm1', sender: 'customer', text: 'آرکو با پارچه‌ی زیتونی موجود است؟', at: ago(34) },
-      { id: 'm2', sender: 'ai', text: 'بله، آرکو با پارچه‌ی زیتونی YF-306 موجود است. می‌خواهید روی عکس اتاقتان ببینید؟', at: ago(33) },
-    ],
-  },
-  {
-    id: 'con-3', customerId: 'cus-5', customerName: 'امیر حسینی', status: 'human_assigned', assignedAdminId: 'adm-1',
-    unread: 1, updatedAt: ago(60 * 3), internalNotes: 'قیمت نهایی تا فردا ارسال شود.',
-    suggestedReplies: ['پیشنهاد قیمت آرکو با پارچه‌ی آبی نفتی آماده است؛ برایتان ارسال می‌کنم.'],
-    messages: [
-      { id: 'm1', sender: 'customer', text: 'قیمت نهایی آرکو آبی نفتی چقدر می‌شود؟', at: ago(200) },
-      { id: 'm2', sender: 'admin', text: 'سلام آقای حسینی، تا فردا پیشنهاد دقیق را برایتان می‌فرستم.', at: ago(190) },
-      { id: 'm3', sender: 'customer', text: 'ممنون، منتظرم.', at: ago(180) },
-    ],
-  },
-  {
-    id: 'con-4', customerId: 'cus-6', customerName: 'الهه موسوی', status: 'closed', assignedAdminId: 'adm-2',
-    unread: 0, updatedAt: ago(60 * 48), internalNotes: 'تحویل انجام شد.',
-    suggestedReplies: [],
-    messages: [
-      { id: 'm1', sender: 'customer', text: 'مبل رسید، خیلی ممنون!', at: ago(60 * 49) },
-      { id: 'm2', sender: 'admin', text: 'خوشحالیم که پسندیدید. اگر مشکلی بود در خدمتیم.', at: ago(60 * 48) },
-    ],
   },
 ]
 

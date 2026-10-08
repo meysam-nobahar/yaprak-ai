@@ -4,7 +4,6 @@ import { API_ENABLED, apiFetch } from '@/lib/api'
 import { askAdminAssistant } from './chat.service'
 import { activities, adminNotifications, adminProjects, adminUsers, aiSuggestions, defaultAssistantSettings } from '@/data/admin'
 import { crmService } from './crm.service'
-import { conversationService } from './conversation.service'
 import { delay } from './delay'
 
 export interface IDashboardService {
@@ -18,9 +17,8 @@ export interface IDashboardService {
 const mockDashboard: IDashboardService = {
   async kpis() {
     const customers = await crmService.list()
-    const conversations = await conversationService.list()
     const hot = customers.filter((c) => c.badge?.tone === 'red').length
-    const handoff = conversations.filter((c) => c.status === 'handoff_suggested').length
+    const handoff = 0
     return delay<Kpi[]>([
       { id: 'new', label: 'مشتری جدید امروز', value: customers.filter((c) => c.stage === 'new').length, delta: 12, hint: 'نسبت به دیروز' },
       { id: 'hot', label: 'سرنخ داغ', value: hot, delta: 25, hint: 'آماده‌ی پیگیری' },

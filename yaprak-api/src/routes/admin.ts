@@ -8,6 +8,7 @@ import { normalizeUpload } from '../lib/image'
 import { readUpload } from './public'
 import { z } from 'zod'
 import { buildPrompt, TEMPLATE_VARS, validateTemplate } from '../generation/prompts'
+import { registerConversationsAdmin } from './conversations'
 import { registerCrmAdmin } from './crm'
 import { registerSmsAdmin } from './sms'
 import type { Ctx } from './context'
@@ -49,6 +50,7 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
     admin.addHook('onRequest', guard)
     registerSmsAdmin(admin, ctx)
     registerCrmAdmin(admin, ctx)
+    registerConversationsAdmin(admin, ctx)
 
     /* products */
     admin.get('/api/admin/products', async () => db.products.list())

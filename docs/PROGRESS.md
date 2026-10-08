@@ -115,3 +115,11 @@ Known limits / next:
 - `SettingsService` (`src/settings`): runtime settings in db (provider, models, keys, chat base url, analysis toggle, prompt), layered over env; providers are rebuilt on change (Dynamic providers), no restart. Admin tab "مدل‌ها و پرامپت": provider/model/key, connection test, model list from the gateway, vision toggle, prompt editor with variable chips and live preview.
 - Still blocked locally: KIE free upload quota (see outage notes). Fix = paste a Google AI key in the admin panel and choose Gemini direct, top up KIE, or set PUBLIC_BASE_URL.
 - Tests: 55 backend tests pass.
+
+## Conversations, assistant and inbox (v0.5.0)
+- Every chat is stored as a ticket (`conversations`, `messages` tables; ticket number, status ai / waiting_human / human / resolved, assignee, unread counters, per-message `seq` used as the polling cursor). Code: `yaprak-api/src/assistant/` (settings, prompt builder, hand-off rules, memory, `ConversationService`), routes in `routes/conversations.ts`, SSE helper `lib/sse.ts`.
+- Assistant is fully admin-controlled (Settings > "دستیار پاسخگو"): persona preset or custom persona, reply length, emoji, extra instructions, forbidden list, knowledge text, FAQ, greeting, quick replies, canned replies, working hours (Tehran time), memory options, test bench and a "view the final prompt" button. Fixed safety rules are appended by the server and cannot be edited.
+- Hand-off to a person: admin keywords, the model marker `[[HANDOFF]]` (stripped from the stream), the customer's own button, or the team taking over. While a person is in the thread the assistant is paused (setting). Message depends on working hours.
+- Memory: summary + facts per customer (or per anonymous conversation), refreshed every 4 customer messages by a JSON-only summarizer prompt; editable by the team in the context panel.
+- Inbox UI (`components/Admin/inbox/`, `pages/admin/ConversationsPage.tsx`): list with status filters and search, thread with AI / team / customer / note bubbles, canned replies, AI draft, internal notes, assignment, context + memory panel. Customer chat polls for team replies (5 s) and shows a banner and a "talk to a person" button.
+- Rate limit now answers 429 `RATE_LIMITED`. Tests: 134 backend tests pass.

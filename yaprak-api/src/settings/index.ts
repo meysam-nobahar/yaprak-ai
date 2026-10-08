@@ -11,6 +11,8 @@ import { OpenRouterProvider } from '../generation/providers/openrouter'
 import type { ImageProvider, ProviderRequest, ProviderResult } from '../generation/providers/types'
 import { DEFAULT_TEMPLATE, promptVersionFor, validateTemplate } from '../generation/prompts'
 import { badRequest } from '../lib/errors'
+import { AssistantPatchSchema, DEFAULT_ASSISTANT, PERSONA_PRESETS } from '../assistant/settings'
+import type { AssistantPatch, AssistantSettings } from '../assistant/settings'
 import { MockSms } from '../sms/mock'
 import { SmsIrProvider } from '../sms/smsir'
 import type { BulkResult, SmsProvider } from '../sms/types'
@@ -25,6 +27,7 @@ export interface StoredSettings {
   analysis?: { enabled?: boolean; model?: string }
   auth?: Partial<AuthSettings>
   sms?: { provider?: 'smsir' | 'mock'; apiKey?: string; lineNumber?: number; templateId?: number; paramName?: string }
+  assistant?: AssistantPatch
   promptTemplate?: string
   updatedAt: string
 }
@@ -51,6 +54,7 @@ export interface EffectiveSettings {
   analysis: { enabled: boolean; model: string }
   auth: AuthSettings
   sms: { provider: 'smsir' | 'mock'; apiKey?: string; lineNumber?: number; templateId?: number; paramName: string }
+  assistant: AssistantSettings
   promptTemplate?: string
 }
 
@@ -87,6 +91,8 @@ export const SettingsPatchSchema = z.object({
     maxSendsPerDay: z.number().int().min(3).max(50).nullish(),
     signupMessage: z.string().trim().min(5).max(200).nullish(),
   }).partial().optional(),
+  /** `null` puts every assistant setting back to the built-in defaults. */
+  assistant: AssistantPatchSchema.nullable().optional(),
   sms: z.object({
     provider: z.enum(['smsir', 'mock']).nullish(),
     apiKey: key.nullish(),
@@ -150,6 +156,7 @@ export class SettingsService {
         templateId: s.sms?.templateId ?? c.SMSIR_OTP_TEMPLATE_ID,
         paramName: s.sms?.paramName ?? 'Code',
       },
+      assistant: { ...DEFAULT_ASSISTANT, ...(s.assistant ?? {}) },
       promptTemplate: s.promptTemplate,
     }
   }
@@ -179,6 +186,7 @@ export class SettingsService {
       },
       analysis: e.analysis,
       auth: e.auth,
+      assistant: { ...e.assistant, presets: Object.entries(PERSONA_PRESETS).map(([key, v]) => ({ key, label: v.label, text: v.text })), isDefault: !s.assistant, defaults: DEFAULT_ASSISTANT },
       sms: {
         provider: e.sms.provider,
         providerSource: s.sms?.provider ? 'admin' : 'env',
@@ -211,6 +219,10 @@ export class SettingsService {
     next.analysis = apply(next.analysis, patch.analysis)
     next.auth = apply(next.auth, patch.auth)
     next.sms = apply(next.sms, patch.sms)
+    if (patch.assistant === null) delete next.assistant
+    else if (patch.assistant) next.assistant = { ...(next.assistant ?? {}), ...patch.assistant }
+    const asst = { ...DEFAULT_ASSISTANT, ...(next.assistant ?? {}) }
+    if (asst.preset === 'custom' && !asst.customPersona.trim()) throw badRequest('PERSONA_REQUIRED', 'برای شخصیت سفارشی، متن شخصیت را بنویسید.')
     if (patch.promptTemplate !== undefined) {
       if (patch.promptTemplate === null || patch.promptTemplate.trim() === DEFAULT_TEMPLATE.trim()) delete next.promptTemplate
       else {

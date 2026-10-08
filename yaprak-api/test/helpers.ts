@@ -3,6 +3,7 @@ import { loadConfig } from '../src/config'
 import type { Config } from '../src/config'
 import { createDb } from '../src/db/store'
 import { MockProvider } from '../src/generation/providers/mock'
+import type { ChatProvider } from '../src/chat/types'
 import type { ImageProvider } from '../src/generation/providers/types'
 import { buildApp } from '../src/server'
 import { normalizeMobile } from '../src/sms/mobile'
@@ -20,14 +21,14 @@ export function testConfig(over: Record<string, string> = {}): Config {
   } as NodeJS.ProcessEnv)
 }
 
-export async function makeApp(opts: { provider?: ImageProvider; sms?: SmsProvider; config?: Record<string, string> } = {}) {
+export async function makeApp(opts: { provider?: ImageProvider; sms?: SmsProvider; chat?: ChatProvider; config?: Record<string, string> } = {}) {
   const config = testConfig(opts.config)
   const db = await createDb()
   const storage = createMemoryStorage()
   const provider = opts.provider ?? new MockProvider(0)
   const sms = opts.sms ?? new MockSms()
-  const { app, jobs } = await buildApp({ config, db, storage, provider, sms, backoffScale: 0.001 })
-  return { app, jobs, db, storage, config, sms }
+  const { app, jobs, conversations } = await buildApp({ config, db, storage, provider, sms, chat: opts.chat, backoffScale: 0.001 })
+  return { app, jobs, db, storage, config, sms, conversations }
 }
 
 export async function roomJpeg(width = 900, height = 600): Promise<Buffer> {
@@ -42,11 +43,11 @@ export function multipart(file: Buffer, filename = 'room.jpg', mime = 'image/jpe
 }
 
 /** Walks the whole sign-up: requests a code, reads it from the fake SMS outbox, confirms it. */
-export async function signUp(app: Awaited<ReturnType<typeof makeApp>>['app'], sms: MockSms, rawMobile = '09123456789', name = 'سارا', age = 25) {
+export async function signUp(app: Awaited<ReturnType<typeof makeApp>>['app'], sms: MockSms, rawMobile = '09123456789', name = 'سارا', age = 25, headers: Record<string, string> = {}) {
   const mobile = normalizeMobile(rawMobile)!
-  const req = await app.inject({ method: 'POST', url: '/api/auth/otp/request', payload: { intent: 'signup', mobile: rawMobile, name, age } })
+  const req = await app.inject({ method: 'POST', url: '/api/auth/otp/request', payload: { intent: 'signup', mobile: rawMobile, name, age }, headers })
   if (req.statusCode !== 200) throw new Error(`otp request failed: ${req.body}`)
   const code = sms.outbox.filter((m) => m.mobile === mobile && m.otp).at(-1)!.text
-  const res = await app.inject({ method: 'POST', url: '/api/auth/otp/verify', payload: { mobile: rawMobile, code } })
+  const res = await app.inject({ method: 'POST', url: '/api/auth/otp/verify', payload: { mobile: rawMobile, code }, headers })
   return { res, code, token: res.json().token as string }
 }

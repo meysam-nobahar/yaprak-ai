@@ -1,7 +1,6 @@
-import type { Conversation, Customer, Product, Fabric } from './models'
+import type { Customer, Product, Fabric } from './models'
 
 export type Stage = Customer['stage']
-export type ConversationStatus = Conversation['status']
 export type Tone = 'amber' | 'red' | 'blue' | 'green' | 'gray'
 
 export const STAGES: { value: Stage; label: string; dot: string }[] = [
@@ -41,7 +40,7 @@ export interface CrmCustomer {
   previews?: number
 }
 
-export type TimelineKind = 'signup' | 'login' | 'preview' | 'stage' | 'owner' | 'tags' | 'sms' | 'note' | 'lead'
+export type TimelineKind = 'signup' | 'login' | 'preview' | 'stage' | 'owner' | 'tags' | 'sms' | 'note' | 'lead' | 'chat'
 
 export interface TimelineEvent {
   id: string
@@ -72,6 +71,8 @@ export interface CrmDetail extends CrmCustomer {
   lastLoginAt: string | null
   timeline: TimelineEvent[]
   previewList: PreviewItem[]
+  memory: AssistantMemoryView | null
+  conversations: { id: string; ticketNo: number; status: ChatStatus; lastMessageAt: string; lastMessagePreview: string }[]
 }
 
 export interface NewCustomerInput {
@@ -87,24 +88,64 @@ export interface CrmFilter {
   ownerId?: string | 'all'
 }
 
-export interface AdminMessage {
+export type ChatStatus = 'ai' | 'waiting_human' | 'human' | 'resolved'
+
+/** One row of the inbox. */
+export interface InboxItem {
   id: string
-  sender: 'customer' | 'ai' | 'admin'
-  text: string
-  at: string
+  ticketNo: number
+  status: ChatStatus
+  unreadAdmin: number
+  lastMessageAt: string
+  lastMessagePreview: string
+  lastSender: 'customer' | 'ai' | 'admin' | 'system'
+  messageCount: number
+  createdAt: string
+  handoffReason: 'customer' | 'keyword' | 'assistant' | 'admin' | null
+  handoffAt: string | null
+  resolvedAt: string | null
+  assignedAdminId: string | null
+  assignedName: string | null
+  /** null = a visitor who has not signed up. */
+  customer: { id: string; name: string; mobile: string; age: number | null } | null
 }
 
-export interface AdminConversation {
+export interface InboxCounts {
+  all: number
+  waiting_human: number
+  human: number
+  ai: number
+  resolved: number
+}
+
+export interface InboxMessage {
   id: string
-  customerId: string
-  customerName: string
-  status: ConversationStatus
-  assignedAdminId?: string
-  messages: AdminMessage[]
-  internalNotes: string
-  suggestedReplies: string[]
-  unread: number
+  seq: number
+  sender: 'customer' | 'ai' | 'admin' | 'system'
+  text: string
+  at: string
+  adminName: string | null
+}
+
+export interface AssistantMemoryView {
+  summary: string
+  facts: string[]
   updatedAt: string
+}
+
+export interface InboxDetail {
+  conversation: InboxItem
+  messages: InboxMessage[]
+  /** Private notes between team members. */
+  notes: Note[]
+  memory: AssistantMemoryView | null
+  customer: { id: string; name: string; mobile: string; age: number | null; stage: Stage; tags: string[]; registered: boolean; previews: number } | null
+}
+
+export interface InboxFilter {
+  status?: ChatStatus | 'all' | 'open'
+  assigned?: 'all' | 'me' | 'none'
+  query?: string
 }
 
 export interface AdminProject {

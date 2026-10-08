@@ -36,9 +36,13 @@ export type ProfileDraft = Omit<RoomProfile, 'createdAt'>
 
 export interface ChatMessage {
   id: string
-  role: 'assistant' | 'user'
+  /** assistant = the AI, admin = a team member, system = a notice such as "a person was asked for". */
+  role: 'assistant' | 'user' | 'admin' | 'system'
   text: string
   time: string
+  /** Position in the stored conversation (messages not yet stored have none). */
+  seq?: number
+  author?: string
 }
 
 export interface GenerationRequest {

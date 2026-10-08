@@ -8,6 +8,7 @@ import Fastify, { LogController } from 'fastify'
 import type { FastifyInstance } from 'fastify'
 import { ZodError } from 'zod'
 import { DynamicChat, DynamicImageProvider, DynamicSms, SettingsService } from './settings'
+import { ConversationService } from './assistant/service'
 import { OtpService } from './sms/otp'
 import type { SmsProvider } from './sms/types'
 import type { ChatProvider } from './chat/types'
@@ -16,10 +17,11 @@ import { hashPassword, seedCatalogIfEmpty } from './db/seed'
 import type { Db } from './db/store'
 import { JobService } from './generation/service'
 import type { ImageProvider } from './generation/providers/types'
-import { AppError } from './lib/errors'
+import { AppError, tooMany } from './lib/errors'
 import { MAX_UPLOAD_BYTES } from './lib/image'
 import { registerAdmin } from './routes/admin'
 import { registerChat } from './routes/chat'
+import { registerConversations } from './routes/conversations'
 import { registerCustomers } from './routes/customers'
 import type { Ctx } from './routes/context'
 import { registerPublic } from './routes/public'
@@ -38,7 +40,7 @@ export interface AppDeps {
   backoffScale?: number
 }
 
-export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; jobs: JobService }> {
+export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; jobs: JobService; conversations: ConversationService }> {
   const { config, db, storage } = deps
   const app = Fastify({ logger: deps.logger ?? false, trustProxy: true, bodyLimit: 1024 * 1024, logController: new LogController({ disableRequestLogging: true }) })
   // Log what matters (changes and failures), not the 2-second status polling of every open browser.
@@ -50,7 +52,8 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
   await app.register(cors, { origin: config.CORS_ORIGIN.split(',').map((s) => s.trim()), allowedHeaders: ['content-type', 'authorization', 'x-client-id', 'idempotency-key'] })
   await app.register(rateLimit, {
     max: 240, timeWindow: '1 minute',
-    errorResponseBuilder: () => ({ error: { code: 'RATE_LIMITED', message: 'درخواست‌ها زیاد است. کمی بعد دوباره امتحان کنید.' } }),
+    // thrown as a real error so the handler below answers 429 with this message (a plain object became a 500)
+    errorResponseBuilder: () => tooMany('درخواست‌ها زیاد است. کمی بعد دوباره امتحان کنید.'),
   })
   await app.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 4 } })
   await app.register(jwt, { secret: config.JWT_SECRET })
@@ -59,7 +62,10 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
     if (err instanceof AppError) return reply.code(err.status).send({ error: { code: err.code, message: err.message } })
     if (err instanceof ZodError) {
       const first = err.issues[0]
-      return reply.code(400).send({ error: { code: 'VALIDATION', message: first?.message ?? 'اطلاعات واردشده معتبر نیست.', field: first?.path.join('.') } })
+      const field = first?.path.join('.')
+      // the built-in validator messages are English; show a clear Persian one instead
+      const message = first?.message && /[؀-ۿ]/.test(first.message) ? first.message : field ? `مقدار واردشده برای «${field}» معتبر نیست.` : 'اطلاعات واردشده معتبر نیست.'
+      return reply.code(400).send({ error: { code: 'VALIDATION', message, field } })
     }
     const status = (err as { statusCode?: number }).statusCode
     if (status && status < 500) return reply.code(status).send({ error: { code: 'BAD_REQUEST', message: 'درخواست معتبر نیست.' } })
@@ -87,12 +93,15 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
   const jobs = new JobService({ db, storage, provider, config, settings: deps.provider ? undefined : settings, freeGenerations: () => settings.effective().auth.freeGenerations, backoffScale: deps.backoffScale })
   const sms = deps.sms ?? new DynamicSms(settings)
   const otp = new OtpService({ db, sms, policy: () => settings.effective().auth, secret: config.JWT_SECRET })
-  const ctx: Ctx = { config, db, storage, jobs, chat: deps.chat ?? new DynamicChat(settings), settings, sms, otp }
+  const chat = deps.chat ?? new DynamicChat(settings)
+  const conversations = new ConversationService(db, settings, chat)
+  const ctx: Ctx = { config, db, storage, jobs, chat, settings, sms, otp, conversations }
   registerPublic(app, ctx)
   registerAdmin(app, ctx)
   registerCustomers(app, ctx)
   registerChat(app, ctx)
+  registerConversations(app, ctx)
   jobs.recover()
 
-  return { app, jobs }
+  return { app, jobs, conversations }
 }

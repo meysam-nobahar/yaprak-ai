@@ -309,3 +309,14 @@ describe('serving the website from the API (single-container deploy)', () => {
     expect((await app.inject('/images/does-not-exist.jpg')).statusCode).toBe(404)
   })
 })
+
+describe('rate limiting', () => {
+  it('answers 429 with a clear message, not a server error', async () => {
+    const { app } = await makeApp()
+    const attempt = () => app.inject({ method: 'POST', url: '/api/auth/login', payload: { email: 'nobody@x.ir', password: 'wrong-password' } })
+    for (let i = 0; i < 8; i++) expect((await attempt()).statusCode).toBe(401)
+    const blocked = await attempt()
+    expect(blocked.statusCode).toBe(429)
+    expect(blocked.json().error).toMatchObject({ code: 'RATE_LIMITED', message: expect.stringContaining('زیاد') })
+  })
+})

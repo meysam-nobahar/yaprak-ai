@@ -1,56 +1,61 @@
-import type { AdminConversation, ConversationStatus } from '@/types/admin'
-import { adminConversations } from '@/data/admin'
-import { delay } from './delay'
+import { API_ENABLED, ApiError, apiFetch } from '@/lib/api'
+import type { AssistantMemoryView, ChatStatus, InboxCounts, InboxDetail, InboxFilter, InboxItem, InboxMessage } from '@/types/admin'
 
 export interface IConversationService {
-  list(): Promise<AdminConversation[]>
-  sendAdminMessage(id: string, text: string, adminId: string): Promise<AdminConversation>
-  setStatus(id: string, status: ConversationStatus): Promise<AdminConversation>
-  assign(id: string, adminId: string | undefined): Promise<AdminConversation>
-  saveNotes(id: string, notes: string): Promise<AdminConversation>
+  list(filter?: InboxFilter): Promise<{ items: InboxItem[]; counts: InboxCounts }>
+  detail(id: string): Promise<InboxDetail>
+  /** Only what is newer than `afterSeq`, with the conversation's current state. */
+  poll(id: string, afterSeq: number): Promise<{ conversation: InboxItem; messages: InboxMessage[] }>
+  reply(id: string, text: string): Promise<{ message: InboxMessage; conversation: InboxItem }>
+  setStatus(id: string, status: ChatStatus): Promise<InboxDetail>
+  assign(id: string, adminId: string | null): Promise<InboxDetail>
+  addNote(id: string, text: string): Promise<InboxDetail>
   markRead(id: string): Promise<void>
+  /** A draft reply written by the assistant, for the team member to edit and send. */
+  suggest(id: string): Promise<string>
+  saveMemory(id: string, memory: { summary: string; facts: string[] }): Promise<AssistantMemoryView>
+  saveCustomerMemory(customerId: string, memory: { summary: string; facts: string[] }): Promise<AssistantMemoryView>
 }
 
-const db: AdminConversation[] = adminConversations.map((c) => ({ ...c, messages: [...c.messages], suggestedReplies: [...c.suggestedReplies] }))
+const noServer = () => Promise.reject(new ApiError('برای مدیریت گفتگوها، برنامه باید به سرور وصل باشد.', 'NETWORK', 0))
 
-const find = (id: string) => {
-  const c = db.find((x) => x.id === id)
-  if (!c) throw new Error('گفتگو پیدا نشد.')
-  return c
+const offline: IConversationService = {
+  list: async () => ({ items: [], counts: { all: 0, waiting_human: 0, human: 0, ai: 0, resolved: 0 } }),
+  detail: noServer,
+  poll: noServer,
+  reply: noServer,
+  setStatus: noServer,
+  assign: noServer,
+  addNote: noServer,
+  markRead: async () => undefined,
+  suggest: noServer,
+  saveMemory: noServer,
+  saveCustomerMemory: noServer,
 }
 
-const touch = (c: AdminConversation) => {
-  c.updatedAt = new Date().toISOString()
-  return { ...c, messages: [...c.messages] }
+const qs = (f: InboxFilter) => {
+  const p = new URLSearchParams()
+  if (f.status && f.status !== 'all') p.set('status', f.status)
+  if (f.assigned && f.assigned !== 'all') p.set('assigned', f.assigned)
+  if (f.query?.trim()) p.set('query', f.query.trim())
+  const s = p.toString()
+  return s ? `?${s}` : ''
 }
 
-export const conversationService: IConversationService = {
-  list: () => delay([...db].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((c) => ({ ...c, messages: [...c.messages] })), 200),
-  sendAdminMessage: (id, text, adminId) => {
-    const c = find(id)
-    c.messages.push({ id: `m-${Date.now()}`, sender: 'admin', text, at: new Date().toISOString() })
-    c.status = 'human_assigned'
-    c.assignedAdminId = adminId
-    c.unread = 0
-    return delay(touch(c), 250)
-  },
-  setStatus: (id, status) => {
-    const c = find(id)
-    c.status = status
-    return delay(touch(c), 150)
-  },
-  assign: (id, adminId) => {
-    const c = find(id)
-    c.assignedAdminId = adminId
-    if (adminId && c.status !== 'closed') c.status = 'human_assigned'
-    return delay(touch(c), 150)
-  },
-  saveNotes: (id, notes) => {
-    const c = find(id)
-    c.internalNotes = notes
-    return delay(touch(c), 200)
-  },
-  markRead: async (id) => {
-    find(id).unread = 0
-  },
+const base = (id: string) => `/api/admin/conversations/${id}`
+
+const http: IConversationService = {
+  list: (filter = {}) => apiFetch(`/api/admin/conversations${qs(filter)}`),
+  detail: (id) => apiFetch(base(id)),
+  poll: (id, afterSeq) => apiFetch(`${base(id)}/messages?after=${afterSeq}`),
+  reply: (id, text) => apiFetch(`${base(id)}/messages`, { method: 'POST', json: { text } }),
+  setStatus: (id, status) => apiFetch(base(id), { method: 'PATCH', json: { status } }),
+  assign: (id, adminId) => apiFetch(base(id), { method: 'PATCH', json: { assignedAdminId: adminId } }),
+  addNote: (id, text) => apiFetch(`${base(id)}/notes`, { method: 'POST', json: { text } }),
+  markRead: (id) => apiFetch<unknown>(`${base(id)}/read`, { method: 'POST' }).then(() => undefined),
+  suggest: (id) => apiFetch<{ text: string }>(`${base(id)}/suggest`, { method: 'POST' }).then((r) => r.text),
+  saveMemory: (id, memory) => apiFetch<{ memory: AssistantMemoryView }>(`${base(id)}/memory`, { method: 'PUT', json: memory }).then((r) => r.memory),
+  saveCustomerMemory: (customerId, memory) => apiFetch<{ memory: AssistantMemoryView }>(`/api/admin/crm/customers/${customerId}/memory`, { method: 'PUT', json: memory }).then((r) => r.memory),
 }
+
+export const conversationService: IConversationService = API_ENABLED ? http : offline

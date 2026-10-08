@@ -190,6 +190,64 @@ export interface Customer {
   lead?: boolean
   /** Changes made by the team (stage, owner, tags, messages), newest first. */
   history?: CustomerEvent[]
+  /** What the assistant remembers about this customer between conversations. */
+  memory?: AssistantMemory
+}
+
+export interface AssistantMemory {
+  summary: string
+  facts: string[]
+  updatedAt: string
+}
+
+/**
+ * ai: the assistant answers. waiting_human: a person was asked for. human: a team member took over.
+ * resolved: closed; a new customer message opens it again.
+ */
+export type ConversationStatus = 'ai' | 'waiting_human' | 'human' | 'resolved'
+export type HandoffReason = 'customer' | 'keyword' | 'assistant' | 'admin'
+
+export interface Conversation {
+  id: string
+  /** Human-friendly ticket number, counted up. */
+  ticketNo: number
+  clientId: string
+  customerId?: string
+  status: ConversationStatus
+  assignedAdminId?: string
+  handoffReason?: HandoffReason
+  handoffAt?: string
+  /** Messages the team has not read / the customer has not read. */
+  unreadAdmin: number
+  unreadCustomer: number
+  lastMessageAt: string
+  lastMessagePreview: string
+  lastSender: ChatSender
+  messageCount: number
+  createdAt: string
+  updatedAt: string
+  resolvedAt?: string
+  /** Private notes between team members. */
+  internalNotes: CustomerNote[]
+  /** The sofa and fabric the customer was looking at. */
+  context?: { productId?: string; fabricId?: string }
+  /** Used while the customer is anonymous; moves to the customer's own memory after sign-up. */
+  memory?: AssistantMemory
+  /** Customer messages already folded into the memory. */
+  memoryAt?: number
+}
+
+export type ChatSender = 'customer' | 'ai' | 'admin' | 'system'
+
+export interface ChatMessageRecord {
+  id: string
+  conversationId: string
+  /** 1, 2, 3 ... inside the conversation: the order of messages, and the cursor for polling. */
+  seq: number
+  sender: ChatSender
+  text: string
+  at: string
+  adminName?: string
 }
 
 export const CRM_STAGES = ['new', 'interested', 'consultation', 'quotation', 'purchase'] as const

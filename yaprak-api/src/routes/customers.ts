@@ -46,7 +46,7 @@ export async function customerIdOf(req: FastifyRequest): Promise<string | undefi
 
 export const customerView = (c: Customer) => ({ id: c.id, mobile: c.mobile, name: c.name, age: c.age ?? null })
 
-export function registerCustomers(app: FastifyInstance, { db, config, settings, sms: smsSender, otp }: Ctx) {
+export function registerCustomers(app: FastifyInstance, { db, config, settings, sms: smsSender, otp, conversations }: Ctx) {
   const sign = (id: string) => app.jwt.sign({ sub: id, role: 'customer' } satisfies CustomerClaims, { expiresIn: '30d' })
   /** Registered accounts only; a lead added by the team has no account yet. */
   const byMobile = (m: string) => db.customers.find((c) => c.mobile === m && !c.lead)
@@ -118,6 +118,10 @@ export function registerCustomers(app: FastifyInstance, { db, config, settings, 
       isNew = true
     }
     customer = db.customers.upsert({ ...customer, lastLoginAt: now })
+    // a chat started on this browser before signing up now belongs to the account
+    const raw = req.headers['x-client-id']
+    const clientId = Array.isArray(raw) ? raw[0] : raw
+    if (clientId && /^[A-Za-z0-9-]{8,64}$/.test(clientId)) conversations.linkClient(clientId, customer)
     return reply.code(isNew ? 201 : 200).send({ token: sign(customer.id), customer: customerView(customer), isNew })
   })
 

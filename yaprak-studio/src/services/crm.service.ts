@@ -66,6 +66,8 @@ const mock: ICrmService = {
         ...c,
         createdAt: c.lastActivityAt,
         lastLoginAt: null,
+        memory: null,
+        conversations: [],
         timeline: c.notes.map((n) => ({ id: n.id, at: n.at, kind: 'note' as const, title: n.text, by: n.author })),
         previewList: c.images.map((src, i) => ({ id: `p-${i}`, at: c.lastActivityAt, status: 'succeeded' as const, before: src, after: null, product: c.product ?? '', fabric: c.fabric?.name ?? '', hex: c.fabric?.hex ?? '#cccccc', room: 'اتاق' })),
       },

@@ -58,12 +58,52 @@ export interface SmsSendInput {
   customerId?: string
 }
 
+export type PersonaPreset = 'friendly' | 'professional' | 'expert' | 'concise' | 'custom'
+
+/** Everything the admin can set about the customer assistant. */
+export interface AssistantConfig {
+  enabled: boolean
+  name: string
+  preset: PersonaPreset
+  customPersona: string
+  replyLength: 'short' | 'medium' | 'detailed'
+  emoji: boolean
+  extraInstructions: string
+  forbidden: string[]
+  knowledge: string
+  faq: { q: string; a: string }[]
+  greeting: string
+  quickReplies: string[]
+  cannedReplies: string[]
+  handoffKeywords: string[]
+  handoffAiRules: string
+  handoffMessage: string
+  handoffOffHoursMessage: string
+  handoffOfferButton: boolean
+  handoffPauseAi: boolean
+  hoursEnabled: boolean
+  hoursFrom: string
+  hoursTo: string
+  hoursDays: number[]
+  memoryEnabled: boolean
+  memoryWindow: number
+  memoryAutoSummarize: boolean
+  memoryMaxFacts: number
+}
+
+export interface AssistantView extends AssistantConfig {
+  presets: { key: string; label: string; text: string }[]
+  isDefault: boolean
+  defaults: AssistantConfig
+}
+
 export interface AdminSettings {
   image: { provider: ImageService; providerSource: 'admin' | 'env'; kieModel: string; geminiModel: string; openrouterModel: string; kieKey: KeyState; geminiKey: KeyState; openrouterKey: KeyState }
   chat: { model: string; fallbackModel: string; baseUrl: string; key: KeyState }
   analysis: { enabled: boolean; model: string }
   auth: AuthSettings
   sms: SmsView
+  assistant: AssistantView
   prompt: { template: string; isDefault: boolean; version: string; defaultTemplate: string }
   updatedAt: string
   templateVars: { name: string; description: string; required?: boolean }[]
@@ -77,6 +117,8 @@ export interface SettingsPatch {
   chat?: { model?: string | null; fallbackModel?: string | null; apiKey?: string | null; baseUrl?: string | null }
   analysis?: { enabled?: boolean | null; model?: string | null }
   auth?: Partial<AuthSettings>
+  /** `null` puts every assistant setting back to the defaults. */
+  assistant?: Partial<AssistantConfig> | null
   sms?: { provider?: 'smsir' | 'mock' | null; apiKey?: string | null; lineNumber?: number | null; templateId?: number | null; paramName?: string | null }
   promptTemplate?: string | null
 }
@@ -97,6 +139,9 @@ export interface IAdminSettingsService {
   testSms(target: 'credit' | 'otp', mobile?: string): Promise<{ ok: boolean; message: string }>
   sendSms(input: SmsSendInput): Promise<{ sent: number; invalid: string[]; cost: number; scheduled: boolean }>
   smsLog(): Promise<SmsLogEntry[]>
+  /** Tries the assistant with settings that are not saved yet. */
+  assistantPreview(messages: { role: 'user' | 'assistant'; content: string }[], assistant?: Partial<AssistantConfig>): Promise<{ text: string; handoff: boolean }>
+  assistantPrompt(assistant?: Partial<AssistantConfig>): Promise<{ text: string; characters: number }>
   preview(input: { productId: string; fabricId: string; template?: string; notes?: string }): Promise<{ text: string; version: string; characters: number }>
 }
 
@@ -109,6 +154,8 @@ const offline: IAdminSettingsService = {
   testSms: async () => ({ ok: false, message: 'سرور متصل نیست.' }),
   sendSms: async () => { throw new Error('سرور متصل نیست.') },
   smsLog: async () => [],
+  assistantPreview: async () => { throw new Error('سرور متصل نیست.') },
+  assistantPrompt: async () => { throw new Error('سرور متصل نیست.') },
   preview: async () => { throw new Error('سرور متصل نیست.') },
 }
 
@@ -121,6 +168,8 @@ const http: IAdminSettingsService = {
   testSms: (target, mobile) => apiFetch<{ ok: boolean; message: string }>('/api/admin/sms/test', { method: 'POST', json: { target, mobile } }),
   sendSms: (input) => apiFetch('/api/admin/sms/send', { method: 'POST', json: input }),
   smsLog: () => apiFetch<SmsLogEntry[]>('/api/admin/sms/log'),
+  assistantPreview: (messages, assistant) => apiFetch('/api/admin/assistant/preview', { method: 'POST', json: { messages, assistant } }),
+  assistantPrompt: (assistant) => apiFetch('/api/admin/assistant/prompt', { method: 'POST', json: { assistant } }),
   preview: (input) => apiFetch('/api/admin/prompt/preview', { method: 'POST', json: input }),
 }
 

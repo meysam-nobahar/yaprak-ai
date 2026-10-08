@@ -17,6 +17,7 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, Dr
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useAssistantChat } from '@/hooks/useAssistantChat'
+import { API_ENABLED } from '@/lib/api'
 import { useGenerate } from '@/hooks/useGenerate'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
 import { catalogService } from '@/services/catalog.service'
@@ -119,13 +120,34 @@ export function ResultPage() {
 
   const requestConsult = async () => {
     setConsulting(true)
-    await projectService.requestConsultation(useProjectStore.getState().title)
+    // with a server this opens a real ticket the team sees in its inbox; the answer arrives in the chat
+    const ok = API_ENABLED ? await chat.requestHuman() : (await projectService.requestConsultation(useProjectStore.getState().title), true)
     setConsulting(false)
+    if (!ok) return
     setConsulted(true)
-    toast.success('درخواست مشاوره ثبت شد', { description: 'مشاور یاپراک به‌زودی با شما تماس می‌گیرد.' })
+    toast.success('درخواست مشاوره ثبت شد', { description: API_ENABLED ? 'پاسخ کارشناس را در همین گفتگو می‌بینید.' : 'مشاور یاپراک به‌زودی با شما تماس می‌گیرد.' })
   }
 
-  const chatPanel = <ChatPanel messages={chat.messages} typing={chat.typing} draft={chat.draft} onDraftChange={chat.setDraft} onSend={chat.send} voice={chat.voice} className="h-full" />
+  const chatPanel = (
+    <ChatPanel
+      messages={chat.messages}
+      typing={chat.typing}
+      draft={chat.draft}
+      onDraftChange={chat.setDraft}
+      onSend={chat.send}
+      voice={chat.voice}
+      className="h-full"
+      status={chat.conversation?.status}
+      assignedName={chat.conversation?.assignedName}
+      ticketNo={chat.conversation?.ticketNo}
+      quickReplies={API_ENABLED ? chat.config.quickReplies : undefined}
+      assistantName={chat.config.assistantName}
+      canRequestHuman={API_ENABLED && chat.config.offerHuman}
+      onRequestHuman={chat.requestHuman}
+      unread={chat.conversation?.unreadCustomer}
+      onRead={chat.markRead}
+    />
+  )
 
   if (!current) return <Navigate to="/studio" replace />
 

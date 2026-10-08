@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { ChatError } from '../chat/types'
 import type { ChatProvider } from '../chat/types'
 import { MockChat } from '../chat/mock'
-import { adminSystemPrompt, customerSystemPrompt } from '../chat/prompt'
+import { buildAssistantPrompt } from '../assistant/prompt'
+import { adminSystemPrompt } from '../chat/prompt'
 import { clientIdOf } from './context'
 import type { Ctx } from './context'
 
@@ -60,14 +61,14 @@ async function pipe(allowedOrigins: string[], provider: ChatProvider, fallback: 
   }
 }
 
-export function registerChat(app: FastifyInstance, { config, db, chat }: Ctx) {
+export function registerChat(app: FastifyInstance, { config, db, chat, settings }: Ctx) {
   const origins = config.CORS_ORIGIN.split(',').map((s) => s.trim())
   const fallback = new MockChat()
 
   app.post('/api/chat', { config: { rateLimit: { max: 24, timeWindow: '1 minute' } } }, async (req, reply) => {
     clientIdOf(req)
     const body = ChatBodySchema.parse(req.body)
-    return pipe(origins, chat, fallback, customerSystemPrompt(db, body.context), body.messages, req, reply)
+    return pipe(origins, chat, fallback, buildAssistantPrompt({ db, settings: settings.effective().assistant, ctx: body.context }), body.messages, req, reply)
   })
 
   app.register(async (admin) => {

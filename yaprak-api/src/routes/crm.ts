@@ -74,7 +74,7 @@ function crmView(db: Db, c: Customer) {
   }
 }
 
-type Kind = 'signup' | 'login' | 'preview' | 'stage' | 'owner' | 'tags' | 'sms' | 'note' | 'lead'
+type Kind = 'signup' | 'login' | 'preview' | 'stage' | 'owner' | 'tags' | 'sms' | 'note' | 'lead' | 'chat'
 
 /** Everything known about one customer, in time order, for the profile's history tab. */
 function detailView(db: Db, c: Customer) {
@@ -85,6 +85,9 @@ function detailView(db: Db, c: Customer) {
   for (const j of jobs) {
     const state = j.status === 'succeeded' ? 'ساخته شد' : j.status === 'failed' ? 'ناموفق بود' : 'در حال ساخت'
     events.push({ id: j.id, at: j.createdAt, kind: 'preview', title: `پیش‌نمایش ${j.snapshot.product.name} · ${j.snapshot.fabric.name}`, detail: state, status: j.status, image: j.result?.imageUrl })
+  }
+  for (const cv of db.conversations.filter((x) => x.customerId === c.id)) {
+    events.push({ id: cv.id, at: cv.createdAt, kind: 'chat', title: `گفتگو · تیکت ${cv.ticketNo}`, detail: cv.lastMessagePreview || undefined })
   }
   for (const n of c.notes ?? []) events.push({ id: n.id, at: n.at, kind: 'note', title: n.text, by: n.author })
   for (const h of c.history ?? []) events.push({ id: h.id, at: h.at, kind: h.kind, title: h.text, by: h.by })
@@ -101,7 +104,8 @@ function detailView(db: Db, c: Customer) {
     hex: j.snapshot.fabric.hex,
     room: ROOM_LABEL[j.input.profile?.type ?? ''] ?? 'اتاق',
   }))
-  return { ...crmView(db, c), createdAt: c.createdAt, lastLoginAt: c.lastLoginAt ?? null, timeline: events.slice(0, 80), previewList: previews }
+  const chats = db.conversations.filter((x) => x.customerId === c.id).sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt)).map((x) => ({ id: x.id, ticketNo: x.ticketNo, status: x.status, lastMessageAt: x.lastMessageAt, lastMessagePreview: x.lastMessagePreview }))
+  return { ...crmView(db, c), createdAt: c.createdAt, lastLoginAt: c.lastLoginAt ?? null, timeline: events.slice(0, 80), previewList: previews, memory: c.memory ?? null, conversations: chats }
 }
 
 const TagsSchema = z.array(z.string().trim().min(1).max(24)).max(12)
@@ -173,7 +177,8 @@ export function registerCrmAdmin(admin: FastifyInstance, { db }: Ctx) {
     const since = Date.now() - 3 * DAY
     const signups = db.customers.filter((c) => !c.lead && Date.parse(c.createdAt) >= since).map((c) => ({ id: `n-cus-${c.id}`, title: 'مشتری جدید', body: `${c.name} ثبت‌نام کرد.`, at: c.createdAt, read: false, href: `/admin/customers?c=${c.id}` }))
     const failed = db.generations.filter((j) => j.status === 'failed' && Date.parse(j.createdAt) >= since).map((j) => ({ id: `n-gen-${j.id}`, title: 'ساخت تصویر ناموفق', body: `${j.snapshot.product.name} · ${j.snapshot.fabric.name}: ${j.error?.message ?? 'خطا'}`, at: j.createdAt, read: false, href: '/admin/projects' }))
-    return [...signups, ...failed].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20)
+    const waiting = db.conversations.filter((c) => c.status === 'waiting_human').map((c) => ({ id: `n-chat-${c.id}-${c.handoffAt ?? c.createdAt}`, title: 'درخواست پاسخ انسانی', body: `${(c.customerId ? db.customers.get(c.customerId)?.name : undefined) ?? 'مهمان'} (تیکت ${c.ticketNo}): ${c.lastMessagePreview}`, at: c.handoffAt ?? c.lastMessageAt, read: false, href: `/admin/conversations?c=${c.id}` }))
+    return [...waiting, ...signups, ...failed].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20)
   })
 
   /* design projects = the previews customers built */
@@ -219,8 +224,8 @@ export function registerCrmAdmin(admin: FastifyInstance, { db }: Ctx) {
     const kpis = [
       { id: 'new', label: 'مشتری جدید امروز', value: newToday, delta: pct(newToday, newYesterday), hint: 'نسبت به دیروز' },
       { id: 'hot', label: 'سرنخ داغ', value: customers.filter((c) => isHot(db, c)).length, delta: 0, hint: 'آماده‌ی پیگیری' },
+      { id: 'handoff', label: 'نیازمند پاسخ انسانی', value: db.conversations.filter((c) => c.status === 'waiting_human').length, delta: 0, hint: 'گفتگوهای منتظر کارشناس' },
       { id: 'done', label: 'پیش‌نمایش ساخته‌شده امروز', value: doneToday, delta: pct(doneToday, doneYesterday), hint: 'نسبت به دیروز' },
-      { id: 'jobs', label: 'پیش‌نمایش در حال ساخت', value: jobs.filter((j) => j.status === 'queued' || j.status === 'running').length, delta: 0, hint: 'در صف پردازش' },
     ]
 
     const weekly = Array.from({ length: 7 }, (_, i) => {

@@ -1,227 +1,225 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Bot, CheckCheck, MessageSquare, NotebookPen, RotateCcw, Search, Send, UserRound } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Headset, MessagesSquare, ServerOff } from 'lucide-react'
 import { toast } from 'sonner'
 import { AdminPage } from '@/components/Admin/AdminPage'
-import { ToneBadge } from '@/components/Admin/ToneBadge'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { ContextPanel } from '@/components/Admin/inbox/ContextPanel'
+import { InboxList } from '@/components/Admin/inbox/InboxList'
+import { ThreadView } from '@/components/Admin/inbox/ThreadView'
 import { Card } from '@/components/ui/card'
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
-import { Input } from '@/components/ui/input'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Spinner } from '@/components/ui/spinner'
-import { Textarea } from '@/components/ui/textarea'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { API_ENABLED } from '@/lib/api'
 import { adminMiscService } from '@/services/adminOps.service'
+import { adminSettingsService } from '@/services/adminSettings.service'
 import { conversationService } from '@/services/conversation.service'
-import { useAuthStore } from '@/store/auth.store'
-import type { AdminConversation, ConversationStatus, TeamMember, Tone } from '@/types/admin'
+import type { ChatStatus, InboxCounts, InboxDetail, InboxFilter, InboxItem, TeamMember } from '@/types/admin'
 import { toFa } from '@/utils/format'
-import { clockFa, timeAgoFa } from '@/utils/time'
 import { cn } from '@/lib/utils'
 
-const STATUS: Record<ConversationStatus, { label: string; tone: Tone }> = {
-  ai_active: { label: 'پاسخ با دستیار', tone: 'blue' },
-  handoff_suggested: { label: 'نیاز به پاسخ انسانی', tone: 'red' },
-  human_assigned: { label: 'در دست بررسی', tone: 'green' },
-  closed: { label: 'بسته', tone: 'gray' },
-}
+const LIST_EVERY = 8_000
+const THREAD_EVERY = 4_000
 
-type Filter = 'all' | 'attention' | 'open' | 'closed'
+const msg = (e: unknown) => (e instanceof Error ? e.message : undefined)
 
+/** The team's inbox: every conversation as a ticket, with the thread, the customer and what the assistant remembers. */
 export function ConversationsPage() {
-  const navigate = useNavigate()
-  const user = useAuthStore((s) => s.user) as TeamMember
   const [params, setParams] = useSearchParams()
   const selectedId = params.get('c')
+  const wide = useMediaQuery('(min-width: 1280px)')
+  const split = useMediaQuery('(min-width: 1024px)')
 
-  const [list, setList] = useState<AdminConversation[] | null>(null)
+  const [filter, setFilter] = useState<Required<InboxFilter>>({ status: 'all', assigned: 'all', query: '' })
+  const [list, setList] = useState<{ items: InboxItem[]; counts: InboxCounts } | null>(null)
+  const [detail, setDetail] = useState<InboxDetail | null>(null)
   const [team, setTeam] = useState<TeamMember[]>([])
-  const [filter, setFilter] = useState<Filter>('all')
-  const [query, setQuery] = useState('')
-  const [draft, setDraft] = useState('')
-  const [sending, setSending] = useState(false)
-  const [notes, setNotes] = useState('')
-  const log = useRef<HTMLDivElement>(null)
+  const [canned, setCanned] = useState<string[]>([])
+  const [busy, setBusy] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
+  const [ctxOpen, setCtxOpen] = useState(false)
+  const lastSeq = useRef(0)
+  const listLoaded = useRef(false)
+
+  // depends on the filter only: depending on the list itself would reload it after every reload
+  const loadList = useCallback(async () => {
+    try {
+      setList(await conversationService.list(filter))
+      listLoaded.current = true
+    } catch (e) {
+      if (!listLoaded.current) toast.error('فهرست گفتگوها دریافت نشد', { description: msg(e) })
+    }
+  }, [filter])
+
+  // the list refreshes by itself; typing in the search box waits a moment before asking
+  useEffect(() => {
+    if (!API_ENABLED) return
+    const first = setTimeout(() => void loadList(), filter.query ? 250 : 0)
+    const tick = setInterval(() => { if (!document.hidden) { void loadList(); setNow(Date.now()) } }, LIST_EVERY)
+    return () => { clearTimeout(first); clearInterval(tick) }
+  }, [loadList, filter.query])
 
   useEffect(() => {
-    conversationService.list().then(setList)
-    adminMiscService.team().then(setTeam)
+    if (!API_ENABLED) return
+    adminMiscService.team().then(setTeam).catch(() => undefined)
+    adminSettingsService.load().then((s) => s && setCanned(s.assistant.cannedReplies)).catch(() => undefined)
   }, [])
 
-  const selected = list?.find((c) => c.id === selectedId)
-
+  // open the chosen conversation, mark it read, and keep it fresh
   useEffect(() => {
-    if (!selected) return
-    setDraft('')
-    setNotes(selected.internalNotes)
-    if (selected.unread) {
-      void conversationService.markRead(selected.id)
-      setList((l) => l?.map((c) => (c.id === selected.id ? { ...c, unread: 0 } : c)) ?? l)
-    }
+    if (!API_ENABLED || !selectedId) return
+    let alive = true
+    conversationService
+      .detail(selectedId)
+      .then((d) => {
+        if (!alive) return
+        setDetail(d)
+        lastSeq.current = d.messages.at(-1)?.seq ?? 0
+        if (d.conversation.unreadAdmin > 0) void conversationService.markRead(selectedId).then(() => loadList())
+      })
+      .catch((e) => {
+        if (!alive) return
+        toast.error('گفتگو باز نشد', { description: msg(e) })
+        setParams({}, { replace: true })
+      })
+    const tick = setInterval(async () => {
+      if (document.hidden) return
+      try {
+        const r = await conversationService.poll(selectedId, lastSeq.current)
+        if (!alive) return
+        if (r.messages.length) {
+          lastSeq.current = r.messages.at(-1)!.seq
+          setDetail((d) => (d && d.conversation.id === selectedId ? { ...d, conversation: r.conversation, messages: [...d.messages, ...r.messages.filter((m) => !d.messages.some((x) => x.seq === m.seq))] } : d))
+          if (r.messages.some((m) => m.sender === 'customer')) void conversationService.markRead(selectedId)
+          void loadList()
+        } else {
+          setDetail((d) => (d && d.conversation.id === selectedId && d.conversation.status !== r.conversation.status ? { ...d, conversation: r.conversation } : d))
+        }
+      } catch {
+        /* the next tick tries again */
+      }
+    }, THREAD_EVERY)
+    return () => { alive = false; clearInterval(tick) }
+    // loadList changes with the filter; the open thread must not reload for that
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected?.id])
+  }, [selectedId, setParams])
 
-  useEffect(() => {
-    log.current?.scrollTo({ top: log.current.scrollHeight })
-  }, [selected?.id, selected?.messages.length])
-
-  const rows = useMemo(() => {
-    const q = query.trim()
-    return (list ?? []).filter((c) => {
-      const byFilter =
-        filter === 'all' || (filter === 'attention' && c.status === 'handoff_suggested') ||
-        (filter === 'open' && c.status !== 'closed') || (filter === 'closed' && c.status === 'closed')
-      return byFilter && (!q || c.customerName.includes(q) || c.messages.some((m) => m.text.includes(q)))
-    })
-  }, [list, filter, query])
-
-  const replace = (next: AdminConversation) => setList((l) => l?.map((c) => (c.id === next.id ? next : c)) ?? l)
-
-  const send = async () => {
-    if (!selected || !draft.trim() || sending) return
-    setSending(true)
-    replace(await conversationService.sendAdminMessage(selected.id, draft.trim(), user.id))
-    setSending(false)
-    setDraft('')
+  const select = (id: string | null) => {
+    if (id !== selectedId) setDetail(null)
+    setParams(id ? { c: id } : {}, { replace: true })
   }
 
-  const attention = list?.filter((c) => c.status === 'handoff_suggested').length ?? 0
+  const onFilter = (next: Partial<InboxFilter>) => setFilter((f) => ({ ...f, ...next }) as Required<InboxFilter>)
+
+  const refresh = (d: InboxDetail) => {
+    setDetail(d)
+    lastSeq.current = d.messages.at(-1)?.seq ?? 0
+    void loadList()
+  }
+
+  const guarded = async (fn: () => Promise<void>, failure: string) => {
+    setBusy(true)
+    try {
+      await fn()
+    } catch (e) {
+      toast.error(failure, { description: msg(e) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const id = detail?.conversation.id ?? selectedId ?? ''
+  const waiting = list?.counts.waiting_human ?? 0
+
+  if (!API_ENABLED) {
+    return (
+      <AdminPage title="گفتگوها" description="صندوق پیام و تیکت‌های مشتریان">
+        <Card className="items-center gap-3 p-10 text-center">
+          <ServerOff className="size-8 text-text-muted" aria-hidden />
+          <p className="text-body-lg font-bold">برای مدیریت گفتگوها، برنامه باید به سرور وصل باشد.</p>
+          <p className="max-w-md text-label text-text-secondary">گفتگوی مشتریان با دستیار روی سرور ذخیره می‌شود تا شما بتوانید ببینید، پاسخ بدهید و گفتگو را تحویل بگیرید.</p>
+        </Card>
+      </AdminPage>
+    )
+  }
+
+  const listPane = <InboxList items={list?.items ?? null} counts={list?.counts ?? null} filter={filter} onFilter={onFilter} selectedId={selectedId} onSelect={select} now={now} />
+
+  const threadPane = detail ? (
+    <ThreadView
+      key={detail.conversation.id}
+      detail={detail}
+      canned={canned}
+      busy={busy}
+      onBack={split ? undefined : () => select(null)}
+      onContext={wide ? undefined : () => setCtxOpen(true)}
+      onReply={async (text) => {
+        const r = await conversationService.reply(id, text)
+        lastSeq.current = Math.max(lastSeq.current, r.message.seq)
+        setDetail((d) => (d ? { ...d, conversation: r.conversation, messages: [...d.messages, r.message] } : d))
+        void loadList()
+      }}
+      onNote={async (text) => refresh(await conversationService.addNote(id, text))}
+      onStatus={(s: ChatStatus) =>
+        guarded(async () => {
+          refresh(await conversationService.setStatus(id, s))
+          toast.success({ ai: 'گفتگو به دستیار برگشت', human: 'گفتگو را تحویل گرفتید', resolved: 'گفتگو بسته شد', waiting_human: 'در انتظار کارشناس' }[s])
+        }, 'تغییر وضعیت انجام نشد')
+      }
+      onSuggest={() => conversationService.suggest(id)}
+    />
+  ) : selectedId ? (
+    <div className="flex flex-1 flex-col gap-3 p-4"><Skeleton className="h-16 rounded-xl" /><Skeleton className="h-full min-h-60 rounded-xl" /></div>
+  ) : (
+    <div className="m-auto flex max-w-sm flex-col items-center gap-3 p-8 text-center">
+      <span className="flex size-14 items-center justify-center rounded-full bg-accent text-brand-green"><MessagesSquare className="size-7" aria-hidden /></span>
+      <p className="text-body-lg font-bold">یک گفتگو را انتخاب کنید</p>
+      <p className="text-label leading-relaxed text-text-secondary">
+        {waiting > 0 ? <><Headset className="me-1 inline size-4 text-warning" aria-hidden />{toFa(waiting)} مشتری منتظر پاسخ کارشناس است؛ بالای فهرست دیده می‌شوند.</> : 'گفتگوهایی که دستیار به شما ارجاع می‌دهد بالای فهرست می‌آیند.'}
+      </p>
+    </div>
+  )
+
+  const ctxPane = detail && (
+    <ContextPanel
+      detail={detail}
+      team={team}
+      onAssign={(adminId) => guarded(async () => refresh(await conversationService.assign(id, adminId)), 'تغییر مسئول انجام نشد')}
+      onSaveMemory={async (m) => {
+        const mem = await conversationService.saveMemory(id, m)
+        setDetail((d) => (d ? { ...d, memory: mem } : d))
+        return mem
+      }}
+    />
+  )
 
   return (
-    <AdminPage title="گفتگوها" description={list ? `${toFa(attention)} گفتگو منتظر پاسخ انسانی است` : 'در حال بارگذاری…'}>
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-        <Card data-anim="block" className={cn('gap-0 py-0', selected && 'hidden xl:flex')}>
-          <div className="flex flex-col gap-3 border-b border-border-soft p-4">
-            <div className="relative">
-              <Search className="pointer-events-none absolute start-4 top-1/2 size-[18px] -translate-y-1/2 text-text-muted" aria-hidden />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="جستجو در گفتگوها…" aria-label="جستجو در گفتگوها" className="h-11 ps-11" />
-            </div>
-            <ToggleGroup type="single" value={filter} onValueChange={(v) => v && setFilter(v as Filter)} spacing={2} aria-label="فیلتر گفتگوها" className="w-full flex-wrap">
-              {([['all', 'همه'], ['attention', 'نیاز به پاسخ'], ['open', 'باز'], ['closed', 'بسته']] as const).map(([v, l]) => (
-                <ToggleGroupItem key={v} value={v} variant="chip" size="sm">{l}</ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </div>
-          <ul className="flex max-h-[calc(100dvh-20rem)] min-h-64 flex-col overflow-y-auto">
-            {list === null && Array.from({ length: 4 }, (_, i) => <li key={i} className="p-4"><Skeleton className="h-14 rounded-lg" /></li>)}
-            {list && rows.length === 0 && <li className="p-8 text-center text-label text-text-muted">گفتگویی با این فیلتر نیست.</li>}
-            {rows.map((c) => {
-              const last = c.messages[c.messages.length - 1]
-              return (
-                <li key={c.id} className="border-b border-border-soft last:border-b-0">
-                  <button
-                    type="button"
-                    aria-current={c.id === selectedId}
-                    onClick={() => setParams({ c: c.id }, { replace: true })}
-                    className={cn('flex w-full items-start gap-3 p-4 text-start transition-colors hover:bg-surface-soft', c.id === selectedId && 'bg-accent')}
-                  >
-                    <Avatar className="size-11"><AvatarFallback className="bg-brand-sage/60 font-bold text-brand-green">{c.customerName.charAt(0)}</AvatarFallback></Avatar>
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="truncate text-body font-bold">{c.customerName}</span>
-                        <span className="shrink-0 text-[11px] text-text-muted">{timeAgoFa(c.updatedAt)}</span>
-                      </span>
-                      <span className="truncate text-label text-text-secondary">{last?.text}</span>
-                      <span className="flex items-center gap-2">
-                        <ToneBadge tone={STATUS[c.status].tone}>{STATUS[c.status].label}</ToneBadge>
-                        {c.unread > 0 && <Badge className="size-6 rounded-full p-0 text-[11px]">{toFa(c.unread)}</Badge>}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </Card>
-
-        {selected ? (
-          <Card data-anim="aside" className="h-[calc(100dvh-13rem)] min-h-[34rem] gap-0 overflow-hidden py-0">
-            <header className="flex flex-wrap items-center gap-3 border-b border-border-soft p-4">
-              <Button variant="ghost" size="icon" className="xl:hidden" aria-label="بازگشت به فهرست" onClick={() => setParams({}, { replace: true })}><ArrowRight aria-hidden /></Button>
-              <Avatar className="size-11"><AvatarFallback className="bg-brand-sage/60 font-bold text-brand-green">{selected.customerName.charAt(0)}</AvatarFallback></Avatar>
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <h2 className="truncate text-body-lg font-bold">{selected.customerName}</h2>
-                <ToneBadge tone={STATUS[selected.status].tone} className="w-fit">{STATUS[selected.status].label}</ToneBadge>
-              </div>
-              <div className="flex w-full flex-wrap items-center gap-2">
-                <Select value={selected.assignedAdminId ?? 'none'} onValueChange={async (v) => replace(await conversationService.assign(selected.id, v === 'none' ? undefined : v))} dir="rtl">
-                  <SelectTrigger className="h-10 w-40" aria-label="مسئول گفتگو"><UserRound className="size-4" aria-hidden /><SelectValue /></SelectTrigger>
-                  <SelectContent dir="rtl">
-                    <SelectItem value="none">بدون مسئول</SelectItem>
-                    {team.filter((t) => t.active).map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                <Popover>
-                  <PopoverTrigger asChild><Button variant="outline" size="sm"><NotebookPen aria-hidden /> یادداشت داخلی</Button></PopoverTrigger>
-                  <PopoverContent align="end" className="w-80 gap-3">
-                    <p className="text-caption text-text-muted">این یادداشت برای مشتری دیده نمی‌شود.</p>
-                    <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={4} aria-label="یادداشت داخلی" className="resize-none rounded-sm" />
-                    <Button size="sm" onClick={async () => { replace(await conversationService.saveNotes(selected.id, notes)); toast.success('یادداشت ذخیره شد') }}>ذخیره</Button>
-                  </PopoverContent>
-                </Popover>
-                {selected.status === 'closed' ? (
-                  <Button variant="outline" size="sm" onClick={async () => replace(await conversationService.setStatus(selected.id, 'human_assigned'))}><RotateCcw aria-hidden /> بازگشایی</Button>
-                ) : (
-                  <Button variant="outline" size="sm" onClick={async () => { replace(await conversationService.setStatus(selected.id, 'closed')); toast.success('گفتگو بسته شد') }}><CheckCheck aria-hidden /> بستن گفتگو</Button>
-                )}
-                <Button variant="ghost" size="sm" onClick={() => navigate(`/admin/customers?c=${selected.customerId}`)}>پرونده‌ی مشتری</Button>
-              </div>
-            </header>
-
-            <div ref={log} role="log" aria-live="polite" aria-label="پیام‌ها" className="flex flex-1 flex-col gap-3 overflow-y-auto bg-surface-soft/60 p-4 sm:p-6">
-              {selected.messages.map((m) => (
-                <div key={m.id} className={cn('flex max-w-[85%] flex-col gap-1', m.sender === 'customer' ? 'self-start' : 'self-end')}>
-                  {m.sender === 'ai' && <span className="flex items-center gap-1 px-1 text-[11px] text-text-muted"><Bot className="size-3" aria-hidden /> دستیار یاپراک</span>}
-                  <p className={cn('rounded-lg px-4 py-3 text-body leading-relaxed', m.sender === 'customer' ? 'bg-card shadow-xs' : m.sender === 'ai' ? 'bg-accent' : 'bg-brand-green text-white')}>{m.text}</p>
-                  <span className="px-1 text-[11px] text-text-muted">{clockFa(m.at)}</span>
-                </div>
-              ))}
-            </div>
-
-            {selected.status !== 'closed' && (
-              <footer className="flex flex-col gap-3 border-t border-border-soft p-4">
-                {selected.suggestedReplies.length > 0 && (
-                  <div className="flex flex-col gap-2">
-                    <span className="flex items-center gap-2 text-caption text-text-muted"><Badge variant="outline">پیش‌نویس</Badge> دستیار پیشنهاد می‌دهد؛ تا شما نفرستید ارسال نمی‌شود.</span>
-                    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                      {selected.suggestedReplies.map((r) => (
-                        <button key={r} type="button" onClick={() => setDraft(r)} className="rounded-lg border border-dashed border-border bg-card p-3 text-start text-label leading-relaxed transition-colors hover:bg-accent sm:max-w-sm">{r}</button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <div className="flex items-end gap-2">
-                  <Textarea
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') void send() }}
-                    rows={2}
-                    placeholder="پاسخ خود را بنویسید…"
-                    aria-label="پاسخ شما"
-                    className="min-h-14 flex-1 resize-none rounded-sm bg-card p-3"
-                  />
-                  <Button size="icon-lg" onClick={send} disabled={!draft.trim() || sending} aria-label="ارسال پاسخ">{sending ? <Spinner /> : <Send className="-scale-x-100" aria-hidden />}</Button>
-                </div>
-              </footer>
-            )}
-          </Card>
-        ) : (
-          <Card className="hidden min-h-[34rem] xl:flex">
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon"><MessageSquare aria-hidden /></EmptyMedia>
-                <EmptyTitle>یک گفتگو را انتخاب کنید</EmptyTitle>
-                <EmptyDescription>پیام‌ها، پیش‌نویس‌های دستیار و یادداشت داخلی همین‌جا نمایش داده می‌شوند.</EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </Card>
+    <AdminPage
+      title="گفتگوها"
+      description={list ? `${toFa(list.counts.all)} گفتگو${waiting ? ` · ${toFa(waiting)} منتظر کارشناس` : ''}` : 'در حال بارگذاری…'}
+    >
+      <div
+        className={cn(
+          'grid h-[calc(100dvh-12.5rem)] min-h-[34rem] overflow-hidden rounded-2xl border border-border-soft bg-card shadow-xs',
+          wide ? 'grid-cols-[22rem_minmax(0,1fr)_21rem]' : split ? 'grid-cols-[20rem_minmax(0,1fr)]' : 'grid-cols-1'
         )}
+      >
+        <section aria-label="گفتگوها" className={cn('flex min-h-0 flex-col border-border-soft', split ? 'border-e' : selectedId && 'hidden')}>{listPane}</section>
+        <section aria-label="گفتگوی انتخاب‌شده" className={cn('flex min-h-0 min-w-0 flex-col', !split && !selectedId && 'hidden')}>{threadPane}</section>
+        {wide && <aside aria-label="اطلاعات مشتری" className="min-h-0 overflow-y-auto border-s border-border-soft bg-surface-soft/40">{ctxPane}</aside>}
       </div>
+
+      {!wide && (
+        <Sheet open={ctxOpen && Boolean(detail)} onOpenChange={setCtxOpen}>
+          <SheetContent side="left" dir="rtl" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-sm">
+            <SheetHeader className="sr-only">
+              <SheetTitle>اطلاعات مشتری</SheetTitle>
+              <SheetDescription>مشتری، مسئول گفتگو و حافظهٔ دستیار</SheetDescription>
+            </SheetHeader>
+            <div className="pt-10">{ctxPane}</div>
+          </SheetContent>
+        </Sheet>
+      )}
     </AdminPage>
   )
 }

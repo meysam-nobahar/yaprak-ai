@@ -128,7 +128,7 @@ describe('admin projects, notifications and dashboard', () => {
     expect((await call('GET', '/api/admin/projects')).json()).toHaveLength(1)
 
     const dash = (await call('GET', '/api/admin/dashboard')).json()
-    expect(dash.kpis.map((k: { id: string }) => k.id)).toEqual(['new', 'hot', 'done', 'jobs'])
+    expect(dash.kpis.map((k: { id: string }) => k.id)).toEqual(['new', 'hot', 'handoff', 'done'])
     expect(dash.kpis.find((k: { id: string }) => k.id === 'new').value).toBe(1)
     expect(dash.kpis.find((k: { id: string }) => k.id === 'done').value).toBe(2)
     expect(dash.weekly).toHaveLength(7)

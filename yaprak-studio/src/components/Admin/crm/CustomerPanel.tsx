@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Check, Copy, History, ImageIcon, MessageSquare, Pencil, Phone, Plus, StickyNote, UserRound, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Check, Copy, History, ImageIcon, MessagesSquare, Pencil, Phone, Plus, StickyNote, UserRound, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -15,12 +15,13 @@ import { ToneBadge } from '@/components/Admin/ToneBadge'
 import { CustomerTimeline } from '@/components/Admin/crm/CustomerTimeline'
 import { PreviewGallery } from '@/components/Admin/crm/PreviewGallery'
 import { SendSmsDialog } from '@/components/Admin/crm/SendSmsDialog'
+import { MemoryEditor } from '@/components/Admin/inbox/MemoryEditor'
 import { StageStepper } from '@/components/Admin/crm/StageStepper'
 import { avatarTint, dateFa } from '@/components/Admin/crm/crm-utils'
 import { API_ENABLED } from '@/lib/api'
 import { conversationService } from '@/services/conversation.service'
 import { crmService } from '@/services/crm.service'
-import type { AdminConversation, CrmCustomer, CrmDetail, Stage, TeamMember } from '@/types/admin'
+import type { CrmCustomer, CrmDetail, Stage, TeamMember } from '@/types/admin'
 import { formatPhoneFa, toFa } from '@/utils/format'
 import { clockFa, timeAgoFa } from '@/utils/time'
 import { cn } from '@/lib/utils'
@@ -47,7 +48,6 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 
 /** One customer's whole file. Changes (stage, owner, tags) are saved the moment they are made. */
 export function CustomerPanel({ customer, team, currentUser, onChange }: Props) {
-  const navigate = useNavigate()
   const [detail, setDetail] = useState<CrmDetail | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -55,7 +55,6 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
   const [savingNote, setSavingNote] = useState(false)
   const [addingTag, setAddingTag] = useState(false)
   const [newTag, setNewTag] = useState('')
-  const [chats, setChats] = useState<AdminConversation[]>([])
 
   // the list already has the basics; the full file (history, previews) arrives a moment later
   const view: CrmCustomer = detail ?? customer
@@ -73,10 +72,6 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
     let alive = true
     crmService.detail(customer.id).then((d) => { if (alive) { setDetail(d); setFailed(null) } }).catch((e) => { if (alive) setFailed(msg(e)) })
     return () => { alive = false }
-  }, [customer.id])
-
-  useEffect(() => {
-    if (!API_ENABLED) conversationService.list().then((l) => setChats(l.filter((c) => c.customerId === customer.id)))
   }, [customer.id])
 
   const apply = async (patch: Partial<Pick<CrmCustomer, 'stage' | 'ownerId' | 'tags'>>, done?: string) => {
@@ -122,7 +117,6 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
     }
   }
 
-  const openChat = () => navigate(`/admin/conversations${chats[0] ? `?c=${chats[0].id}` : ''}`)
   const owner = team.find((t) => t.id === view.ownerId)
 
   return (
@@ -156,12 +150,11 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
       </section>
 
       <Tabs defaultValue="overview" dir="rtl" className="gap-5">
-        <TabsList variant="line" className={cn('grid w-full border-b border-border-soft p-0 group-data-horizontal/tabs:h-12', API_ENABLED ? 'grid-cols-4' : 'grid-cols-5')}>
+        <TabsList variant="line" className="grid w-full grid-cols-4 border-b border-border-soft p-0 group-data-horizontal/tabs:h-12">
           <TabsTrigger value="overview" className="h-12 gap-1.5 px-1 text-[13px]"><UserRound className="size-4" aria-hidden /> نمای کلی</TabsTrigger>
           <TabsTrigger value="history" className="h-12 gap-1.5 px-1 text-[13px]"><History className="size-4" aria-hidden /> سوابق</TabsTrigger>
           <TabsTrigger value="previews" className="h-12 gap-1.5 px-1 text-[13px]"><ImageIcon className="size-4" aria-hidden /> تصاویر</TabsTrigger>
           <TabsTrigger value="notes" className="h-12 gap-1.5 px-1 text-[13px]"><StickyNote className="size-4" aria-hidden /> یادداشت</TabsTrigger>
-          {!API_ENABLED && <TabsTrigger value="chat" className="h-12 gap-1.5 px-1 text-[13px]"><MessageSquare className="size-4" aria-hidden /> گفتگو</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="overview" className="flex flex-col gap-6">
@@ -195,6 +188,39 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
               <button type="button" onClick={() => void apply({ ownerId: currentUser.id }, 'به شما اختصاص یافت')} className="w-fit cursor-pointer text-caption font-semibold text-brand-green underline-offset-4 hover:underline">اختصاص به خودم</button>
             )}
           </Field>
+
+          {API_ENABLED && detail && (
+            <>
+              <MemoryEditor
+                memory={detail.memory}
+                onSave={async (m) => {
+                  const saved = await conversationService.saveCustomerMemory(view.id, m)
+                  setDetail((d) => (d ? { ...d, memory: saved } : d))
+                }}
+              />
+              <section aria-labelledby="crm-chats" className="flex flex-col gap-3">
+                <h3 id="crm-chats" className="flex items-center gap-2 text-label font-bold"><MessagesSquare className="size-4 text-brand-green" aria-hidden /> گفتگوها</h3>
+                {detail.conversations.length === 0 ? (
+                  <p className="rounded-lg bg-surface-soft p-3.5 text-caption text-text-secondary">این مشتری هنوز گفتگویی نداشته است.</p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {detail.conversations.map((c) => (
+                      <li key={c.id}>
+                        <Link to={`/admin/conversations?c=${c.id}`} className="flex flex-col gap-1 rounded-lg border border-border-soft bg-card p-3 transition-colors duration-150 hover:border-brand-sage focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green">
+                          <span className="flex items-center justify-between gap-2 text-label font-semibold">
+                            <span>تیکت <bdi>{toFa(c.ticketNo)}</bdi></span>
+                            <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] text-text-secondary">{({ ai: 'دستیار', waiting_human: 'منتظر کارشناس', human: 'با کارشناس', resolved: 'بسته‌شده' } as Record<string, string>)[c.status]}</span>
+                          </span>
+                          <span className="truncate text-caption text-text-secondary">{c.lastMessagePreview || '—'}</span>
+                          <span className="text-[11px] text-text-muted">{timeAgoFa(c.lastMessageAt)}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </>
+          )}
 
           <Field>
             <FieldLabel>برچسب‌ها</FieldLabel>
@@ -260,18 +286,6 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
           )}
         </TabsContent>
 
-        {!API_ENABLED && (
-          <TabsContent value="chat" className="flex flex-col gap-3">
-            {chats.length === 0 && <p className="rounded-lg bg-surface-soft p-4 text-label text-text-secondary">هنوز گفتگویی با این مشتری ثبت نشده است.</p>}
-            {chats.flatMap((c) => c.messages).slice(-6).map((m) => (
-              <div key={m.id} className={cn('flex max-w-[90%] flex-col gap-1 rounded-lg px-4 py-3 text-label leading-relaxed', m.sender === 'customer' ? 'self-start bg-surface-soft' : m.sender === 'ai' ? 'self-end bg-accent' : 'self-end bg-brand-green text-white')}>
-                {m.text}
-                <span className={cn('text-[11px]', m.sender === 'admin' ? 'text-white/70' : 'text-text-muted')}>{clockFa(m.at)}</span>
-              </div>
-            ))}
-            {chats.length > 0 && <Button variant="outline" onClick={openChat}>ادامهٔ گفتگو</Button>}
-          </TabsContent>
-        )}
       </Tabs>
     </div>
   )
