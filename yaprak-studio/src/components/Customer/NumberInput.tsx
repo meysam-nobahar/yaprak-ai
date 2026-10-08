@@ -13,7 +13,7 @@ interface NumberInputProps {
 
 export function NumberInput({ label, value, onChange, suffix, className }: NumberInputProps) {
   const id = useId()
-  const [text, setText] = useState(toFa(value))
+  const [text, setText] = useState(value ? toFa(value) : '')
 
   return (
     <Field className={className}>

@@ -62,7 +62,7 @@ export interface IChatService {
   load(): Promise<Snapshot>
   poll(afterSeq: number): Promise<{ conversation: ConversationState | null; messages: RemoteMessage[] }>
   send(text: string, context: ChatContext, handlers: SendHandlers, signal?: AbortSignal): Promise<void>
-  requestHuman(): Promise<{ conversation: ConversationState; messages: RemoteMessage[] }>
+  requestHuman(brief?: string): Promise<{ conversation: ConversationState; messages: RemoteMessage[] }>
   markRead(): Promise<void>
 }
 
@@ -100,7 +100,7 @@ const http: IChatService = {
   ask: offline.ask,
   load: () => apiFetch<Snapshot>('/api/chat/conversation'),
   poll: (afterSeq) => apiFetch(`/api/chat/conversation/messages?after=${afterSeq}`),
-  requestHuman: () => apiFetch('/api/chat/human', { method: 'POST' }),
+  requestHuman: (brief) => apiFetch('/api/chat/human', { method: 'POST', ...(brief ? { json: { brief } } : {}) }),
   markRead: () => apiFetch<unknown>('/api/chat/read', { method: 'POST' }).then(() => undefined),
 
   async send(text, context, h, signal) {

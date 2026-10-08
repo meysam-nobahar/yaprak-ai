@@ -10,7 +10,7 @@ import { toFa } from '@/utils/format'
 
 export const JOURNEY_STEPS = [
   { n: 1, label: 'عکس اتاق', path: '/start' },
-  { n: 2, label: 'سبک زندگی', path: '/profile' },
+  { n: 2, label: 'سلیقه‌ی شما', path: '/profile' },
   { n: 3, label: 'انتخاب مبل', path: '/recommendations' },
   { n: 4, label: 'پیش‌نمایش', path: '/studio' },
 ] as const

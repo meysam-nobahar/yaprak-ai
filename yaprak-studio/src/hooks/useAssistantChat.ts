@@ -153,9 +153,9 @@ export function useAssistantChat(context: ChatContext) {
 
   useEffect(() => { sendRef.current = (text) => void send(text) }, [send])
 
-  const requestHuman = useCallback(async () => {
+  const requestHuman = useCallback(async (brief?: string) => {
     try {
-      const r = await chatService.requestHuman()
+      const r = await chatService.requestHuman(brief)
       setConversation(r.conversation)
       merge(r.messages)
       return true

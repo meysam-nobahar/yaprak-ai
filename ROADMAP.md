@@ -559,6 +559,13 @@ Once Phase 1 frontend is signed off:
 
 ---
 
+## 🛋️ NEXT (planned): Accessories & decor (YAPRAK's own differentiator)
+- Catalog categories beyond sofas: cushions, throws, rugs, side tables, lamps, curtains, wall art (admin-managed like products, with photos and `aiNotes`).
+- After a sofa is chosen: "matching cushions and throw for this sofa" with one-tap add to the preview (the image model edits them into the same room photo).
+- Package view: sofa + accessories as one project with a combined summary for the designer.
+- Branches: "see the real sample" with the nearest branch and a fabric-sample request (feeds the ticket the team sees in the inbox).
+- Needs from the team: accessory list with photos, branch list (names, cities, addresses, phones).
+
 ## 📊 Success Criteria
 
 ✅ **Frontend is complete, beautiful, responsive**  

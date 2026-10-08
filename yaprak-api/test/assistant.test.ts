@@ -225,6 +225,17 @@ describe('handing over to a person', () => {
     expect(model.turns).toHaveLength(0)
   })
 
+  it('keeps the order details sent with the request as a private note for the team', async () => {
+    const { app, call } = await admin({ chat: new Scripted() })
+    const res = await app.inject({ method: 'POST', url: '/api/chat/human', headers: { ...CLIENT, 'content-type': 'application/json' }, payload: { brief: 'بودجه: ۳۰ تا ۶۰ میلیون، آسانسور ندارد' } })
+    expect(res.statusCode).toBe(200)
+    const id = (await call('GET', '/api/admin/conversations')).json().items[0].id as string
+    const notes = (await call('GET', `/api/admin/conversations/${id}`)).json().notes
+    expect(notes[0]).toMatchObject({ author: 'درخواست مشتری', text: expect.stringContaining('آسانسور ندارد') })
+    const tooLong = await app.inject({ method: 'POST', url: '/api/chat/human', headers: { ...CLIENT, 'content-type': 'application/json' }, payload: { brief: 'x'.repeat(900) } })
+    expect(tooLong.statusCode).toBe(400)
+  })
+
   it('uses the out-of-hours message when the team is not on duty', async () => {
     const { app, set } = await admin({ chat: new Scripted(() => 'باشه. [[HANDOFF]]') })
     await set({ hoursEnabled: true, hoursDays: [], handoffOffHoursMessage: 'الان کارشناسی نیست؛ فردا پاسخ می‌دهیم.' })

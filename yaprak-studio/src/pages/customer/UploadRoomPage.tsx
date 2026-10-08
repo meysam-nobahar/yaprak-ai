@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Camera, ChevronLeft, Eye, ImageUp, Lock, Maximize, ShieldCheck, Sun, Upload } from 'lucide-react'
+import { Camera, ChevronLeft, CircleCheck, Eye, TriangleAlert, ImageUp, Lock, Maximize, ShieldCheck, Sun, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { ActionBar } from '@/components/Layout/ActionBar'
@@ -13,6 +13,7 @@ import { projectService } from '@/services/project.service'
 import { API_ENABLED } from '@/lib/api'
 import { useProjectStore } from '@/store/project.store'
 import { gsap, popOnce, prefersReducedMotion } from '@/lib/motion'
+import { inspectPhoto } from '@/lib/roomPhoto'
 import type { ProjectSummary, SampleRoom } from '@/types/journey'
 import { cn } from '@/lib/utils'
 
@@ -29,6 +30,7 @@ export function UploadRoomPage() {
   const navigate = useNavigate()
   const photo = useProjectStore((s) => s.photo)
   const setPhoto = useProjectStore((s) => s.setPhoto)
+  const photoCheck = useProjectStore((s) => s.photoCheck)
   const fileRef = useRef<HTMLInputElement>(null)
   const cameraRef = useRef<HTMLInputElement>(null)
   const previewRef = useRef<HTMLImageElement>(null)
@@ -50,10 +52,19 @@ export function UploadRoomPage() {
     if (!file) return
     if (!/^image\/(png|jpe?g)$/.test(file.type)) return void toast.error('این فایل پذیرفته نمی‌شود', { description: 'عکس را با فرمت JPG یا PNG انتخاب کنید.' })
     if (file.size > MAX_BYTES) return void toast.error('حجم عکس زیاد است', { description: 'عکسی تا ۱۰ مگابایت انتخاب کنید.' })
-    setPhoto({ url: URL.createObjectURL(file), label: file.name, isSample: false, file }, 'پروژه‌ی جدید')
+    const url = URL.createObjectURL(file)
+    setPhoto({ url, label: file.name, isSample: false, file }, 'پروژه‌ی جدید')
+    // the light level is guessed from the picture so the customer does not have to answer it
+    useProjectStore.getState().setPhotoCheck(null)
+    void inspectPhoto(url).then((check) => {
+      if (!check || useProjectStore.getState().photo?.url !== url) return
+      useProjectStore.getState().setPhotoCheck(check)
+      useProjectStore.getState().patchProfile({ naturalLight: check.light })
+    })
   }
 
   const userPhoto = photo && !photo.isSample
+  const hints = userPhoto ? photoCheck?.hints ?? [] : []
 
   return (
     <CustomerShell step={1}>
@@ -114,6 +125,16 @@ export function UploadRoomPage() {
             </div>
           </div>
 
+          {userPhoto && photoCheck && (
+            <div role="status" className={cn('flex items-start gap-3 rounded-xl border p-4', hints.length ? 'border-warning/30 bg-warning/10' : 'border-success/30 bg-success/10')}>
+              {hints.length ? <TriangleAlert className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden /> : <CircleCheck className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />}
+              <div className="flex flex-col gap-1 text-label">
+                <p className="font-bold">{hints.length ? 'عکس قابل استفاده است، ولی می‌شود بهترش کرد' : 'عکس خوبی است؛ همین را ادامه می‌دهیم'}</p>
+                {hints.map((h) => <p key={h} className="text-text-secondary">{h}</p>)}
+              </div>
+            </div>
+          )}
+
           <Card data-anim="block" className="grid grid-cols-2 gap-0 py-0 lg:grid-cols-4">
             {TIPS.map((t, i) => (
               <div key={t.title} className={cn('flex items-start gap-3 p-4', i % 2 === 1 && 'border-s border-border-soft', i > 1 && 'border-t border-border-soft lg:border-t-0', i > 0 && 'lg:border-s')}>
@@ -164,7 +185,7 @@ export function UploadRoomPage() {
 
         <ActionBar className="xl:items-start">
           <Button variant="primary" size="lg" disabled={!photo} onClick={() => navigate('/profile')} className="w-full xl:w-auto xl:min-w-56">
-            ادامه به سبک زندگی
+            ادامه
           </Button>
           {!photo && <p className="text-center text-caption text-text-muted xl:hidden">برای ادامه، یک عکس یا اتاق آماده انتخاب کنید.</p>}
         </ActionBar>

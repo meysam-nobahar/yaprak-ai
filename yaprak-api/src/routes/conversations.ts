@@ -75,6 +75,9 @@ export function registerConversations(app: FastifyInstance, ctx: Ctx) {
   app.post('/api/chat/human', { config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async (req) => {
     const { clientId, customerId, conv: existing } = await mine(req)
     const conv = existing ?? svc.create(clientId, customerId)
+    // the order details the customer filled in (elevator, budget, branch or delivery…) go to the team as a private note
+    const { brief } = z.object({ brief: z.string().trim().max(800).optional() }).parse(req.body ?? {})
+    if (brief) svc.addNote(conv.id, 'درخواست مشتری', brief)
     const notice = svc.requestHuman(conv.id)
     return { conversation: svc.publicConversation(svc.get(conv.id)), messages: notice ? [publicMessage(notice)] : [] }
   })

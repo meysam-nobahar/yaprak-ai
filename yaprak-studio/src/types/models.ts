@@ -85,6 +85,12 @@ export interface RoomProfile {
   colorPreferences: string[]; // "light", "dark", "neutral", "warm"
   dislikedColors: string[];
   stylePreference: 'minimal' | 'modern' | 'classic' | 'scandinavian' | 'japandi' | 'rustic';
+  /** Asked after the first preview, not before it. */
+  householdAnswered?: boolean;
+  budget?: 'under-30' | '30-60' | '60-100' | 'over-100' | 'unsure';
+  replacesOld?: 'replace' | 'keep' | 'new-space';
+  /** Asked when the customer asks for a person (order stage). */
+  fulfilment?: 'branch' | 'ship' | 'undecided';
   createdAt: Date;
 }
 

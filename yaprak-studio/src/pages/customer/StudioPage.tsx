@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Bookmark, Maximize2, NotebookPen, Palette, Plus, Sofa, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { GenerationOverlay } from '@/components/Customer/GenerationOverlay'
@@ -65,6 +65,17 @@ export function StudioPage() {
   const { run, building, progress } = useGenerate(() => navigate('/result'))
   const freeQuota = useFreeQuota()
   const build = () => run({ productId, fabricId, notes })
+
+  // "see it in my room" from the suggestions: the first preview starts without another screen of choices
+  const autoBuild = Boolean((useLocation().state as { autoBuild?: boolean } | null)?.autoBuild)
+  const autoStarted = useRef(false)
+  useEffect(() => {
+    if (!autoBuild || autoStarted.current || !photo || !products || !fabrics || visibleFabrics.length === 0) return
+    autoStarted.current = true
+    navigate('/studio', { replace: true, state: null })
+    const s = useProjectStore.getState()
+    void run({ productId: s.productId, fabricId: visibleFabrics.some((f) => f.id === s.fabricId) ? s.fabricId : visibleFabrics[0].id, notes: s.notes })
+  }, [autoBuild, photo, products, fabrics, visibleFabrics, navigate, run])
 
   const save = async () => {
     setSaving(true)

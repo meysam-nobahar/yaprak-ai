@@ -1,28 +1,32 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { GenerationResult, ProfileDraft, RoomPhoto } from '../types/journey'
+import type { PhotoCheck } from '../lib/roomPhoto'
 
 export const DEFAULT_PROFILE: ProfileDraft = {
   type: 'living-room',
-  dimensions: { length: 5.2, width: 3.8 },
-  windows: 2,
+  dimensions: { length: 0, width: 0 },
+  windows: 0,
   naturalLight: 'medium',
   hasElevator: true,
-  elevatorDims: { width: 90, depth: 110, height: 200 },
+  elevatorDims: undefined,
   fastDeliveryNeeded: false,
-  sofaUses: ['guests'],
-  hasPet: true,
+  sofaUses: [],
+  hasPet: false,
   hasChild: false,
-  colorPreferences: ['warm'],
+  colorPreferences: [],
   dislikedColors: [],
-  stylePreference: 'minimal',
+  stylePreference: 'modern',
 }
 
-export const DEFAULT_NOTES = 'مبل زیر پنجره، حدود ۴۰ سانتی‌متر فاصله از دیوار. فرش و میز جلوی مبل بدون تغییر بماند.'
+export const DEFAULT_NOTES = ''
 
 interface ProjectState {
   title: string
   photo: RoomPhoto | null
+  /** What we noticed in the customer's photo (brightness, size); filled when a file is chosen. */
+  photoCheck: PhotoCheck | null
+  setPhotoCheck: (c: PhotoCheck | null) => void
   profile: ProfileDraft
   productId: string
   fabricId: string
@@ -42,6 +46,8 @@ interface ProjectState {
 export const useProjectStore = create<ProjectState>()(persist((set, get) => ({
   title: 'نشیمن آپارتمان ولنجک',
   photo: null,
+  photoCheck: null,
+  setPhotoCheck: (photoCheck) => set({ photoCheck }),
   profile: DEFAULT_PROFILE,
   productId: 'prd-chilan',
   fabricId: 'fab-101',
@@ -70,22 +76,19 @@ export const useProjectStore = create<ProjectState>()(persist((set, get) => ({
   partialize: (s) => ({ title: s.title, profile: s.profile, productId: s.productId, fabricId: s.fabricId, notes: s.notes, versionCount: s.versionCount, results: s.results, photo: s.photo?.isSample ? s.photo : null }),
 }))
 
-export const ANSWER_TOTAL = 12
+/** The optional questions asked after the first preview; each one makes the suggestions more personal. */
+export const REFINE_KEYS = ['household', 'uses', 'colors', 'room', 'budget', 'replaces'] as const
+export type RefineKey = (typeof REFINE_KEYS)[number]
 
-export function countAnswers(p: ProfileDraft): number {
-  const elevatorOk = !p.hasElevator || Boolean(p.elevatorDims)
-  return [
-    Boolean(p.type),
-    p.dimensions.length > 0,
-    p.dimensions.width > 0,
-    p.windows > 0,
-    Boolean(p.naturalLight),
-    true,
-    !p.hasElevator || (p.elevatorDims?.width ?? 0) > 0,
-    !p.hasElevator || (p.elevatorDims?.depth ?? 0) > 0,
-    elevatorOk && (!p.hasElevator || (p.elevatorDims?.height ?? 0) > 0),
-    p.sofaUses.length > 0,
-    p.colorPreferences.length > 0,
-    Boolean(p.stylePreference),
-  ].filter(Boolean).length
+export function refineState(p: ProfileDraft): Record<RefineKey, boolean> {
+  return {
+    household: Boolean(p.householdAnswered || p.hasPet || p.hasChild),
+    uses: p.sofaUses.length > 0,
+    colors: p.colorPreferences.length > 0 || p.dislikedColors.length > 0,
+    room: p.dimensions.length > 0 && p.dimensions.width > 0,
+    budget: Boolean(p.budget),
+    replaces: Boolean(p.replacesOld),
+  }
 }
+
+export const countRefined = (p: ProfileDraft) => Object.values(refineState(p)).filter(Boolean).length

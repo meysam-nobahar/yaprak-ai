@@ -123,3 +123,12 @@ Known limits / next:
 - Memory: summary + facts per customer (or per anonymous conversation), refreshed every 4 customer messages by a JSON-only summarizer prompt; editable by the team in the context panel.
 - Inbox UI (`components/Admin/inbox/`, `pages/admin/ConversationsPage.tsx`): list with status filters and search, thread with AI / team / customer / note bubbles, canned replies, AI draft, internal notes, assignment, context + memory panel. Customer chat polls for team replies (5 s) and shows a banner and a "talk to a person" button.
 - Rate limit now answers 429 `RATE_LIMITED`. Tests: 134 backend tests pass.
+
+## Customer journey UX (v0.6.0)
+- Short start: photo -> two taps (room type, style chosen by looking at real catalog photos) -> three personal suggestions -> "see it in my room" builds the first preview straight away (`/studio` with `state.autoBuild`). Windows count was dropped; elevator/delivery questions moved out of the questionnaire.
+- Photo check in the browser (`lib/roomPhoto.ts`): brightness guess pre-fills the light level, hints for dark / bright / low-resolution / portrait photos. Nothing is uploaded for this.
+- Suggestion engine (`lib/recommend.ts`): every point comes from an answer, so each pick has "why this sofa" reasons and each fabric one reason (pets, kids, light, colours liked/disliked). The extra questions live in `ProfileRefine` (household, use, colours, room size, budget, new or replacing) and re-rank the list live; progress shown as "N of 6".
+- Result page: "other sofas that suit you" (one tap builds a new version), share to a partner (Web Share with the image, WhatsApp link as fallback), consult button now opens `OrderDetailsDialog` (branch or delivery, lift, urgency, budget) and the answers reach the team as a private note on the ticket (`POST /api/chat/human` accepts `brief`).
+- Compare two sofas side by side on the suggestions page.
+- Roadmap: accessories and decor module added to ROADMAP.md (planned).
+- Tests: 135 backend tests pass.

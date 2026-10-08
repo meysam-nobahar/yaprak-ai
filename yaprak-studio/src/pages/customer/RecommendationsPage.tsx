@@ -1,80 +1,81 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Grid2x2, Heart, Layers, Maximize2, Palette, Ruler, Sofa, Sparkles, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Columns2, Heart, Ruler, SlidersHorizontal, Sofa, Sparkles, Users, Wand2 } from 'lucide-react'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { ActionBar } from '@/components/Layout/ActionBar'
 import { PageHeading } from '@/components/Layout/PageHeading'
+import { ProfileRefine } from '@/components/Customer/ProfileRefine'
 import { Button, Caption } from '@/components/Common'
-import { Card } from '@/components/ui/card'
-import { ChoiceChips } from '@/components/Customer/ChoiceChips'
+import { ProductImage } from '@/components/Common/ProductImage'
 import { Badge } from '@/components/ui/badge'
+import { Card } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { catalogService } from '@/services/catalog.service'
-import { useProjectStore } from '@/store/project.store'
+import { countRefined, REFINE_KEYS, useProjectStore } from '@/store/project.store'
+import { fabricSwatchStyle, formatSize, productCover } from '@/lib/catalog'
+import { pickFabrics, pickProducts } from '@/lib/recommend'
 import { gsap, popOnce, prefersReducedMotion, useGSAP } from '@/lib/motion'
 import type { Fabric, Product } from '@/types/models'
-import type { StyleKey } from '@/types/journey'
 import { toFa } from '@/utils/format'
-import { ProductImage } from '@/components/Common/ProductImage'
-import { fabricSwatchStyle, formatSize, productCover } from '@/lib/catalog'
 import { cn } from '@/lib/utils'
-
-type Filter = StyleKey | 'all'
-
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'همه' },
-  { value: 'modern', label: 'مدرن' },
-  { value: 'classic', label: 'کلاسیک' },
-  { value: 'minimal', label: 'مینیمال' },
-  { value: 'rustic', label: 'روستیک' },
-]
 
 const STYLE_LABEL: Record<string, string> = {
   minimal: 'مینیمال', modern: 'مدرن', classic: 'کلاسیک', scandinavian: 'اسکاندیناوی', japandi: 'ژاپندی', rustic: 'روستیک',
 }
-const COLOR_LABEL: Record<string, string> = { light: 'روشن', dark: 'تیره', neutral: 'خنثی', warm: 'گرم' }
 const ROOM_LABEL: Record<string, string> = { 'living-room': 'اتاق نشیمن', bedroom: 'اتاق خواب', office: 'دفتر کار', 'dining-room': 'پذیرایی' }
 
 export function RecommendationsPage() {
   const navigate = useNavigate()
   const profile = useProjectStore((s) => s.profile)
-  const selectProduct = useProjectStore((s) => s.selectProduct)
-  const selectFabric = useProjectStore((s) => s.selectFabric)
-  const fabricId = useProjectStore((s) => s.fabricId)
   const setNotes = useProjectStore((s) => s.setNotes)
 
-  const [filter, setFilter] = useState<Filter>('all')
   const [products, setProducts] = useState<Product[] | null>(null)
-  const [palette, setPalette] = useState<Fabric[] | null>(null)
-  const [swatches, setSwatches] = useState<Fabric[]>([])
+  const [fabrics, setFabrics] = useState<Fabric[] | null>(null)
   const [favorites, setFavorites] = useState<string[]>([])
+  const [focusId, setFocusId] = useState<string | null>(null)
+  const [chosenFabric, setChosenFabric] = useState<Record<string, string>>({})
+  const [compare, setCompare] = useState<string[]>([])
+  const [compareOpen, setCompareOpen] = useState(false)
+  const [refineOpen, setRefineOpen] = useState(false)
   const [request, setRequest] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    let live = true
-    setProducts(null)
-    catalogService.getRecommendedProducts(filter).then((p) => live && setProducts(p))
-    return () => { live = false }
-  }, [filter])
-
-  useEffect(() => {
-    catalogService.getRecommendedFabrics().then(setPalette)
-    catalogService.getFabrics().then((f) => setSwatches(f.slice(0, 4)))
+    catalogService.getProducts().then(setProducts).catch(() => setProducts([]))
+    catalogService.getFabrics().then(setFabrics).catch(() => setFabrics([]))
   }, [])
+
+  // recomputed on every answer, so the sheet of extra questions visibly changes this list
+  const picks = useMemo(() => (products ? pickProducts(profile, products, 3) : null), [products, profile])
+  const focus = picks?.find((p) => p.product.id === focusId) ?? picks?.[0]
+  const fabricPicks = useMemo(
+    () => (fabrics && focus ? pickFabrics(profile, fabrics, focus.product.compatibleFabrics).slice(0, 3) : null),
+    [fabrics, focus, profile]
+  )
+
+  const fabricFor = (p: Product): string | undefined => {
+    const own = chosenFabric[p.id]
+    if (own) return own
+    return fabrics ? pickFabrics(profile, fabrics, p.compatibleFabrics)[0]?.fabric.id : undefined
+  }
 
   useGSAP(
     () => {
-      if (!products || prefersReducedMotion()) return
+      if (!picks || prefersReducedMotion()) return
       gsap.from('[data-rec-card]', { autoAlpha: 0, y: 16, duration: 0.45, stagger: 0.08, ease: 'power3.out', clearProps: 'opacity,visibility,transform' })
     },
-    { scope: listRef, dependencies: [products] }
+    { scope: listRef, dependencies: [picks === null] }
   )
 
-  const goStudio = (productId?: string) => {
-    if (productId) selectProduct(productId)
-    navigate('/studio')
+  /** `build` goes straight to the first preview; otherwise the studio opens for choosing fabric and notes. */
+  const choose = (p: Product, build: boolean) => {
+    const { selectProduct, selectFabric } = useProjectStore.getState()
+    selectProduct(p.id)
+    const f = fabricFor(p)
+    if (f) selectFabric(f)
+    navigate('/studio', { state: build ? { autoBuild: true } : undefined })
   }
 
   const submitRequest = (e: FormEvent) => {
@@ -83,41 +84,39 @@ export function RecommendationsPage() {
     navigate('/studio')
   }
 
-  const summary = [
-    { icon: Maximize2, label: 'ابعاد اتاق', value: profile.dimensions.length > 0 && profile.dimensions.width > 0 ? `${toFa(profile.dimensions.length)} × ${toFa(profile.dimensions.width)} متر` : '—' },
-    { icon: Grid2x2, label: 'سبک', value: STYLE_LABEL[profile.stylePreference] },
-    { icon: Palette, label: 'رنگ غالب', value: profile.colorPreferences.map((c) => COLOR_LABEL[c]).join(' و ') || '—' },
-    { icon: Layers, label: 'کاربری', value: profile.hasChild || profile.hasPet ? 'نشیمن خانوادگی' : 'نشیمن' },
-  ]
+  const refined = countRefined(profile)
+  const toggleCompare = (id: string) => setCompare((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length >= 2 ? [c[1], id] : [...c, id]))
+  const compared = compare.map((id) => picks?.find((p) => p.product.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p))
 
   return (
     <CustomerShell step={3}>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_440px] xl:gap-8">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-8">
         <div className="flex min-w-0 flex-col gap-5">
           <PageHeading
             eyebrow="مرحله‌ی ۳ از ۴"
-            title="سه مبل مناسب اتاق شما"
-            description="بر اساس ابعاد، سبک و رنگ‌های اتاق شما انتخاب شده‌اند."
+            title="سه مبل مناسب شما"
+            description={`برای ${ROOM_LABEL[profile.type]} با حال‌وهوای ${STYLE_LABEL[profile.stylePreference]}. زیر هر مبل نوشته‌ایم چرا انتخابش کردیم.`}
           />
 
-          <div data-anim="block" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {summary.map((s) => (
-              <Card key={s.label} className="flex-row items-center justify-between gap-3 p-3 sm:p-4">
-                <div className="flex min-w-0 flex-col gap-1">
-                  <Caption>{s.label}</Caption>
-                  <p className="truncate text-label font-bold">{s.value}</p>
-                </div>
-                <s.icon className="size-5 shrink-0 text-warning" strokeWidth={1.6} aria-hidden />
-              </Card>
-            ))}
-          </div>
-
-          <div data-anim="block" className="-mx-4 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:overflow-visible sm:px-0">
-            <ChoiceChips mode="single" label="فیلتر سبک" size="default" value={filter} onChange={setFilter} options={FILTERS} className="w-max flex-nowrap sm:w-full sm:flex-wrap" />
-          </div>
+          <button
+            type="button"
+            data-anim="block"
+            onClick={() => setRefineOpen(true)}
+            className="group flex cursor-pointer items-center gap-4 rounded-xl border border-border-soft bg-surface p-4 text-start transition-colors hover:border-brand-green/40 hover:bg-accent/40"
+          >
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-brand-green"><SlidersHorizontal className="size-5" aria-hidden /></span>
+            <span className="flex min-w-0 flex-1 flex-col gap-2">
+              <span className="text-body-lg font-bold">پیشنهادها را شخصی‌تر کنید</span>
+              <span className="flex items-center gap-3">
+                <span className="h-1 flex-1 rounded-full bg-border-soft" aria-hidden><span className="block h-1 rounded-full bg-brand-green-secondary transition-[width] duration-500" style={{ width: `${(refined / REFINE_KEYS.length) * 100}%` }} /></span>
+                <span className="shrink-0 text-caption text-text-muted">{toFa(refined)} از {toFa(REFINE_KEYS.length)}</span>
+              </span>
+            </span>
+            <ArrowLeft className="size-5 shrink-0 text-text-secondary transition-transform group-hover:-translate-x-0.5" aria-hidden />
+          </button>
 
           <div ref={listRef} className="flex flex-col gap-4" aria-live="polite">
-            {products === null &&
+            {picks === null &&
               Array.from({ length: 3 }, (_, i) => (
                 <Card key={i} className="grid gap-4 p-3 @xl:grid-cols-2">
                   <Skeleton className="h-52 rounded-lg" />
@@ -125,64 +124,71 @@ export function RecommendationsPage() {
                 </Card>
               ))}
 
-            {products?.length === 0 && (
+            {picks?.length === 0 && (
               <Card className="flex flex-col items-center gap-3 p-8 text-center">
-                <p className="text-body-lg font-bold">برای این سبک مبلی پیدا نشد</p>
-                <Caption>فیلتر «همه» را بزنید تا همه‌ی پیشنهادها را ببینید.</Caption>
-                <Button variant="secondary" onClick={() => setFilter('all')}>نمایش همه</Button>
+                <p className="text-body-lg font-bold">فعلاً مبلی برای نمایش نداریم</p>
+                <Button variant="secondary" onClick={() => navigate('/studio')}>رفتن به استودیو</Button>
               </Card>
             )}
 
-            {products?.map((p, i) => {
+            {picks?.map(({ product: p, reasons }, i) => {
               const fav = favorites.includes(p.id)
+              const inCompare = compare.includes(p.id)
+              const active = (focus?.product.id ?? '') === p.id
               return (
                 <div key={p.id} data-rec-card className="@container">
-                  <Card className="grid gap-3 overflow-hidden p-3 @xl:grid-cols-2 @3xl:grid-cols-[110px_minmax(0,1fr)_minmax(0,1.05fr)] @3xl:gap-4">
-                    <div className="order-3 hidden gap-3 @3xl:order-none @3xl:flex @3xl:flex-col">
-                      {p.images?.slice(1, 3).map((src) => (
-                        <img key={src} src={src} alt="" className="h-20 w-full rounded-sm object-cover" loading="lazy" />
-                      ))}
-                      <div className="flex flex-col gap-2">
-                        <Caption className="text-[11px]">رنگ‌های پیشنهادی</Caption>
-                        <div className="flex gap-1">
-                          {swatches.map((f) => (
-                            <span key={f.id} title={f.name} className="size-5 rounded-full border border-border" style={fabricSwatchStyle(f)} />
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="order-2 flex min-w-0 flex-col justify-between gap-4 p-2 @xl:order-none">
-                      <div className="flex flex-col gap-2">
-                        {i === 0 && (
-                          <Badge variant="secondary" className="w-fit gap-1 text-brand-green">
-                            <Sparkles data-icon="inline-start" aria-hidden /> محبوب شما
-                          </Badge>
-                        )}
-                        <h2 className="text-h2 font-bold">{p.name}</h2>
-                        <span className="text-label text-text-muted"><bdi dir="ltr">{p.sku}</bdi></span>
-                        <p className="text-body text-text-secondary">{p.description}</p>
-                        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-text-secondary">
-                          <span className="inline-flex items-center gap-1"><Users className="size-3.5" aria-hidden /> {p.seats}</span>
-                          {formatSize(p) && <span className="inline-flex items-center gap-1"><Ruler className="size-3.5" aria-hidden /> {formatSize(p)} سانتی‌متر</span>}
-                        </p>
-                      </div>
-                      <Button variant={i === 0 ? 'primary' : 'secondary'} className="w-full @xl:w-fit" onClick={() => goStudio(p.id)}>
-                        انتخاب این مبل <ArrowLeft aria-hidden />
-                      </Button>
-                    </div>
-
-                    <div className="relative order-1 overflow-hidden rounded-lg @xl:order-none">
+                  <Card className={cn('grid gap-3 overflow-hidden p-3 transition-shadow @xl:grid-cols-2', active ? 'ring-2 ring-brand-green/40' : '')} onClick={() => setFocusId(p.id)}>
+                    <div className="relative order-1 overflow-hidden rounded-lg @xl:order-2">
                       <ProductImage src={productCover(p)} alt={`مبل ${p.name}`} className="aspect-[16/10] w-full @xl:aspect-auto @xl:h-full @xl:min-h-56" />
                       <button
                         type="button"
                         aria-label={fav ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'}
                         aria-pressed={fav}
-                        onClick={(e) => { setFavorites(fav ? favorites.filter((f) => f !== p.id) : [...favorites, p.id]); popOnce(e.currentTarget) }}
-                        className="absolute start-3 top-3 flex size-11 items-center justify-center rounded-full bg-surface/90 shadow-xs"
+                        onClick={(e) => { e.stopPropagation(); setFavorites(fav ? favorites.filter((f) => f !== p.id) : [...favorites, p.id]); popOnce(e.currentTarget) }}
+                        className="absolute start-3 top-3 flex size-11 cursor-pointer items-center justify-center rounded-full bg-surface/90 shadow-xs"
                       >
                         <Heart className={cn('size-[18px]', fav && 'fill-error text-error')} aria-hidden />
                       </button>
+                    </div>
+
+                    <div className="order-2 flex min-w-0 flex-col justify-between gap-4 p-2 @xl:order-1">
+                      <div className="flex flex-col gap-3">
+                        {i === 0 && (
+                          <Badge variant="secondary" className="w-fit gap-1 text-brand-green">
+                            <Sparkles data-icon="inline-start" aria-hidden /> بهترین انتخاب برای شما
+                          </Badge>
+                        )}
+                        <div className="flex flex-col gap-1">
+                          <h2 className="text-h2 font-bold">{p.name}</h2>
+                          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-text-secondary">
+                            <bdi dir="ltr" className="text-text-muted">{p.sku}</bdi>
+                            {p.seats && <span className="inline-flex items-center gap-1"><Users className="size-3.5" aria-hidden /> {p.seats}</span>}
+                            {formatSize(p) && <span className="inline-flex items-center gap-1"><Ruler className="size-3.5" aria-hidden /> {formatSize(p)} سانتی‌متر</span>}
+                          </p>
+                        </div>
+                        <div className="flex flex-col gap-2 rounded-lg bg-surface-soft p-3">
+                          <p className="text-caption font-bold text-brand-green">چرا این مبل؟</p>
+                          <ul className="flex flex-col gap-1.5">
+                            {(reasons.length ? reasons : ['از پرفروش‌ترین مدل‌های یاپراک است']).map((r) => (
+                              <li key={r} className="flex items-start gap-2 text-label leading-relaxed text-text-secondary">
+                                <Check className="mt-0.5 size-3.5 shrink-0 text-brand-green" aria-hidden /> {r}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button variant={i === 0 ? 'primary' : 'secondary'} className="grow @xl:grow-0" onClick={(e) => { e.stopPropagation(); choose(p, true) }}>
+                          <Wand2 data-icon="inline-start" aria-hidden /> ببین در اتاق من
+                        </Button>
+                        <Button variant="ghost" className="text-text-secondary" onClick={(e) => { e.stopPropagation(); choose(p, false) }}>
+                          پارچه و جزئیات
+                        </Button>
+                        <label className="ms-auto flex cursor-pointer items-center gap-2 text-caption text-text-secondary" onClick={(e) => e.stopPropagation()}>
+                          <input type="checkbox" checked={inCompare} onChange={() => toggleCompare(p.id)} className="size-4 accent-[var(--color-brand-green)]" />
+                          مقایسه
+                        </label>
+                      </div>
                     </div>
                   </Card>
                 </div>
@@ -194,50 +200,46 @@ export function RecommendationsPage() {
         <aside data-anim="aside" className="flex flex-col gap-4 xl:sticky xl:top-4 xl:self-start">
           <Card className="flex flex-col gap-4 p-4 sm:p-5">
             <div className="flex items-start gap-4">
-              <Button variant="secondary" size="icon" aria-label="بازگشت به پرسش‌نامه" onClick={() => navigate('/profile')} className="hidden shrink-0 rounded-full xl:flex">
+              <Button variant="secondary" size="icon" aria-label="بازگشت" onClick={() => navigate('/profile')} className="hidden shrink-0 rounded-full xl:flex">
                 <ArrowRight aria-hidden />
               </Button>
               <div className="flex flex-col gap-1">
-                <p className="text-label font-semibold text-brand-green">پیشنهادهای مخصوص شما</p>
-                <h2 className="text-h3 font-bold">برای {ROOM_LABEL[profile.type]}</h2>
-                <p className="text-caption text-text-muted">رنگ‌ها بر اساس نور و سبک فضای شما چیده شده‌اند.</p>
+                <p className="text-label font-semibold text-brand-green">پارچهٔ پیشنهادی برای {focus?.product.name ?? 'مبل شما'}</p>
+                <h2 className="text-h3 font-bold">چه پارچه‌ای بپوشانیم؟</h2>
+                <p className="text-caption text-text-muted">بر اساس نور اتاق، خانواده و رنگ‌های مورد علاقه‌تان چیده شده است.</p>
               </div>
             </div>
 
             <div className="flex flex-col gap-1 rounded-lg border border-border-default p-3">
-              <h3 className="mb-1 text-body-lg font-bold">پالت رنگی پیشنهادی</h3>
-              {palette === null
+              {fabricPicks === null
                 ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-16 w-full rounded-sm" />)
-                : palette.map((f) => {
-                    const active = f.id === fabricId
+                : fabricPicks.map(({ fabric: f, reason }, i) => {
+                    const current = chosenFabric[focus!.product.id] ?? fabricPicks[0].fabric.id
+                    const on = f.id === current
                     return (
                       <button
                         key={f.id}
                         type="button"
-                        aria-pressed={active}
-                        onClick={(e) => { selectFabric(f.id); popOnce(e.currentTarget) }}
-                        className={cn('flex w-full items-center gap-3 rounded-sm border p-2 text-start transition-colors', active ? 'border-brand-green bg-accent' : 'border-transparent hover:bg-surface-soft')}
+                        aria-pressed={on}
+                        onClick={(e) => { setChosenFabric((c) => ({ ...c, [focus!.product.id]: f.id })); popOnce(e.currentTarget) }}
+                        className={cn('flex w-full cursor-pointer items-center gap-3 rounded-sm border p-2 text-start transition-colors', on ? 'border-brand-green bg-accent' : 'border-transparent hover:bg-surface-soft')}
                       >
-                        <img src={f.texture} alt="" className="h-14 w-16 shrink-0 rounded-xs object-cover" loading="lazy" />
-                        <span className="grid shrink-0 grid-cols-2 gap-1" aria-hidden>
-                          {f.palette?.map((c) => <span key={c} className="size-3.5 rounded-full" style={{ backgroundColor: c }} />)}
-                        </span>
+                        <span className="h-14 w-16 shrink-0 rounded-xs border border-border-soft" style={fabricSwatchStyle(f)} aria-hidden />
                         <span className="flex min-w-0 flex-1 flex-col gap-1">
-                          <span className="truncate text-body font-bold">{f.name}</span>
-                          <span className="truncate text-caption text-text-muted">{f.tagline}</span>
+                          <span className="flex items-center gap-2 truncate text-body font-bold">{f.name}{i === 0 && <Badge variant="secondary" className="text-[11px] text-brand-green">پیشنهاد اول</Badge>}</span>
+                          <span className="text-caption leading-relaxed text-text-muted">{reason}</span>
                         </span>
-                        <bdi dir="ltr" className="shrink-0 text-caption text-text-muted">{f.code}</bdi>
                       </button>
                     )
                   })}
-              <Button variant="secondary" className="mt-2 w-full" onClick={() => navigate('/studio')}>
-                <Grid2x2 data-icon="inline-start" aria-hidden /> مشاهده‌ی همه‌ی رنگ‌ها
+              <Button variant="secondary" className="mt-2 w-full" onClick={() => focus && choose(focus.product, false)}>
+                همهٔ پارچه‌ها را ببینم
               </Button>
             </div>
 
             <ActionBar>
-              <Button variant="primary" size="lg" className="w-full" onClick={() => goStudio()}>
-                ادامه به استودیو <ArrowLeft aria-hidden />
+              <Button variant="primary" size="lg" className="w-full" onClick={() => focus && choose(focus.product, true)} disabled={!focus}>
+                <Wand2 aria-hidden /> ببین در اتاق من
               </Button>
             </ActionBar>
           </Card>
@@ -264,6 +266,40 @@ export function RecommendationsPage() {
           </div>
         </aside>
       </div>
+
+      {compare.length === 2 && (
+        <div className="fixed inset-x-0 bottom-20 z-40 flex justify-center px-4 xl:bottom-6">
+          <Button size="lg" className="shadow-lg" onClick={() => setCompareOpen(true)}>
+            <Columns2 aria-hidden /> مقایسهٔ این دو مبل
+          </Button>
+        </div>
+      )}
+
+      <Dialog open={compareOpen} onOpenChange={setCompareOpen}>
+        <DialogContent dir="rtl" className="max-w-[min(96vw,820px)] gap-5 sm:max-w-[min(96vw,820px)]">
+          <DialogTitle className="text-h3">مقایسهٔ دو مبل</DialogTitle>
+          <DialogDescription className="sr-only">ویژگی‌های دو مبل انتخاب‌شده کنار هم</DialogDescription>
+          <div className="grid grid-cols-2 gap-4">
+            {compared.map(({ product: p, reasons }) => (
+              <div key={p.id} className="flex flex-col gap-3">
+                <ProductImage src={productCover(p)} alt={`مبل ${p.name}`} className="aspect-[4/3] w-full rounded-lg" />
+                <h3 className="text-h3 font-bold">{p.name}</h3>
+                <dl className="flex flex-col gap-2 text-label">
+                  <div className="flex justify-between gap-3 border-b border-border-soft pb-2"><dt className="text-text-muted">ظرفیت</dt><dd className="font-semibold">{p.seats || '—'}</dd></div>
+                  <div className="flex justify-between gap-3 border-b border-border-soft pb-2"><dt className="text-text-muted">اندازه</dt><dd className="font-semibold">{formatSize(p) ? `${formatSize(p)} سانتی‌متر` : '—'}</dd></div>
+                  <div className="flex justify-between gap-3 border-b border-border-soft pb-2"><dt className="text-text-muted">مجموعه</dt><dd className="font-semibold">{p.collection}</dd></div>
+                  <div className="flex flex-col gap-1"><dt className="text-text-muted">مناسب شما چون</dt>{(reasons.length ? reasons : ['از پرفروش‌های یاپراک است']).map((r) => <dd key={r} className="leading-relaxed text-text-secondary">• {r}</dd>)}</div>
+                </dl>
+                <Button variant="secondary" onClick={() => { setCompareOpen(false); choose(p, true) }}>
+                  <Wand2 data-icon="inline-start" aria-hidden /> ببین در اتاق من
+                </Button>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <ProfileRefine open={refineOpen} onOpenChange={setRefineOpen} />
     </CustomerShell>
   )
 }
