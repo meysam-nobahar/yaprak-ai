@@ -236,7 +236,7 @@ export function ProductSheet({ open, product, fabrics, collections, productColle
             <Field>
               <FieldLabel htmlFor="p-ai">مشخصات ظاهری برای هوش مصنوعی</FieldLabel>
               <Textarea id="p-ai" rows={4} dir="ltr" value={aiNotes} onChange={(e) => setAiNotes(e.target.value)} className="resize-none rounded-sm p-4 text-start" placeholder="English, visual only: shape, arms, back and seat cushions, legs and their material, upholstery in the photo…" />
-              <FieldDescription>هرچه دقیق‌تر بنویسید، شکل مبل در تصویر ساخته‌شده درست‌تر می‌شود. فقط ظاهر را توصیف کنید.</FieldDescription>
+              <FieldDescription>هرچه دقیق‌تر بنویسید، شکل مبل در تصویر ساخته‌شده درست‌تر می‌شود. علاوه بر ظاهر، اندازه‌های واقعی را هم بنویسید (مثلاً: seat height 45 cm, arm height 62 cm, chaise length 167 cm, left chaise). ابعاد کلی را در فیلدهای پایین هم وارد کنید؛ سیستم با آن‌ها اندازهٔ مبل را نسبت به دیوار اتاق مشتری حساب می‌کند.</FieldDescription>
             </Field>
             <div className="grid grid-cols-2 gap-4">
               <Field>

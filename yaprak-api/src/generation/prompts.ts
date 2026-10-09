@@ -3,7 +3,7 @@ import type { GenerationSnapshot, RoomProfileHint } from '../contracts'
 import { sanitizeNotes } from '../lib/sanitize'
 
 /** Bump on ANY wording change of the built-in template so results can be compared per prompt version. */
-export const PROMPT_VERSION = 'v2.0.0'
+export const PROMPT_VERSION = 'v2.1.0'
 
 export type ImageRole = 'room' | 'product' | 'fabric'
 
@@ -40,11 +40,12 @@ ATTACHED IMAGES (in this exact order)
 {{image_list}}
 
 {{model_details}}{{room_analysis}}{{room_context}}HOW TO EDIT
-1. Base image: keep image 1 exactly as it is. Everything outside the sofa's footprint must stay unchanged: walls, floor, windows, curtains, rugs, plants, other furniture, decorations, camera position, perspective, lens distortion, grain, white balance and aspect ratio.
-2. Placement: if the room already has a sofa, replace it in the same place with a similar footprint. If not, place the new sofa against the most natural free wall, facing into the room, leaving walking space and not blocking doors or windows.
+1. Base image: keep image 1 exactly as it is. Except for existing sofas (see rule 2), everything outside the new sofa's footprint must stay unchanged: walls, floor, windows, curtains, rugs, plants, other furniture, decorations, camera position, perspective, lens distortion, grain, white balance and aspect ratio.
+2. Existing furniture: remove every sofa, couch and loveseat that is already in the photo (and any armchair that stands where the new sofa goes). Rebuild the floor, rug, wall and shadows behind and under them as if they had never been there. Keep tables, plants, lamps, art and other decor.
+   Placement: put the new sofa where the main removed sofa stood, or, if there was none, against the most natural free wall, facing into the room, leaving walking space and not blocking doors or windows.
 3. Shape fidelity: reproduce the reference sofa faithfully. Same silhouette and proportions, same number of seat and back cushions, same arm style, same chaise side, same legs or base. Never simplify it, mirror it or turn it into a generic sofa.
 4. Fabric: apply the fabric from the close-up photos on all upholstered surfaces, at a realistic weave scale, following seams, piping, folds and cushion shapes. Keep the colour faithful to {{fabric_hex}} under the room's own lighting. Do not recolour legs, frames or metal parts; they keep the materials of the reference sofa.
-5. Scale: use real-world cues in the photo (a door is about 205 cm high, a ceiling about 260 cm, a standard coffee table about 45 cm high) so the sofa has believable size{{size_cue}}.
+5. Scale: the sofa must have its true real-world size. Use cues in the photo (a door is about 205 cm high, a ceiling about 260 cm, a standard coffee table about 45 cm high) and follow the SCALE PLAN when one is given{{size_cue}}. Do not enlarge or shrink the sofa to fit the space.
 6. Light: match the direction, softness and colour temperature of the light already in the room. Add soft contact shadows under the legs and where the sofa meets the wall, plus subtle ambient occlusion. The sofa must sit on the floor, never float.
 7. Output: one photorealistic image with the same framing, resolution and aspect ratio as image 1. No text, captions, borders, watermarks, collages, split screens or before/after layouts.
 
@@ -150,7 +151,7 @@ export function buildPrompt(input: PromptInput, template?: string): BuiltPrompt 
   const { product, fabric, profile } = input
   const { text: images, roles } = imageList(input)
   const notes = sanitizeNotes(input.notes)
-  const analysis = (input.roomAnalysis ?? '').replace(/["`]/g, "'").replace(/\s+/g, ' ').trim().slice(0, 700)
+  const analysis = (input.roomAnalysis ?? '').replace(/["`]/g, "'").replace(/[ \t]+/g, ' ').trim().slice(0, 1400)
 
   const values: Record<string, string> = {
     category: CATEGORY[product.category],
@@ -161,7 +162,7 @@ export function buildPrompt(input: PromptInput, template?: string): BuiltPrompt 
     fabric_line: `"${plain(fabric.name)}" (main colour ${fabric.hex.toUpperCase()}; ${fabricTraits(fabric.properties)})`,
     image_list: images,
     model_details: modelDetails(product),
-    room_analysis: analysis ? `ROOM ANALYSIS (automatic, use as a hint about the photo)\n${analysis}\n\n` : '',
+    room_analysis: analysis ? `ROOM ANALYSIS (measured automatically from the photo; follow it)\n${analysis}\n\n` : '',
     room_context: roomContext(profile),
     size_cue: profile?.dimensions ? `; the room is about ${profile.dimensions.length} x ${profile.dimensions.width} m` : '',
     notes_block: notes

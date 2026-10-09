@@ -153,3 +153,10 @@ Known limits / next:
 - Suggestions: fabric choice inside each sofa card, phone shows two reasons, the side palette is desktop-only, sofa photos on a warm backdrop. Start page: sample rooms beside the upload box, "how it works" card. Style cards use a hand-picked catalog sofa each.
 - Result page: actions as icon tiles under the picture (phone) or in a side panel (desktop).
 - Tests: 136 backend tests pass.
+
+## Room measurement and removal (v0.7.1, prompt v2.1.0)
+- The vision pre-pass (`generation/analysis.ts`) now returns JSON, not prose: existing sofas/armchairs with position and width, the best wall/spot with an estimated width in cm and what it was measured against (door 205 cm, ceiling 260 cm...), camera. `describeScene()` computes the SCALE PLAN in code: real sofa width / measured wall width = share of the wall, height as a share of a 205 cm door; a sofa wider than the wall is told to run into the corner, never to shrink. The text is injected through `{{room_analysis}}`.
+- Prompt template: rule 2 now removes every sofa/loveseat in the photo (and an armchair in the way) and rebuilds floor, rug and shadows before placing the new one; rule 5 says "true real-world size, do not enlarge or shrink". Works even when the pre-pass is off.
+- Admin product form asks for real measurements in the AI notes (seat height, arm height, chaise length).
+- Tests: `test/analysis.test.ts`; 140 backend tests pass.
+- Next quality tier (needs a GPU service or a hosted API): Grounding DINO + SAM mask of the old sofa, LaMa clean-plate, then insert; Depth Anything V2 metric (indoor) for real wall width instead of the LLM's estimate.

@@ -157,7 +157,7 @@ export class JobService {
       const fabricCount = await this.attach(images, 'fabric', job.snapshot.fabric.images, MAX_FABRIC_REFS, assets, publicUrl)
 
       const effective = this.deps.settings?.effective()
-      const roomAnalysis = effective ? await analyzeRoom(roomBytes, 'image/jpeg', effective) : ''
+      const roomAnalysis = effective ? await analyzeRoom(roomBytes, 'image/jpeg', effective, job.snapshot.product) : ''
       const prompt = buildPrompt({
         product: job.snapshot.product, fabric: job.snapshot.fabric, productImageCount: productCount, fabricImageCount: fabricCount,
         notes: job.input.notes, profile: job.input.profile, roomAnalysis,
