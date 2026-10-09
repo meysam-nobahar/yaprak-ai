@@ -29,6 +29,10 @@ const schema = z.object({
 
   /** Public origin of this API (e.g. https://api.yaprak.ir). When set, the image provider fetches photos from it directly instead of using an upload host. */
   PUBLIC_BASE_URL: z.string().url().optional(),
+  /** true: bot messages are only recorded, never sent (the default outside production). Set false to message for real while developing. */
+  MESSAGING_DRY_RUN: z.enum(['true', 'false']).optional(),
+  /** Encrypts saved bot tokens; falls back to JWT_SECRET (changing either one means re-entering the tokens). */
+  MESSAGING_SECRET_KEY: z.string().min(16).optional(),
   CLEANAPIS_API_KEY: z.string().min(10).optional(),
   CLEANAPIS_BASE_URL: z.string().url().default('https://cleanapis.com/v1'),
   CHAT_MODEL: z.string().default('gemini-3.7-flash'),
@@ -57,6 +61,7 @@ export type Config = Omit<z.infer<typeof schema>, 'JWT_SECRET' | 'ADMIN_PASSWORD
   assetsDir: string
   webDir?: string
   provider: 'mock' | 'gemini' | 'kie' | 'openrouter'
+  messagingDryRun: boolean
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -86,5 +91,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     assetsDir: path.resolve(e.ASSETS_DIR),
     webDir: e.WEB_DIR ? path.resolve(e.WEB_DIR) : undefined,
     provider,
+    messagingDryRun: e.MESSAGING_DRY_RUN ? e.MESSAGING_DRY_RUN === 'true' : !production,
   }
 }

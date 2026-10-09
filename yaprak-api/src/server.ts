@@ -22,6 +22,9 @@ import { MAX_UPLOAD_BYTES } from './lib/image'
 import { registerAdmin } from './routes/admin'
 import { registerChat } from './routes/chat'
 import { registerConversations } from './routes/conversations'
+import { registerMessaging } from './routes/messaging'
+import { MessagingService } from './messaging/service'
+import type { AdapterFactory } from './messaging/service'
 import { registerCustomers } from './routes/customers'
 import type { Ctx } from './routes/context'
 import { registerPublic } from './routes/public'
@@ -38,9 +41,11 @@ export interface AppDeps {
   sms?: SmsProvider
   logger?: boolean
   backoffScale?: number
+  /** Test hook: replaces the real messenger client. */
+  messagingAdapter?: AdapterFactory
 }
 
-export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; jobs: JobService; conversations: ConversationService }> {
+export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; jobs: JobService; conversations: ConversationService; messaging: MessagingService }> {
   const { config, db, storage } = deps
   const app = Fastify({ logger: deps.logger ?? false, trustProxy: true, bodyLimit: 1024 * 1024, logController: new LogController({ disableRequestLogging: true }) })
   // Log what matters (changes and failures), not the 2-second status polling of every open browser.
@@ -90,18 +95,20 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
 
   const settings = new SettingsService(db, config)
   const provider = deps.provider ?? new DynamicImageProvider(settings)
-  const jobs = new JobService({ db, storage, provider, config, settings: deps.provider ? undefined : settings, freeGenerations: () => settings.effective().auth.freeGenerations, backoffScale: deps.backoffScale })
+  const messaging = new MessagingService({ db, config, storage, adapterFactory: deps.messagingAdapter })
+  const jobs = new JobService({ db, storage, provider, config, settings: deps.provider ? undefined : settings, freeGenerations: () => settings.effective().auth.freeGenerations, backoffScale: deps.backoffScale, onSucceeded: (job) => void messaging.deliverResult(job) })
   const sms = deps.sms ?? new DynamicSms(settings)
   const otp = new OtpService({ db, sms, policy: () => settings.effective().auth, secret: config.JWT_SECRET })
   const chat = deps.chat ?? new DynamicChat(settings)
   const conversations = new ConversationService(db, settings, chat)
-  const ctx: Ctx = { config, db, storage, jobs, chat, settings, sms, otp, conversations }
+  const ctx: Ctx = { config, db, storage, jobs, chat, settings, sms, otp, conversations, messaging }
   registerPublic(app, ctx)
   registerAdmin(app, ctx)
   registerCustomers(app, ctx)
   registerChat(app, ctx)
   registerConversations(app, ctx)
+  registerMessaging(app, ctx)
   jobs.recover()
 
-  return { app, jobs, conversations }
+  return { app, jobs, conversations, messaging }
 }

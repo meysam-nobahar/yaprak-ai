@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Bell, Bot, MessageSquareText, SlidersHorizontal, Sparkles, UserCog, Users } from 'lucide-react'
+import { Bell, Bot, MessageSquareText, Plug, SlidersHorizontal, Sparkles, UserCog, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { AdminPage } from '@/components/Admin/AdminPage'
 import { AiSettings } from '@/components/Admin/AiSettings'
 import { AssistantSettings } from '@/components/Admin/AssistantSettings'
 import { AuthSmsSettings } from '@/components/Admin/AuthSmsSettings'
+import { BotSettings } from '@/components/Admin/BotSettings'
 import { ModelSettings } from '@/components/Admin/ModelSettings'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -72,6 +73,7 @@ export function SettingsPage() {
           <TabsTrigger value="team" className="h-12 gap-2 px-5"><Users className="size-4" aria-hidden /> تیم</TabsTrigger>
           <TabsTrigger value="ai" className="h-12 gap-2 px-5"><Sparkles className="size-4" aria-hidden /> هوش مصنوعی</TabsTrigger>
           <TabsTrigger value="assistant" className="h-12 gap-2 px-5"><Bot className="size-4" aria-hidden /> دستیار پاسخگو</TabsTrigger>
+          <TabsTrigger value="bots" className="h-12 gap-2 px-5"><Plug className="size-4" aria-hidden /> ربات‌ها</TabsTrigger>
           <TabsTrigger value="models" className="h-12 gap-2 px-5"><SlidersHorizontal className="size-4" aria-hidden /> مدل‌ها و پرامپت</TabsTrigger>
           <TabsTrigger value="auth" className="h-12 gap-2 px-5"><MessageSquareText className="size-4" aria-hidden /> ورود و پیامک</TabsTrigger>
           <TabsTrigger value="notifications" className="h-12 gap-2 px-5"><Bell className="size-4" aria-hidden /> اعلان‌ها</TabsTrigger>
@@ -143,6 +145,8 @@ export function SettingsPage() {
         <TabsContent value="ai"><AiSettings /></TabsContent>
 
         <TabsContent value="assistant"><AssistantSettings /></TabsContent>
+
+        <TabsContent value="bots"><BotSettings /></TabsContent>
 
         <TabsContent value="models"><ModelSettings /></TabsContent>
 

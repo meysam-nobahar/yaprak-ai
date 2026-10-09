@@ -160,3 +160,12 @@ Known limits / next:
 - Admin product form asks for real measurements in the AI notes (seat height, arm height, chaise length).
 - Tests: `test/analysis.test.ts`; 140 backend tests pass.
 - Next quality tier (needs a GPU service or a hosted API): Grounding DINO + SAM mask of the old sofa, LaMa clean-plate, then insert; Depth Anything V2 metric (indoor) for real wall width instead of the LLM's estimate.
+
+## Bale bot, first milestone (v0.8.0)
+- Bale's bot API was read from docs.bale.ai before coding: `https://tapi.bale.ai/bot<token>/METHOD`, JSON or multipart, setWebhook (HTTPS, ports 443/88, no secret header), sendMessage/sendPhoto/sendDocument, inline keyboards, `ble.ir/<bot>?start=<param>` deep link, updates kept 24 h. Standard bots have engagement-based limits with no published numbers (`retry_after` on 429); the paid Business API is for bulk. Broadcast milestone must respect that.
+- `yaprak-api/src/messaging/`: `ChannelAdapter` interface + `BaleAdapter` (normalised `ChannelError` codes, dry-run outbox), `MessagingService` (config, encrypted token, link tokens stored as hashes and valid 15 minutes, `/start <token>` binding, `/stop` (newsletter off), `/leave` (no more messages), inline menu, results delivery), AES-256-GCM token encryption (`secret.ts`).
+- Tables: `channels`, `identities` (consent time and wording stored), `linkTokens`. Routes: webhook `POST /api/bot/bale/:secret` (constant-time compare, 404 otherwise), customer `GET /api/messaging/status`, `POST /api/messaging/link`, `PATCH|DELETE /api/messaging/identities/:id`, admin `GET /api/admin/messaging`, `PUT .../bale`, `POST .../connect|disconnect|test`.
+- When a preview finishes, whoever linked the bot from that browser or account gets it as a photo and as a full-quality document (`JobService.onSucceeded`). Linking a moment after the build still sends the recent result.
+- UI: waiting-screen card (QR on desktop, button on phones, live "connected" state, explicit newsletter switch, off by default), account page card (connect, newsletter, disconnect), Admin > Settings > Bots (token, connect, texts, switches, stats, test message).
+- Tests: `test/messaging.test.ts` (adapter URLs and errors, encryption, full webhook flow in dry-run); 147 backend tests pass.
+- Not built yet: posts/broadcasts, scheduling, bot-to-inbox hand-off, Rubika, Telegram (see ROADMAP.md).

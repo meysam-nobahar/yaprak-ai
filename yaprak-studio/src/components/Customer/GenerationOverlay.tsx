@@ -7,6 +7,7 @@ import { gsap, prefersReducedMotion, useGSAP } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { toFa } from '@/utils/format'
 import { ProductImage } from '@/components/Common/ProductImage'
+import { BotLinkCard } from '@/components/Customer/BotLinkCard'
 import type { Fabric, Product } from '@/types/models'
 
 const STEPS = [
@@ -80,7 +81,7 @@ export function GenerationOverlay({ open, progress, roomUrl, product, fabric, la
           </div>
         </div>
 
-        <div className="flex flex-col gap-5 p-6">
+        <div className="flex max-h-[min(60dvh,34rem)] flex-col gap-5 overflow-y-auto p-6">
           <div className="flex items-end justify-between gap-3">
             <div className="flex flex-col gap-1">
               <DialogTitle className="flex items-center gap-2 text-h3 font-bold">
@@ -124,6 +125,8 @@ export function GenerationOverlay({ open, progress, roomUrl, product, fabric, la
               )
             })}
           </ol>
+
+          {open && <BotLinkCard variant="overlay" />}
 
           <p key={tip} className="min-h-10 rounded-lg bg-surface-soft px-4 py-3 text-caption leading-relaxed text-text-secondary motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500">
             {TIPS[tip]}

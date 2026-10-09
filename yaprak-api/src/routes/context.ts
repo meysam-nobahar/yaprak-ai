@@ -7,6 +7,7 @@ import type { Db } from '../db/store'
 import type { JobService } from '../generation/service'
 import { badRequest } from '../lib/errors'
 import type { ConversationService } from '../assistant/service'
+import type { MessagingService } from '../messaging/service'
 import type { OtpService } from '../sms/otp'
 import type { SmsProvider } from '../sms/types'
 import type { Storage } from '../storage'
@@ -21,6 +22,7 @@ export interface Ctx {
   sms: SmsProvider
   otp: OtpService
   conversations: ConversationService
+  messaging: MessagingService
 }
 
 const CLIENT_ID = /^[A-Za-z0-9-]{8,64}$/

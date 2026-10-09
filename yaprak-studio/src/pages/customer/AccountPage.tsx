@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { BotLinkCard } from '@/components/Customer/BotLinkCard'
 import { useFreeQuota } from '@/hooks/useFreeQuota'
 import { API_ENABLED } from '@/lib/api'
 import { chatService } from '@/services/chat.service'
@@ -171,6 +172,8 @@ export function AccountPage() {
             </div>
           </Card>
         </div>
+
+        <div data-anim="block"><BotLinkCard variant="account" /></div>
 
         {photo && (
           <Card data-anim="block" className="flex-row items-center gap-4 p-4 sm:p-5">

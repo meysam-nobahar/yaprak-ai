@@ -27,6 +27,8 @@ export interface JobServiceDeps {
   settings?: SettingsService
   /** Images a visitor without an account may create per device; undefined = unlimited. */
   freeGenerations?: () => number
+  /** Called after a job succeeded (results to messengers); must not throw. */
+  onSucceeded?: (job: GenerationJob) => void
   /** Test hook: scales retry backoff. */
   backoffScale?: number
 }
@@ -183,6 +185,8 @@ export class JobService {
         status: 'succeeded', stage: 'done', progress: PROGRESS.done, finishedAt: new Date().toISOString(), error: null,
         result: { imageUrl: saved.url, width: final.width, height: final.height, model: output.model, promptVersion: prompt.version, durationMs: Date.now() - started },
       })
+      const done = this.deps.db.generations.get(id)
+      if (done) this.deps.onSucceeded?.(done)
     } catch (e) {
       const err = e instanceof ProviderError ? e : new ProviderError('UNKNOWN', e instanceof Error ? e.message : 'unknown')
       if (err.retryable && attempts < config.GENERATION_MAX_ATTEMPTS) {
