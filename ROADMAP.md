@@ -566,6 +566,26 @@ Once Phase 1 frontend is signed off:
 - Branches: "see the real sample" with the nearest branch and a fabric-sample request (feeds the ticket the team sees in the inbox).
 - Needs from the team: accessory list with photos, branch list (names, cities, addresses, phones).
 
+## 🤖 NEXT (planned): Yaprak Bot — an opt-in messenger channel (Telegram, Bale, Rubika)
+**Idea.** While a preview is being built, offer "get the full-quality picture (and news) in your messenger". A one-time link token binds the customer's messenger chat to their CRM record; from then on the bot can reach them lawfully. Phone numbers alone never make someone reachable.
+
+**Facts checked (Oct 2026).** Telegram: a bot can only message users who started it; link `t.me/<bot>?start=<token>`; bulk about 30 messages/s, about 1/s per chat, 50 MB files (official FAQ). Bale and Rubika: bot APIs exist and look Telegram-like, but their official docs were NOT verified yet (docs.bale.ai; Rubika bot docs) — milestone M0 must do it before any adapter is written. No personal-account (userbot) automation, ever.
+
+**Architecture (extensible by design).** `yaprak-api/src/messaging/`: a `ChannelAdapter` interface (capabilities, setWebhook, parseUpdate, sendText/Photo/Album, health, normalised errors) with one adapter per platform; a channel-neutral **bot core** that routes updates to **modules** (each module = id, enabled flag, settings schema, handlers: start/link, my results, continue project, talk to a person, newsletter on/off, branches/contact). New abilities later = new module, no change to adapters. Data (existing JSON tables): channelIdentities (customerId, channel, chatId, status, consent{newsletter, at, wording}), linkTokens (hashed, expiring, tied to device/generation), posts, broadcasts, deliveries (provider message id, status, error). Secrets (bot tokens, webhook secret) encrypted at rest; webhook verified by secret token; dry-run mode default in development.
+
+**Admin (`/admin/messaging`).** Channels (token, webhook status, health, test message, bot name/description/commands), Bot settings (welcome text, menu buttons and order, module toggles and texts, consent wording, default newsletter state, working hours and hand-off), Posts and broadcasts (composer with images and link, per-channel preview, audience by CRM stage/tags/channel/consent, schedule, test send), Reports.
+
+**Milestones.**
+- M0 (prep): verify Bale/Rubika docs; create the bots and tokens; HTTPS webhook domain; write the consent wording.
+- M1 Foundation + Telegram: adapter interface, tables, webhook route, link-token binding, identities and consent, admin Channels page, test message, tests with a fake adapter.
+- M2 In-app flow: card in the generation overlay (QR on desktop, button on phones, live "connected" state); after linking the bot sends the full-quality file and a welcome menu; "my connections" and newsletter toggle on the account page. ("High quality" must be a real difference, for example the original-resolution lossless file; no 4K promise without an upscaler.)
+- M3 Bot modules v1 with admin-editable texts and toggles; "talk to a person" lands in the same admin inbox as a channel conversation (AI assistant included).
+- M4 Posts and broadcasts: queue with per-channel rate limits, retry with backoff, idempotency, pause/cancel, blocked-user handling (mark inactive), /stop suppression, tracked short links, reports (accepted / failed / blocked / clicks; never "read"), CRM timeline entries.
+- M5 Bale, then Rubika adapters, only for what their docs support, behind capability flags.
+- M6 Later: order status, catalog browsing, discount codes, referrals, polls, accessories module.
+
+**Needs from the team.** Bot tokens and names, the consent text, a public HTTPS domain for webhooks, an encryption key (env), decisions on newsletter default and what "full quality" means.
+
 ## 📊 Success Criteria
 
 ✅ **Frontend is complete, beautiful, responsive**  
