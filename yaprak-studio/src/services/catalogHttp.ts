@@ -1,4 +1,4 @@
-import type { Fabric, FabricCollection, Product } from '@/types/models'
+import type { AdminCategory, CategoryInput, Fabric, FabricCollection, Product, ShopCategory } from '@/types/models'
 import { apiFetch, apiUrl } from '@/lib/api'
 
 /**
@@ -54,12 +54,25 @@ export const writeCollection = (c: Partial<FabricCollection>) => {
   return { ...rest, cover: c.cover ? storeUrl(c.cover) : undefined }
 }
 
+const readShopCategory = (c: ShopCategory): ShopCategory => ({ ...c, image: c.image ? showUrl(c.image) : null })
+const readAdminCategory = (c: AdminCategory): AdminCategory => ({ ...c, image: c.image ? showUrl(c.image) : undefined })
+const writeCategory = (c: CategoryInput) => {
+  const { id: _id, ...rest } = c
+  return { ...rest, image: c.image ? storeUrl(c.image) : undefined }
+}
+
 export const publicCatalog = {
+  categories: async () => (await apiFetch<ShopCategory[]>('/api/catalog/categories')).map(readShopCategory),
   products: async () => (await apiFetch<WireProduct[]>('/api/catalog/products')).map(readProduct),
   fabrics: async () => (await apiFetch<WireFabric[]>('/api/catalog/fabrics')).map(readFabric),
 }
 
 export const adminApi = {
+  categories: async () => (await apiFetch<AdminCategory[]>('/api/admin/categories')).map(readAdminCategory),
+  saveCategory: async (input: CategoryInput) =>
+    readAdminCategory(await apiFetch<AdminCategory>(input.id ? `/api/admin/categories/${input.id}` : '/api/admin/categories', { method: input.id ? 'PUT' : 'POST', json: writeCategory(input) })),
+  deleteCategory: (id: string) => apiFetch<void>(`/api/admin/categories/${id}`, { method: 'DELETE' }),
+  reorderCategories: async (ids: string[]) => (await apiFetch<AdminCategory[]>('/api/admin/categories/reorder', { method: 'POST', json: { ids } })).map(readAdminCategory),
   products: async () => (await apiFetch<WireProduct[]>('/api/admin/products')).map(readProduct),
   saveProduct: async (id: string | undefined, body: Partial<Product>) =>
     readProduct(await apiFetch<WireProduct>(id ? `/api/admin/products/${id}` : '/api/admin/products', { method: id ? 'PUT' : 'POST', json: writeProduct(body) })),

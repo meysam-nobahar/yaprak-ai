@@ -10,6 +10,8 @@ import { z } from 'zod'
 import { buildPrompt, TEMPLATE_VARS, validateTemplate } from '../generation/prompts'
 import { registerConversationsAdmin } from './conversations'
 import { registerMessagingAdmin } from './messaging'
+import { registerCategoriesAdmin } from './categories'
+import { resolveGuidance } from '../catalog/categories'
 import { registerCrmAdmin } from './crm'
 import { registerSmsAdmin } from './sms'
 import type { Ctx } from './context'
@@ -53,6 +55,7 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
     registerCrmAdmin(admin, ctx)
     registerConversationsAdmin(admin, ctx)
     registerMessagingAdmin(admin, ctx)
+    registerCategoriesAdmin(admin, ctx)
 
     /* products */
     admin.get('/api/admin/products', async () => db.products.list())
@@ -62,6 +65,7 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
       for (const u of [...input.images, ...input.referenceImages]) if (!imageUrl(u)) throw badRequest('INVALID_IMAGE_URL', 'آدرس تصویر معتبر نیست.')
       const existing = id ? db.products.get(id) : undefined
       if (id && !existing) throw notFound('محصول پیدا نشد.')
+      if (input.categoryId && !db.categories.get(input.categoryId)) throw badRequest('CATEGORY_NOT_FOUND', 'دسته‌بندی انتخاب‌شده پیدا نشد.')
       const sku = (input.sku ?? existing?.sku ?? autoSku(input.category, db.products.list().map((p) => p.sku))).toUpperCase()
       if (db.products.find((p) => p.sku.toLowerCase() === sku.toLowerCase() && p.id !== existing?.id)) throw conflict('DUPLICATE_SKU', `کد کالای «${sku}» قبلاً استفاده شده است.`)
       const now = new Date().toISOString()
@@ -136,7 +140,7 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
     admin.get('/api/admin/chat/models', async () => settings.chatModels())
     admin.get('/api/admin/image/models', async () => settings.imageModels())
     admin.post('/api/admin/prompt/preview', async (req) => {
-      const body = z.object({ template: z.string().max(8000).optional(), productId: z.string(), fabricId: z.string(), notes: z.string().max(500).optional() }).parse(req.body)
+      const body = z.object({ template: z.string().max(8000).optional(), productId: z.string(), fabricId: z.string(), categoryId: z.string().nullish(), notes: z.string().max(500).optional() }).parse(req.body)
       const product = db.products.get(body.productId)
       const fabric = db.fabrics.get(body.fabricId)
       if (!product || !fabric) throw notFound('محصول یا پارچه پیدا نشد.')
@@ -146,6 +150,7 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
       }
       const built = buildPrompt(
         {
+          guidance: resolveGuidance(db.categories.list(), body.categoryId === undefined ? product.categoryId : body.categoryId),
           product: { id: product.id, name: product.name, category: product.category, seats: product.seats, aiNotes: product.aiNotes || undefined, dimensions: product.dimensions, images: [] },
           fabric: { id: fabric.id, name: fabric.name, hex: fabric.hex, properties: fabric.properties, images: [] },
           productImageCount: Math.min(3, new Set([...product.referenceImages, ...product.images]).size),

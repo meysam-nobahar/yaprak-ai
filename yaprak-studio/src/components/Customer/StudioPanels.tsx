@@ -1,10 +1,12 @@
+import { useState } from 'react'
 import { Check, Plus } from 'lucide-react'
 import { ChoiceChips } from '@/components/Customer/ChoiceChips'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { popOnce } from '@/lib/motion'
-import type { Fabric, Product } from '@/types/models'
+import type { Fabric, Product, ShopCategory } from '@/types/models'
+import { pickableCategories, productsInCategory } from '@/lib/categories'
 import { toFa } from '@/utils/format'
 import { ProductImage } from '@/components/Common/ProductImage'
 import { fabricSwatchStyle, formatSize, productCover } from '@/lib/catalog'
@@ -17,18 +19,28 @@ interface SofaPickerProps {
   selectedId: string
   onSelect: (id: string) => void
   layout: Layout
+  /** When given, a row of kind chips filters the list (starting with what the customer asked for). */
+  categories?: ShopCategory[]
+  initialCategoryId?: string
 }
 
-export function SofaPicker({ products, selectedId, onSelect, layout }: SofaPickerProps) {
+export function SofaPicker({ products, selectedId, onSelect, layout, categories = [], initialCategoryId }: SofaPickerProps) {
+  const [kind, setKind] = useState(initialCategoryId ?? '')
+  const kinds = pickableCategories(categories)
   const selected = products?.find((p) => p.id === selectedId)
+  // the chosen sofa always stays in the list, whatever the filter says
+  const shown = products && kind ? [...productsInCategory(products, categories, kind), ...products.filter((p) => p.id === selectedId && !productsInCategory(products, categories, kind).some((x) => x.id === p.id))] : products
   const wrap = layout === 'sheet' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3' : 'grid grid-cols-2 gap-3'
 
   return (
     <section className="flex flex-col gap-4" aria-label="انتخاب مبل">
+      {kinds.length > 1 && (
+        <ChoiceChips mode="single" label="نوع مبل" size="sm" value={kind} onChange={setKind} options={[{ value: '', label: 'همه' }, ...kinds.map((c) => ({ value: c.id, label: c.name }))]} />
+      )}
       <div className={wrap}>
         {products === null
           ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-36 w-full rounded-lg" />)
-          : products.map((p) => {
+          : (shown ?? []).map((p) => {
               const active = p.id === selectedId
               return (
                 <button

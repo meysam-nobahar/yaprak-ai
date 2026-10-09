@@ -1,6 +1,7 @@
 import { copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { StoredSettings } from '../settings'
+import type { Category } from '../catalog/categories'
 import type { ChannelConfig, ChannelIdentity, LinkToken } from '../messaging/types'
 import type { AdminUser, ChatMessageRecord, Collection, Conversation, Customer, Fabric, GenerationJob, OtpRecord, Product, SmsLogEntry, Upload } from '../contracts'
 
@@ -17,12 +18,13 @@ interface Data {
   smsLog: SmsLogEntry[]
   conversations: Conversation[]
   messages: ChatMessageRecord[]
+  categories: Category[]
   channels: ChannelConfig[]
   identities: ChannelIdentity[]
   linkTokens: LinkToken[]
 }
 
-const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [], otps: [], smsLog: [], conversations: [], messages: [], channels: [], identities: [], linkTokens: [] })
+const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [], otps: [], smsLog: [], conversations: [], messages: [], categories: [], channels: [], identities: [], linkTokens: [] })
 
 export class Table<T extends { id: string }> {
   constructor(
@@ -75,6 +77,7 @@ export interface Db {
   smsLog: Table<SmsLogEntry>
   conversations: Table<Conversation>
   messages: Table<ChatMessageRecord>
+  categories: Table<Category>
   channels: Table<ChannelConfig>
   identities: Table<ChannelIdentity>
   linkTokens: Table<LinkToken>
@@ -160,6 +163,7 @@ export async function createDb(file?: string): Promise<Db> {
     smsLog: new Table(data.smsLog, schedule),
     conversations: new Table(data.conversations, schedule),
     messages: new Table(data.messages, schedule),
+    categories: new Table(data.categories, schedule),
     channels: new Table(data.channels, schedule),
     identities: new Table(data.identities, schedule),
     linkTokens: new Table(data.linkTokens, schedule),

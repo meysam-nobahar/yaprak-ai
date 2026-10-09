@@ -18,7 +18,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { adminCatalogService, DuplicateSkuError } from '@/services/adminCatalog.service'
 import { autoSku } from '@/lib/catalog'
-import type { Fabric, FabricCollection, Product } from '@/types/models'
+import type { AdminCategory, Fabric, FabricCollection, Product } from '@/types/models'
 import { parseNumber, toFa } from '@/utils/format'
 
 export const CATEGORY_LABEL: Record<Product['category'], string> = { sofa: 'مبل', chair: 'صندلی', table: 'میز', storage: 'ذخیره‌سازی' }
@@ -36,12 +36,19 @@ const schema = z.object({
   height: optionalDim,
 })
 
+/** "مبلمان › پاف": a category with its parents, so the picker is unambiguous. */
+const pathOf = (all: AdminCategory[], c: AdminCategory): string => {
+  const parent = c.parentId ? all.find((x) => x.id === c.parentId) : undefined
+  return parent ? `${pathOf(all, parent)} › ${c.name}` : c.name
+}
+
 type Errors = Partial<Record<'name' | 'sku' | 'width' | 'depth' | 'height' | 'fabrics', string>>
 
 interface Props {
   open: boolean
   product: Product | null
   fabrics: Fabric[]
+  categories: AdminCategory[]
   collections: FabricCollection[]
   productCollections: string[]
   existingSkus: string[]
@@ -49,10 +56,11 @@ interface Props {
   onSaved: (product: Product) => void
 }
 
-export function ProductSheet({ open, product, fabrics, collections, productCollections, existingSkus, onOpenChange, onSaved }: Props) {
+export function ProductSheet({ open, product, fabrics, categories, collections, productCollections, existingSkus, onOpenChange, onSaved }: Props) {
   const [name, setName] = useState('')
   const [sku, setSku] = useState('')
   const [category, setCategory] = useState<Product['category']>('sofa')
+  const [categoryId, setCategoryId] = useState('')
   const [collection, setCollection] = useState('')
   const [seats, setSeats] = useState('')
   const [description, setDescription] = useState('')
@@ -70,7 +78,7 @@ export function ProductSheet({ open, product, fabrics, collections, productColle
   useEffect(() => {
     if (!open) return
     const d = product?.dimensions
-    setName(product?.name ?? ''); setSku(product?.sku ?? ''); setCategory(product?.category ?? 'sofa'); setCollection(product?.collection ?? '')
+    setName(product?.name ?? ''); setSku(product?.sku ?? ''); setCategory(product?.category ?? 'sofa'); setCategoryId(product?.categoryId ?? ''); setCollection(product?.collection ?? '')
     setSeats(product?.seats ?? ''); setDescription(product?.description ?? ''); setAiNotes(product?.aiNotes ?? '')
     setDims({ width: d?.width ? toFa(d.width) : '', depth: d?.depth ? toFa(d.depth) : '', height: d?.height ? toFa(d.height) : '' })
     setTags(product?.tags ?? []); setPublished(product?.status === 'active' ? 'active' : 'draft')
@@ -99,7 +107,7 @@ export function ProductSheet({ open, product, fabrics, collections, productColle
     setPending(true)
     try {
       const saved = await adminCatalogService.saveProduct({
-        id: product?.id, name: name.trim(), sku: sku.trim() || undefined, category, collection: collection.trim() || 'بدون مجموعه',
+        id: product?.id, name: name.trim(), sku: sku.trim() || undefined, category, categoryId: categoryId || null, collection: collection.trim() || 'بدون مجموعه',
         seats: seats.trim(), description: description.trim(), aiNotes: aiNotes.trim(), tags,
         dimensions: w > 0 ? { width: w, depth: parseNumber(dims.depth), height: parseNumber(dims.height) } : undefined,
         status: product?.status === 'archived' ? 'archived' : published,
@@ -143,11 +151,15 @@ export function ProductSheet({ open, product, fabrics, collections, productColle
             </Field>
             <div className="grid grid-cols-2 gap-4">
               <Field>
-                <FieldLabel>دسته</FieldLabel>
-                <Select value={category} onValueChange={(v) => setCategory(v as Product['category'])} dir="rtl">
+                <FieldLabel>دسته‌بندی</FieldLabel>
+                <Select value={categoryId || 'none'} onValueChange={(v) => setCategoryId(v === 'none' ? '' : v)} dir="rtl">
                   <SelectTrigger className="h-12 w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent dir="rtl">{Object.entries(CATEGORY_LABEL).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
+                  <SelectContent dir="rtl">
+                    <SelectItem value="none">بدون دسته</SelectItem>
+                    {categories.map((c) => <SelectItem key={c.id} value={c.id}>{pathOf(categories, c)}</SelectItem>)}
+                  </SelectContent>
                 </Select>
+                <FieldDescription>مشتری بر اساس دسته محصول را می‌بیند و راهنمای هوش مصنوعی دسته روی تصویر اعمال می‌شود.</FieldDescription>
               </Field>
               <Field>
                 <FieldLabel htmlFor="p-col">مجموعه‌ی محصول</FieldLabel>

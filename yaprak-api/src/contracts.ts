@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { ResolvedGuidance } from './catalog/categories'
 
 /* ---------- catalog ---------- */
 
@@ -11,6 +12,8 @@ export const ProductSchema = z.object({
   name: z.string().min(2),
   sku: z.string(),
   category: z.enum(['sofa', 'chair', 'table', 'storage']),
+  /** The shop category (a tree the team edits); drives the customer's choices and the AI guidance. */
+  categoryId: z.string().nullish(),
   collection: z.string(),
   /** Optional on purpose: admins may publish products without dimensions. */
   dimensions: DimensionsSchema.optional(),
@@ -124,6 +127,8 @@ export type GenerationStage = 'queued' | 'preparing' | 'composing' | 'finishing'
 
 export interface GenerationSnapshot {
   product: { id: string; name: string; category: Product['category']; seats: string; aiNotes?: string; dimensions?: Product['dimensions']; images: string[] }
+  /** What the product's category tells the image model, frozen when the job was created. */
+  guidance?: ResolvedGuidance
   fabric: { id: string; name: string; hex: string; properties: Fabric['properties']; images: string[] }
 }
 
@@ -133,6 +138,8 @@ export interface GenerationResult {
   height: number
   model: string
   promptVersion: string
+  /** Fingerprint of the category guidance used (see ResolvedGuidance.hash). */
+  guidanceHash?: string
   durationMs: number
 }
 

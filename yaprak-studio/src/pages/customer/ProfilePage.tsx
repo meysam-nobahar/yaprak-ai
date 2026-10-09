@@ -11,7 +11,9 @@ import { catalogService } from '@/services/catalog.service'
 import { useProjectStore } from '@/store/project.store'
 import { productCover } from '@/lib/catalog'
 import { popOnce } from '@/lib/motion'
-import type { Product, RoomProfile } from '@/types/models'
+import type { Product, RoomProfile, ShopCategory } from '@/types/models'
+import { pickableCategories } from '@/lib/categories'
+import { toFa } from '@/utils/format'
 import type { RoomType, StyleKey } from '@/types/journey'
 import { cn } from '@/lib/utils'
 
@@ -50,10 +52,18 @@ export function ProfilePage() {
   const photo = useProjectStore((s) => s.photo)
   const photoCheck = useProjectStore((s) => s.photoCheck)
   const [products, setProducts] = useState<Product[] | null>(null)
+  const [categories, setCategories] = useState<ShopCategory[]>([])
 
   useEffect(() => {
     catalogService.getProducts().then(setProducts).catch(() => setProducts([]))
+    catalogService.getCategories().then(setCategories).catch(() => setCategories([]))
   }, [])
+
+  // what the shop sells, as the customer's first question; a choice that no longer exists is forgotten
+  const pickable = useMemo(() => pickableCategories(categories), [categories])
+  useEffect(() => {
+    if (categories.length > 0 && profile.categoryId && !pickable.some((c) => c.id === profile.categoryId)) patch({ categoryId: undefined })
+  }, [categories, pickable, profile.categoryId, patch])
 
   // a real photo of a sofa in each style, so the customer chooses by looking, not by the name of the style
   const covers = useMemo(() => {
@@ -81,38 +91,43 @@ export function ProfilePage() {
             description="اول پیش‌نمایش را ببینید؛ سؤال‌های دقیق‌تر را بعد از دیدن نتیجه می‌پرسیم."
           />
 
-          <section data-anim="block" aria-labelledby="q-room" className="flex flex-col gap-4">
-            <h2 id="q-room" className="flex items-center gap-3 text-h3 font-bold">
-              <span className="flex size-8 items-center justify-center rounded-full bg-brand-green text-label text-white">۱</span>
-              مبل برای کدام فضاست؟
-            </h2>
-            <div role="radiogroup" aria-labelledby="q-room" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              {ROOM_TYPES.map((r) => {
-                const on = profile.type === r.value
-                return (
-                  <button
-                    key={r.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    onClick={(e) => { patch({ type: r.value }); popOnce(e.currentTarget) }}
-                    className={cn(
-                      'lift relative flex min-h-28 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 p-4 text-label font-bold transition-colors',
-                      on ? 'border-brand-green bg-accent text-brand-green' : 'border-border-soft bg-surface hover:border-border-default'
-                    )}
-                  >
-                    {on && <Check className="absolute end-3 top-3 size-4" aria-hidden />}
-                    <r.icon className="size-7" strokeWidth={1.5} aria-hidden />
-                    {r.label}
-                  </button>
-                )
-              })}
-            </div>
-          </section>
+          {pickable.length > 0 && (
+            <section data-anim="block" aria-labelledby="q-kind" className="flex flex-col gap-4">
+              <h2 id="q-kind" className="flex items-center gap-3 text-h3 font-bold">
+                <span className="flex size-8 items-center justify-center rounded-full bg-brand-green text-label text-white">۱</span>
+                چه مبلی می‌خواهید؟
+              </h2>
+              <div role="radiogroup" aria-labelledby="q-kind" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                {pickable.map((c) => {
+                  const on = profile.categoryId === c.id
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={(e) => { patch({ categoryId: on ? undefined : c.id }); popOnce(e.currentTarget) }}
+                      className={cn('lift group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border-2 bg-surface text-start', on ? 'border-brand-green shadow-sm' : 'border-border-soft hover:border-border-default')}
+                    >
+                      <span className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-[linear-gradient(135deg,#f4f0e6,#e6dfce)]">
+                        {c.image ? <img src={c.image} alt="" loading="lazy" className="size-full object-contain p-2 mix-blend-multiply transition-transform duration-300 group-hover:scale-[1.04]" /> : <ImageOff className="size-6 text-text-muted" aria-hidden />}
+                        {on && <span className="absolute end-2 top-2 flex size-7 items-center justify-center rounded-full bg-brand-green text-white shadow-xs"><Check className="size-4" aria-hidden /></span>}
+                      </span>
+                      <span className="flex flex-col gap-0.5 p-3">
+                        <span className="text-body font-bold">{c.name}</span>
+                        <span className="text-caption text-text-muted">{toFa(c.productCount)} مدل</span>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="text-caption text-text-muted">مطمئن نیستید؟ رد کنید تا از همهٔ مدل‌ها پیشنهاد بدهیم.</p>
+            </section>
+          )}
 
           <section data-anim="block" aria-labelledby="q-style" className="flex flex-col gap-4">
             <h2 id="q-style" className="flex items-center gap-3 text-h3 font-bold">
-              <span className="flex size-8 items-center justify-center rounded-full bg-brand-green text-label text-white">۲</span>
+              <span className="flex size-8 items-center justify-center rounded-full bg-brand-green text-label text-white">{pickable.length > 0 ? '۲' : '۱'}</span>
               کدام حال‌وهوا را بیشتر دوست دارید؟
             </h2>
             <div role="radiogroup" aria-labelledby="q-style" className="grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -162,7 +177,9 @@ export function ProfilePage() {
           </div>
 
           <Card className="gap-3 p-4">
-            <p className="flex items-center gap-2 text-label font-bold"><Sun className="size-4 text-warning" aria-hidden /> نور اتاق</p>
+            <p className="flex items-center gap-2 text-label font-bold"><Sofa className="size-4 text-brand-green" aria-hidden /> مبل برای کدام فضاست؟</p>
+            <Segmented label="نوع فضا" value={profile.type} options={ROOM_TYPES.map((r) => ({ value: r.value, label: r.label }))} onChange={(type) => patch({ type })} />
+            <p className="mt-2 flex items-center gap-2 text-label font-bold"><Sun className="size-4 text-warning" aria-hidden /> نور اتاق</p>
             <Segmented label="نور طبیعی اتاق" value={profile.naturalLight} options={LIGHT_LEVELS} onChange={(naturalLight) => patch({ naturalLight })} />
             <p className="text-caption text-text-muted">
               {photoCheck ? 'از روی عکس شما حدس زدیم؛ اگر درست نیست، عوضش کنید.' : 'اگر ندانید، «متوسط» را بگذارید.'}

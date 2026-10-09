@@ -4,7 +4,8 @@ import { toast } from 'sonner'
 import { AdminPage } from '@/components/Admin/AdminPage'
 import { ToneBadge } from '@/components/Admin/ToneBadge'
 import { ProductImportDialog } from '@/components/Admin/catalog/ProductImportDialog'
-import { CATEGORY_LABEL, ProductSheet, STATUS_LABEL } from '@/components/Admin/catalog/ProductSheet'
+import { CategoriesPanel } from '@/components/Admin/catalog/CategoriesPanel'
+import { ProductSheet, STATUS_LABEL } from '@/components/Admin/catalog/ProductSheet'
 import { ProductImage } from '@/components/Common/ProductImage'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -18,7 +19,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { adminCatalogService } from '@/services/adminCatalog.service'
 import { formatSize, productCover } from '@/lib/catalog'
 import type { Tone } from '@/types/admin'
-import type { Fabric, FabricCollection, Product } from '@/types/models'
+import type { AdminCategory, Fabric, FabricCollection, Product } from '@/types/models'
 import { toFa } from '@/utils/format'
 
 const STATUS_TONE: Record<Product['status'], Tone> = { active: 'green', draft: 'amber', archived: 'gray' }
@@ -33,12 +34,15 @@ export function ProductsPage() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editing, setEditing] = useState<Product | null>(null)
   const [importOpen, setImportOpen] = useState(false)
+  const [view, setView] = useState<'products' | 'categories'>('products')
+  const [categories, setCategories] = useState<AdminCategory[]>([])
 
   useEffect(() => {
     adminCatalogService.listProducts().then(setProducts)
     adminCatalogService.listFabrics().then(setFabrics)
     adminCatalogService.listCollections().then(setCollections)
-  }, [])
+    adminCatalogService.listCategories().then(setCategories).catch(() => undefined)
+  }, [view])
 
   const count = (s: Filter) => (products ?? []).filter((p) => s === 'all' || p.status === s).length
 
@@ -48,6 +52,15 @@ export function ProductsPage() {
       (p) => (filter === 'all' || p.status === filter) && (!q || [p.name, p.sku, p.collection, ...p.tags].some((v) => v.toLowerCase().includes(q)))
     )
   }, [products, query, filter])
+
+  const categoryName = (p: Product) => categories.find((c) => c.id === p.categoryId)?.name ?? '—'
+
+  const switcher = (
+    <ToggleGroup type="single" value={view} onValueChange={(v) => v && setView(v as typeof view)} spacing={2} aria-label="بخش" className="w-fit">
+      <ToggleGroupItem value="products" variant="chip">محصولات</ToggleGroupItem>
+      <ToggleGroupItem value="categories" variant="chip">دسته‌بندی‌ها ({toFa(categories.length)})</ToggleGroupItem>
+    </ToggleGroup>
+  )
 
   const open = (p: Product | null) => { setEditing(p); setSheetOpen(true) }
   const upsert = (p: Product) => setProducts((l) => (l?.some((x) => x.id === p.id) ? l.map((x) => (x.id === p.id ? p : x)) : [p, ...(l ?? [])]))
@@ -75,6 +88,17 @@ export function ProductsPage() {
     </span>
   )
 
+  if (view === 'categories') {
+    return (
+      <AdminPage title="محصولات" description="دسته‌بندی‌ها و راهنمای هوش مصنوعی هر دسته">
+        <div data-anim="block" className="flex flex-col gap-5">
+          {switcher}
+          <CategoriesPanel products={products ?? []} />
+        </div>
+      </AdminPage>
+    )
+  }
+
   return (
     <AdminPage
       title="محصولات"
@@ -87,6 +111,7 @@ export function ProductsPage() {
       }
     >
       <div data-anim="block" className="flex flex-col gap-4">
+        {switcher}
         <div className="relative max-w-sm">
           <Search className="pointer-events-none absolute start-4 top-1/2 size-[18px] -translate-y-1/2 text-text-muted" aria-hidden />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="جستجوی نام، کد، مجموعه یا برچسب…" aria-label="جستجوی محصول" className="h-11 ps-11" />
@@ -122,7 +147,7 @@ export function ProductsPage() {
                   </button>
                 </TableCell>
                 <TableCell><bdi dir="ltr" className="text-label">{p.sku}</bdi></TableCell>
-                <TableCell>{CATEGORY_LABEL[p.category]}</TableCell>
+                <TableCell>{categoryName(p)}</TableCell>
                 <TableCell className="text-label">{formatSize(p) ?? <span className="text-text-muted">—</span>}</TableCell>
                 <TableCell>{tagsOf(p)}</TableCell>
                 <TableCell><ToneBadge tone={STATUS_TONE[p.status]}>{STATUS_LABEL[p.status]}</ToneBadge></TableCell>
@@ -141,7 +166,7 @@ export function ProductsPage() {
               <ProductImage src={productCover(p)} className="size-16 shrink-0 rounded-sm" />
               <span className="flex min-w-0 flex-col gap-1">
                 <span className="truncate text-body font-bold">{p.name}</span>
-                <span className="text-caption text-text-muted"><bdi dir="ltr">{p.sku}</bdi> · {CATEGORY_LABEL[p.category]}</span>
+                <span className="text-caption text-text-muted"><bdi dir="ltr">{p.sku}</bdi> · {categoryName(p)}</span>
                 <ToneBadge tone={STATUS_TONE[p.status]} className="w-fit">{STATUS_LABEL[p.status]}</ToneBadge>
               </span>
             </button>
@@ -166,6 +191,7 @@ export function ProductsPage() {
         open={sheetOpen}
         product={editing}
         fabrics={fabrics}
+        categories={categories}
         collections={collections}
         productCollections={[...new Set((products ?? []).map((p) => p.collection))]}
         existingSkus={(products ?? []).map((p) => p.sku)}

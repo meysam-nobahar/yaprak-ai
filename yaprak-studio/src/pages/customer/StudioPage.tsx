@@ -17,7 +17,7 @@ import { projectService } from '@/services/project.service'
 import { useProjectStore } from '@/store/project.store'
 import { toFa } from '@/utils/format'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
-import type { Fabric, Product } from '@/types/models'
+import type { Fabric, Product, ShopCategory } from '@/types/models'
 
 export function StudioPage() {
   const navigate = useNavigate()
@@ -27,6 +27,7 @@ export function StudioPage() {
 
   const [products, setProducts] = useState<Product[] | null>(null)
   const [fabrics, setFabrics] = useState<Fabric[] | null>(null)
+  const [categories, setCategories] = useState<ShopCategory[]>([])
   const [filters, setFilters] = useState<string[]>([])
   const [tab, setTab] = useState('fabric')
   const [zoom, setZoom] = useState(false)
@@ -35,6 +36,7 @@ export function StudioPage() {
   useEffect(() => {
     catalogService.getProducts().then(setProducts)
     catalogService.getFabrics().then(setFabrics)
+    catalogService.getCategories().then(setCategories).catch(() => undefined)
   }, [])
 
   const product = products?.find((p) => p.id === productId)
@@ -82,7 +84,7 @@ export function StudioPage() {
   const roomImage = photo?.url ?? '/images/room-studio.jpg'
   const selectionLabel = `${product?.name ?? '—'} · ${fabric?.name ?? '—'}`
 
-  const sofa = <SofaPicker products={products} selectedId={productId} onSelect={selectProduct} layout={isDesktop ? 'panel' : 'sheet'} />
+  const sofa = <SofaPicker products={products} selectedId={productId} onSelect={selectProduct} layout={isDesktop ? 'panel' : 'sheet'} categories={categories} initialCategoryId={useProjectStore.getState().profile.categoryId} />
   const fabricPanel = (
     <FabricPicker fabrics={fabrics} visible={visibleFabrics} selectedId={fabricId} onSelect={selectFabric} filters={filters} onFiltersChange={setFilters} />
   )

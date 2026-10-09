@@ -1,3 +1,4 @@
+import type { ResolvedPolicy } from '../catalog/categories'
 import type { GenerationSnapshot } from '../contracts'
 import type { EffectiveSettings } from '../settings'
 
@@ -48,7 +49,7 @@ export function parseScene(raw: string): RoomScene | null {
  * Turns the measured scene and the sofa's real size into plain instructions: what to remove and how big
  * the new sofa must look against the wall it stands on. The arithmetic is done here, not left to the image model.
  */
-export function describeScene(scene: RoomScene, product?: SofaSize): string {
+export function describeScene(scene: RoomScene, product?: SofaSize, existing: ResolvedPolicy = 'sofas'): string {
   const lines: string[] = []
   const bits = [scene.room && `Room: ${scene.room}.`, scene.light && `Light: ${scene.light}.`, scene.camera && `Camera: ${scene.camera}.`].filter(Boolean)
   if (bits.length) lines.push(bits.join(' '))
@@ -57,7 +58,11 @@ export function describeScene(scene: RoomScene, product?: SofaSize): string {
     const list = scene.existingSeating
       .map((s) => `a ${s.kind}${s.position ? ` on the ${s.position}` : ''}${s.widthPctOfImage ? ` (about ${s.widthPctOfImage}% of the image width)` : ''}`)
       .join('; ')
-    lines.push(`Existing seating that must be REMOVED completely before the new sofa is added: ${list}. Rebuild the floor, rug, wall and shadows behind and under it so nothing of the old piece remains.`)
+    lines.push(
+      existing === 'sofas'
+        ? `Existing seating that must be REMOVED completely before the new piece is added: ${list}. Rebuild the floor, rug, wall and shadows behind and under it so nothing of the old piece remains.`
+        : `Seating already in the photo: ${list}. Follow the existing-furniture rule: ${existing === 'none' ? 'all of it stays' : 'only a piece of the same kind as the new one is removed'}.`
+    )
   } else {
     lines.push('There is no sofa in the photo yet.')
   }
@@ -88,7 +93,7 @@ export function describeScene(scene: RoomScene, product?: SofaSize): string {
  * wall is) so the image prompt can be exact about removal and scale. Any failure returns '' and the generation
  * simply goes on without it.
  */
-export async function analyzeRoom(room: Buffer, mime: string, settings: EffectiveSettings, product?: SofaSize, fetchImpl: typeof fetch = fetch): Promise<string> {
+export async function analyzeRoom(room: Buffer, mime: string, settings: EffectiveSettings, product?: SofaSize, existing: ResolvedPolicy = 'sofas', fetchImpl: typeof fetch = fetch): Promise<string> {
   const { chat, analysis } = settings
   if (!analysis.enabled || !chat.apiKey) return ''
   try {
@@ -109,7 +114,7 @@ export async function analyzeRoom(room: Buffer, mime: string, settings: Effectiv
     if (!res.ok) return ''
     const json = (await res.json()) as { choices?: { message?: { content?: string } }[] }
     const scene = parseScene(json.choices?.[0]?.message?.content ?? '')
-    return scene ? describeScene(scene, product).slice(0, 1400) : ''
+    return scene ? describeScene(scene, product, existing).slice(0, 1400) : ''
   } catch {
     return ''
   }

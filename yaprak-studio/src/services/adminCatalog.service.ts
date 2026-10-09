@@ -1,4 +1,4 @@
-import type { Fabric, FabricCollection, Product } from '@/types/models'
+import type { AdminCategory, CategoryInput, Fabric, FabricCollection, Product } from '@/types/models'
 import { catalogDb } from '@/data/catalogDb'
 import { autoSku } from '@/lib/catalog'
 import { API_ENABLED, ApiError } from '@/lib/api'
@@ -27,6 +27,11 @@ export interface IAdminCatalogService {
   listCollections(): Promise<FabricCollection[]>
   saveCollection(input: CollectionInput): Promise<FabricCollection>
   deleteCollection(id: string): Promise<{ movedFabrics: number }>
+  listCategories(): Promise<AdminCategory[]>
+  saveCategory(input: CategoryInput): Promise<AdminCategory>
+  deleteCategory(id: string): Promise<void>
+  /** Sets the order of a group of sibling categories (ids in the new order). */
+  reorderCategories(ids: string[]): Promise<AdminCategory[]>
 }
 
 const clone = <T,>(v: T): T => structuredClone(v)
@@ -119,6 +124,12 @@ const mockAdminCatalogService: IAdminCatalogService = {
     moved.forEach((f) => { f.collectionId = '' })
     return delay({ movedFabrics: moved.length }, 250)
   },
+
+  /* categories need the server (they hold the AI texts the server builds prompts from) */
+  listCategories: () => Promise.resolve([]),
+  saveCategory: () => Promise.reject(new Error('برای مدیریت دسته‌بندی‌ها، برنامه باید به سرور وصل باشد.')),
+  deleteCategory: () => Promise.reject(new Error('سرور متصل نیست.')),
+  reorderCategories: () => Promise.resolve([]),
 }
 
 /* ---------- real API ---------- */
@@ -156,6 +167,10 @@ const httpAdminCatalogService: IAdminCatalogService = {
   listCollections: () => adminApi.collections(),
   saveCollection: (input) => adminApi.saveCollection(input.id, input),
   deleteCollection: (id) => adminApi.deleteCollection(id),
+  listCategories: () => adminApi.categories(),
+  saveCategory: (input) => adminApi.saveCategory(input).catch((e: unknown) => { throw e }),
+  deleteCategory: (id) => adminApi.deleteCategory(id),
+  reorderCategories: (ids) => adminApi.reorderCategories(ids),
 }
 
 export const adminCatalogService: IAdminCatalogService = API_ENABLED ? httpAdminCatalogService : mockAdminCatalogService

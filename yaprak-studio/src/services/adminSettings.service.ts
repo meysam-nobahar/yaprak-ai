@@ -142,7 +142,7 @@ export interface IAdminSettingsService {
   /** Tries the assistant with settings that are not saved yet. */
   assistantPreview(messages: { role: 'user' | 'assistant'; content: string }[], assistant?: Partial<AssistantConfig>): Promise<{ text: string; handoff: boolean }>
   assistantPrompt(assistant?: Partial<AssistantConfig>): Promise<{ text: string; characters: number }>
-  preview(input: { productId: string; fabricId: string; template?: string; notes?: string }): Promise<{ text: string; version: string; characters: number }>
+  preview(input: { productId: string; fabricId: string; categoryId?: string | null; template?: string; notes?: string }): Promise<{ text: string; version: string; characters: number }>
 }
 
 const offline: IAdminSettingsService = {

@@ -8,6 +8,7 @@ import { loadImageByUrl } from '../storage'
 import type { Storage } from '../storage'
 import { failureMessage } from './messages'
 import type { SettingsService } from '../settings'
+import { effectiveDimensions, resolveGuidance } from '../catalog/categories'
 import { analyzeRoom } from './analysis'
 import { buildPrompt } from './prompts'
 import { ProviderError } from './providers/types'
@@ -80,6 +81,7 @@ export class JobService {
     }
 
     const snapshot: GenerationSnapshot = {
+      guidance: resolveGuidance(db.categories.list(), product.categoryId),
       product: { id: product.id, name: product.name, category: product.category, seats: product.seats, aiNotes: product.aiNotes || undefined, dimensions: product.dimensions, images: [...new Set([...product.referenceImages, ...product.images])] },
       fabric: { id: fabric.id, name: fabric.name, hex: fabric.hex, properties: fabric.properties, images: [...new Set(fabric.textures.length ? fabric.textures : fabric.texture ? [fabric.texture] : [])] },
     }
@@ -159,9 +161,9 @@ export class JobService {
       const fabricCount = await this.attach(images, 'fabric', job.snapshot.fabric.images, MAX_FABRIC_REFS, assets, publicUrl)
 
       const effective = this.deps.settings?.effective()
-      const roomAnalysis = effective ? await analyzeRoom(roomBytes, 'image/jpeg', effective, job.snapshot.product) : ''
+      const roomAnalysis = effective ? await analyzeRoom(roomBytes, 'image/jpeg', effective, { name: job.snapshot.product.name, dimensions: effectiveDimensions(job.snapshot.product, job.snapshot.guidance) }, job.snapshot.guidance?.existing) : ''
       const prompt = buildPrompt({
-        product: job.snapshot.product, fabric: job.snapshot.fabric, productImageCount: productCount, fabricImageCount: fabricCount,
+        product: job.snapshot.product, guidance: job.snapshot.guidance, fabric: job.snapshot.fabric, productImageCount: productCount, fabricImageCount: fabricCount,
         notes: job.input.notes, profile: job.input.profile, roomAnalysis,
       }, effective?.promptTemplate)
 
@@ -183,7 +185,7 @@ export class JobService {
 
       this.update(id, {
         status: 'succeeded', stage: 'done', progress: PROGRESS.done, finishedAt: new Date().toISOString(), error: null,
-        result: { imageUrl: saved.url, width: final.width, height: final.height, model: output.model, promptVersion: prompt.version, durationMs: Date.now() - started },
+        result: { imageUrl: saved.url, width: final.width, height: final.height, model: output.model, promptVersion: prompt.version, guidanceHash: job.snapshot.guidance?.hash, durationMs: Date.now() - started },
       })
       const done = this.deps.db.generations.get(id)
       if (done) this.deps.onSucceeded?.(done)

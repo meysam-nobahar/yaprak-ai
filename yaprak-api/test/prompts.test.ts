@@ -27,7 +27,7 @@ describe('buildPrompt', () => {
     expect(p.imageRoles).toEqual(['room'])
     expect(p.text).not.toMatch(/about \d+ x \d+/)
     expect(p.text).not.toContain('seats')
-    expect(p.text).toContain('No reference photo of the sofa is provided')
+    expect(p.text).toContain('No reference photo is provided')
     expect(p.text).not.toContain('CUSTOMER LAYOUT NOTES')
   })
 

@@ -9,6 +9,8 @@ export interface Product {
   name: string;
   sku: string;
   category: 'sofa' | 'chair' | 'table' | 'storage';
+  /** The shop category (a tree the team edits); drives the customer's choices and the AI guidance. */
+  categoryId?: string | null;
   collection: string;
   /** Optional: products can be published without dimensions; the UI hides size info when absent. */
   dimensions?: {
@@ -85,6 +87,8 @@ export interface RoomProfile {
   colorPreferences: string[]; // "light", "dark", "neutral", "warm"
   dislikedColors: string[];
   stylePreference: 'minimal' | 'modern' | 'classic' | 'scandinavian' | 'japandi' | 'rustic';
+  /** What kind of furniture the customer wants (a shop category); empty = show everything. */
+  categoryId?: string;
   /** Asked after the first preview, not before it. */
   householdAnswered?: boolean;
   budget?: 'under-30' | '30-60' | '60-100' | 'over-100' | 'unsure';
@@ -251,3 +255,44 @@ export type CRMStageLiteral = 'new' | 'interested' | 'consultation' | 'quotation
 export type ProjectStatusLiteral = 'draft' | 'in-progress' | 'completed' | 'archived';
 export type ConversationStatusLiteral = 'ai_active' | 'handoff_suggested' | 'human_assigned' | 'closed';
 export type AdminRoleLiteral = 'admin' | 'manager' | 'support';
+
+/* ---------- shop categories ---------- */
+
+/** What to do with furniture already in the customer's photo (see the API's catalog/categories.ts). */
+export type ExistingPolicy = 'inherit' | 'sofas' | 'same-type' | 'none'
+
+export interface CategoryAi {
+  /** Short English noun phrase used inside the prompt ("pouf / ottoman"). */
+  kind: string
+  brief: string
+  placement: string
+  scale: string
+  existing: ExistingPolicy
+  avoid: string[]
+  typicalSize?: { width: number; depth: number; height: number }
+}
+
+/** A category as customers see it: name, picture and how many products it holds. */
+export interface ShopCategory {
+  id: string
+  name: string
+  parentId: string | null
+  image: string | null
+  productCount: number
+}
+
+/** A category as the team edits it, including what the image model is told about it. */
+export interface AdminCategory {
+  id: string
+  name: string
+  parentId: string | null
+  image?: string
+  order: number
+  status: 'active' | 'hidden'
+  description: string
+  ai: CategoryAi
+  productCount: number
+  childCount: number
+}
+
+export type CategoryInput = Omit<AdminCategory, 'id' | 'productCount' | 'childCount'> & { id?: string }

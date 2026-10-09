@@ -1,5 +1,6 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import type { Collection, Fabric, Product } from '../contracts'
+import { guessCategoryId, seedCategories } from '../catalog/categories'
 import type { Db } from './store'
 import catalog from './catalog.json'
 
@@ -45,6 +46,17 @@ export function seedCatalogIfEmpty(db: Db): void {
   if (db.collections.size === 0) seedCollections.forEach((c) => db.collections.upsert(c))
   if (db.fabrics.size === 0) seedFabrics.forEach((f) => db.fabrics.upsert(f))
   if (db.products.size === 0) seedProducts.forEach((p) => db.products.upsert(p))
+  seedCategoriesIfEmpty(db)
+}
+
+/**
+ * First boot with categories: create the built-in tree and give every product without a category a first guess.
+ * It runs once (when there are no categories); after that the team owns the tree.
+ */
+export function seedCategoriesIfEmpty(db: Db): void {
+  if (db.categories.size > 0) return
+  seedCategories.forEach((c) => db.categories.upsert(c))
+  for (const p of db.products.list()) if (!p.categoryId) db.products.upsert({ ...p, categoryId: guessCategoryId(p) })
 }
 
 /* ---------- passwords (scrypt) ---------- */

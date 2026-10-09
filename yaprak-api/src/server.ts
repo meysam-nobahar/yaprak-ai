@@ -22,6 +22,7 @@ import { MAX_UPLOAD_BYTES } from './lib/image'
 import { registerAdmin } from './routes/admin'
 import { registerChat } from './routes/chat'
 import { registerConversations } from './routes/conversations'
+import { registerCategories } from './routes/categories'
 import { registerMessaging } from './routes/messaging'
 import { MessagingService } from './messaging/service'
 import type { AdapterFactory } from './messaging/service'
@@ -108,6 +109,7 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
   registerChat(app, ctx)
   registerConversations(app, ctx)
   registerMessaging(app, ctx)
+  registerCategories(app, ctx)
   jobs.recover()
 
   return { app, jobs, conversations, messaging }

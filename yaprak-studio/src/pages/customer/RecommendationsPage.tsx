@@ -17,7 +17,9 @@ import { countRefined, REFINE_KEYS, useProjectStore } from '@/store/project.stor
 import { fabricSwatchStyle, formatSize, productCover } from '@/lib/catalog'
 import { pickFabrics, pickProducts } from '@/lib/recommend'
 import { gsap, popOnce, prefersReducedMotion, useGSAP } from '@/lib/motion'
-import type { Fabric, Product } from '@/types/models'
+import type { Fabric, Product, ShopCategory } from '@/types/models'
+import { pickableCategories, productsInCategory } from '@/lib/categories'
+import { ChoiceChips } from '@/components/Customer/ChoiceChips'
 import { toFa } from '@/utils/format'
 import { cn } from '@/lib/utils'
 
@@ -30,9 +32,11 @@ export function RecommendationsPage() {
   const navigate = useNavigate()
   const profile = useProjectStore((s) => s.profile)
   const setNotes = useProjectStore((s) => s.setNotes)
+  const patch = useProjectStore((s) => s.patchProfile)
 
   const [products, setProducts] = useState<Product[] | null>(null)
   const [fabrics, setFabrics] = useState<Fabric[] | null>(null)
+  const [categories, setCategories] = useState<ShopCategory[]>([])
   const [favorites, setFavorites] = useState<string[]>([])
   const [focusId, setFocusId] = useState<string | null>(null)
   const [chosenFabric, setChosenFabric] = useState<Record<string, string>>({})
@@ -45,10 +49,17 @@ export function RecommendationsPage() {
   useEffect(() => {
     catalogService.getProducts().then(setProducts).catch(() => setProducts([]))
     catalogService.getFabrics().then(setFabrics).catch(() => setFabrics([]))
+    catalogService.getCategories().then(setCategories).catch(() => setCategories([]))
   }, [])
 
   // recomputed on every answer, so the sheet of extra questions visibly changes this list
-  const picks = useMemo(() => (products ? pickProducts(profile, products, 3) : null), [products, profile])
+  // the kind of furniture the customer asked for; if nothing of that kind is on sale, everything is offered (and they are told)
+  const inKind = useMemo(() => (products ? productsInCategory(products, categories, profile.categoryId) : null), [products, categories, profile.categoryId])
+  const kindFallback = Boolean(profile.categoryId) && categories.some((c) => c.id === profile.categoryId) && inKind?.length === 0
+  const pool = kindFallback ? products : inKind
+  const kinds = useMemo(() => pickableCategories(categories), [categories])
+  const kindName = categories.find((c) => c.id === profile.categoryId)?.name
+  const picks = useMemo(() => (pool ? pickProducts(profile, pool, 3) : null), [pool, profile])
   const focus = picks?.find((p) => p.product.id === focusId) ?? picks?.[0]
   const fabricPicks = useMemo(
     () => (fabrics && focus ? pickFabrics(profile, fabrics, focus.product.compatibleFabrics).slice(0, 3) : null),
@@ -95,8 +106,18 @@ export function RecommendationsPage() {
           <PageHeading
             eyebrow="مرحله‌ی ۳ از ۴"
             title="سه مبل مناسب شما"
-            description={`برای ${ROOM_LABEL[profile.type]} با حال‌وهوای ${STYLE_LABEL[profile.stylePreference]}. زیر هر مبل نوشته‌ایم چرا انتخابش کردیم.`}
+            description={`${kindName ? `${kindName}، ` : ''}برای ${ROOM_LABEL[profile.type]} با حال‌وهوای ${STYLE_LABEL[profile.stylePreference]}. زیر هر مبل نوشته‌ایم چرا انتخابش کردیم.`}
           />
+
+          {kinds.length > 1 && (
+            <div data-anim="block" className="-mx-4 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:overflow-visible sm:px-0">
+              <ChoiceChips mode="single" label="نوع مبل" size="default" value={profile.categoryId ?? ''} onChange={(v) => patch({ categoryId: v || undefined })} options={[{ value: '', label: 'همه' }, ...kinds.map((c) => ({ value: c.id, label: c.name }))]} className="w-max flex-nowrap sm:w-full sm:flex-wrap" />
+            </div>
+          )}
+
+          {kindFallback && (
+            <p role="status" className="rounded-lg bg-warning/10 p-3 text-label text-text-secondary">فعلاً مدلی در «{kindName}» نداریم؛ این‌ها از بین بقیهٔ مدل‌ها برای شما انتخاب شده‌اند.</p>
+          )}
 
           <button
             type="button"
