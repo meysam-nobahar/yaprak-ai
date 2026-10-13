@@ -203,3 +203,8 @@ Known limits / next:
 - «ارسال برای مشتری» in the quote viewer: SMS (sms.ir, logged in the SMS history), Bale (only if the customer linked the bot), WhatsApp (opens `wa.me` with the text), Rubika (copies the text), copy link. Sharing a draft marks it «ارسال‌شده» and moves the customer to «پیشنهاد قیمت».
 - Public page `/q/:token`: the same A5 sheet, print / save as PDF from the browser, shows an expiry notice; drafts are hidden; the first open turns the status to «دیده‌شده» and is written to the customer's history. The token is long and random; the public JSON has no internal ids or staff account.
 - Link base: `PUBLIC_BASE_URL` if set, otherwise the address the team member is using.
+
+## Staff previews, sheet settings and docs (v1.4.0)
+- A team member can build the sofa-in-room preview for a customer standing in the shop (no account needed): customer file → «تصاویر» → «ساخت پیش‌نمایش برای این مشتری». Photos and jobs are stored under the customer and appear in their file.
+- `/admin/quotes` → «تنظیمات برگه» (admin and sales lead): brand, seller details, A5 orientation, what the sheet shows, signature labels, footer, default validity, VAT and terms, with a live sample of the sheet.
+- Guide for the team and developers: `docs/QUOTES.md`. 182 backend tests pass.

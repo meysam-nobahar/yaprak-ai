@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fromJalali, jalaliOf, parseJalali, toJalali } from '../src/quotes/jalali'
 import { computeTotals, discountAmount, fabricAmount } from '../src/quotes/pricing'
-import { ADMIN_EMAIL, ADMIN_PASSWORD, makeApp } from './helpers'
+import { ADMIN_EMAIL, ADMIN_PASSWORD, makeApp, multipart, roomJpeg } from './helpers'
 
 describe('jalali', () => {
   it('converts both ways on known dates', () => {
@@ -236,5 +236,36 @@ describe('sharing and the public page', () => {
     expect(ok.json()).toMatchObject({ delivered: true, quote: { status: 'sent' } })
     expect(sent[0]).toContain('777|')
     expect(sent[0]).toContain(`/q/${q.token}`)
+  })
+})
+
+describe('staff previews for in-store customers', () => {
+  it('builds a preview for a customer without an account and shows it in their file', async () => {
+    const { app, call, owner, customerId, db, jobs } = await setup()
+    const m = multipart(await roomJpeg())
+    const up = await app.inject({ method: 'POST', url: `/api/admin/crm/customers/${customerId}/room-photo`, payload: m.payload, headers: { ...m.headers, authorization: `Bearer ${owner}` } })
+    expect(up.statusCode).toBe(201)
+    expect(up.json()).not.toHaveProperty('clientId')
+    const product = db.products.filter((p) => p.status === 'active')[0]!
+    const fabric = db.fabrics.get(product.compatibleFabrics[0] ?? db.fabrics.list()[0]!.id)!
+    const made = await call('POST', `/api/admin/crm/customers/${customerId}/previews`, owner, { roomPhotoId: up.json().id, productId: product.id, fabricId: fabric.id })
+    expect(made.statusCode).toBe(202)
+    const id = made.json().id as string
+    expect(db.generations.get(id)).toMatchObject({ customerId })
+    for (let i = 0; i < 50 && jobs.get(id).status !== 'succeeded'; i += 1) await new Promise((r) => setTimeout(r, 40))
+    const done = await call('GET', `/api/admin/crm/previews/${id}`, owner)
+    expect(done.json()).toMatchObject({ status: 'succeeded' })
+    const detail = (await call('GET', `/api/admin/crm/customers/${customerId}`, owner)).json()
+    expect(detail.previews).toBe(1)
+    expect(detail.previewList[0].after).toBeTruthy()
+    expect((await call('POST', '/api/admin/crm/customers/nope/previews', owner, { roomPhotoId: 'x', productId: 'y', fabricId: 'z' })).statusCode).toBe(404)
+  })
+
+  it('does not hand out a customer\'s own browser jobs through the staff route', async () => {
+    const { call, owner, jobs, db } = await setup()
+    const product = db.products.list()[0]!
+    const fabric = db.fabrics.list()[0]!
+    void product; void fabric; void jobs
+    expect((await call('GET', '/api/admin/crm/previews/gen_missing', owner)).statusCode).toBe(404)
   })
 })

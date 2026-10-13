@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { FileText, Search } from 'lucide-react'
+import { FileText, Search, Settings2 } from 'lucide-react'
 import { AdminPage } from '@/components/Admin/AdminPage'
 import { QuoteList } from '@/components/Quotes/QuoteList'
+import { QuoteSettingsSheet } from '@/components/Quotes/QuoteSettingsSheet'
 import { QuoteViewer } from '@/components/Quotes/QuoteViewer'
+import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { API_ENABLED } from '@/lib/api'
 import { STATUS_LABEL, formatToman } from '@/lib/quote'
+import { useAuthStore } from '@/store/auth.store'
 import { quotesService } from '@/services/quotes.service'
 import { QUOTE_STATUSES } from '@/types/quotes'
 import type { QuoteSummary } from '@/types/quotes'
@@ -25,6 +28,8 @@ export function QuotesPage() {
   const [query, setQuery] = useState('')
   const [items, setItems] = useState<QuoteSummary[] | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
+  const role = useAuthStore((s) => s.user?.role)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -44,7 +49,7 @@ export function QuotesPage() {
   const sum = items?.filter((q) => q.status === 'accepted').reduce((a, q) => a + q.total, 0) ?? 0
 
   return (
-    <AdminPage title="پیش‌فاکتورها" description="همه‌ی پیش‌فاکتورهای فروشگاه؛ برای نوشتن تازه، از پرونده‌ی مشتری شروع کنید.">
+    <AdminPage title="پیش‌فاکتورها" description="همه‌ی پیش‌فاکتورهای فروشگاه؛ برای نوشتن تازه، از پرونده‌ی مشتری شروع کنید." actions={(role === 'admin' || role === 'manager') && API_ENABLED ? <Button variant="outline" onClick={() => setSettingsOpen(true)}><Settings2 data-icon="inline-start" aria-hidden /> تنظیمات برگه</Button> : undefined}>
       {!API_ENABLED && <p className="rounded-lg bg-surface-soft p-4 text-label text-text-secondary">پیش‌فاکتور فقط وقتی برنامه به سرور وصل است کار می‌کند.</p>}
       <div className="flex flex-col gap-3">
         <div className="relative max-w-md">
@@ -74,6 +79,7 @@ export function QuotesPage() {
         </>
       )}
 
+      <QuoteSettingsSheet open={settingsOpen} onOpenChange={setSettingsOpen} />
       <QuoteViewer quoteId={openId} onClose={() => open(null)} onChanged={() => void load()} onOpen={open} />
     </AdminPage>
   )
