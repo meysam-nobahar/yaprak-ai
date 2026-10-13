@@ -17,9 +17,10 @@ Prices entered by hand per line; money stored as integer rial, shown as toman; V
 |---|---|---|
 | A | Staff accounts and roles, real profile/password, registeredBy on customers | done (v1.0.0) |
 | B | Quotes backend (model, numbering, pricing, discount, delivery, snapshot, settings/template store, tests) | done (v1.1.0) |
-| C | Admin UI: CRM tab, /admin/quotes, editor, A5 print, timeline, stage move | todo |
+| C | Admin UI: CRM tab, /admin/quotes, editor, A5 print, timeline, stage move | done (v1.2.0) |
 | D | Public /q/:token page, SMS/WhatsApp/Rubika/Bale sending, viewed status | todo |
 | E | Staff preview for in-store customers, template settings page, docs, final release | todo |
 
 ## Notes (append as you go)
 - B done: `yaprak-api/src/quotes/{jalali,pricing,types,service}.ts`, `routes/quotes.ts`, tables `quotes` + `quoteSettings`. Admin API: `GET/POST /api/admin/quotes`, `GET/PATCH/DELETE /:id`, `POST /:id/status` (sent|accepted|rejected|draft), `POST /:id/duplicate`, `GET/PUT /quotes/settings` (PUT admin+manager). Roles actually: admin / manager / support (not `staff`). Service exports for step D: `markViewed`, `publicView(q, template)`, `effectiveStatus`; token on `quote.token`. Fabric amount applies to the whole line (not × qty). Sending a quote moves the customer to «پیشنهاد قیمت», accepting to «خرید». History kind `quote` added (frontend TimelineKind needs it in step C).
+- C done: frontend `components/Quotes/{QuoteSheet,QuoteEditor,QuoteViewer,QuoteList,CustomerQuotes}.tsx`, `pages/admin/QuotesPage.tsx` (`/admin/quotes?q=<id>`), `services/quotes.service.ts`, `lib/{quote,quotePricing,jalali}.ts`, `types/quotes.ts`. CRM customer panel has a «پیش‌فاکتور» tab. Print = `QuotePrintCopy` portal + `printQuote()` (print CSS at end of index.css). `QuoteSheet` takes `QuoteSheetData` so step D's public page can reuse it. Viewer buttons for step D sharing go next to «چاپ» in `QuoteViewer.tsx`.

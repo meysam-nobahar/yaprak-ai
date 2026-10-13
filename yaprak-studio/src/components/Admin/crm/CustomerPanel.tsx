@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, Copy, History, ImageIcon, MessagesSquare, Pencil, Phone, Plus, StickyNote, UserRound, X } from 'lucide-react'
+import { Check, Copy, History, ImageIcon, MessagesSquare, Pencil, Phone, Plus, ReceiptText, StickyNote, UserRound, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { CustomerQuotes } from '@/components/Quotes/CustomerQuotes'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -151,8 +152,9 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
       </section>
 
       <Tabs defaultValue="overview" dir="rtl" className="gap-5">
-        <TabsList variant="line" className="grid w-full grid-cols-4 border-b border-border-soft p-0 group-data-horizontal/tabs:h-12">
+        <TabsList variant="line" className="grid w-full grid-cols-5 border-b border-border-soft p-0 group-data-horizontal/tabs:h-12">
           <TabsTrigger value="overview" className="h-12 gap-1.5 px-1 text-[13px]"><UserRound className="size-4" aria-hidden /> نمای کلی</TabsTrigger>
+          <TabsTrigger value="quotes" className="h-12 gap-1.5 px-1 text-[13px]"><ReceiptText className="size-4" aria-hidden /> پیش‌فاکتور</TabsTrigger>
           <TabsTrigger value="history" className="h-12 gap-1.5 px-1 text-[13px]"><History className="size-4" aria-hidden /> سوابق</TabsTrigger>
           <TabsTrigger value="previews" className="h-12 gap-1.5 px-1 text-[13px]"><ImageIcon className="size-4" aria-hidden /> تصاویر</TabsTrigger>
           <TabsTrigger value="notes" className="h-12 gap-1.5 px-1 text-[13px]"><StickyNote className="size-4" aria-hidden /> یادداشت</TabsTrigger>
@@ -247,6 +249,10 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
               </div>
             )}
           </Field>
+        </TabsContent>
+
+        <TabsContent value="quotes">
+          <CustomerQuotes customer={{ id: view.id, name: view.name, phone: view.phone }} onChanged={() => void load()} />
         </TabsContent>
 
         <TabsContent value="history">

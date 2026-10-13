@@ -338,3 +338,11 @@
     50% { transform: scale(1.04); opacity: 1; }
   }
 }
+
+/* Printing a quote: only the A5 sheet copy (appended to <body>) is printed, on a white page. */
+@media print {
+  body > *:not(.quote-print-root) { display: none !important; }
+  .quote-print-root { display: block !important; }
+  html, body { background: #fff !important; }
+  .quote-print-root .quote-sheet { margin: 0; }
+}

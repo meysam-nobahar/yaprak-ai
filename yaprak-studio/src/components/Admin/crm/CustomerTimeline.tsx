@@ -1,4 +1,4 @@
-import { ArrowRightLeft, ImageIcon, LogIn, MessageSquareText, MessagesSquare, StickyNote, Tag, UserCheck, UserPlus } from 'lucide-react'
+import { ArrowRightLeft, ImageIcon, LogIn, MessageSquareText, MessagesSquare, ReceiptText, StickyNote, Tag, UserCheck, UserPlus } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { dateTimeFa } from '@/components/Admin/crm/crm-utils'
 import type { TimelineEvent, TimelineKind } from '@/types/admin'
@@ -16,6 +16,7 @@ const ICON: Record<TimelineKind, LucideIcon> = {
   sms: MessageSquareText,
   note: StickyNote,
   chat: MessagesSquare,
+  quote: ReceiptText,
 }
 
 const KIND_LABEL: Record<TimelineKind, string> = {
@@ -29,6 +30,7 @@ const KIND_LABEL: Record<TimelineKind, string> = {
   sms: 'پیامک',
   note: 'یادداشت',
   chat: 'گفتگو',
+  quote: 'پیش‌فاکتور',
 }
 
 /** Everything that happened with this customer, newest first. */

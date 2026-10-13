@@ -192,3 +192,9 @@ Known limits / next:
 - Sending moves the customer to «پیشنهاد قیمت», acceptance to «خرید»; every step is written to the customer's history.
 - Settings (`/api/admin/quotes/settings`): A5 template JSON (versioned) and defaults for validity, VAT and terms.
 - Tests: `test/quotes.test.ts`; 176 backend tests pass.
+
+## Quotes admin UI (v1.2.0)
+- Customer file → tab «پیش‌فاکتور»: list, new quote, open. Editor (side sheet): lines from the catalog or typed by hand, quantity, unit price in toman, optional fabric per line (price per metre × metres, or a flat price), discount switch (percent or amount), VAT switch, validity days, Jalali delivery date with quick buttons + note, notes and terms, live totals.
+- Viewer: the real A5 sheet plus actions by state (edit, mark sent, accepted / rejected, back to draft or renew, copy, delete drafts, print).
+- `/admin/quotes`: every quote with status filters and search. Customer history shows quote events.
+- Printing uses a print-only copy of the sheet and the page size A5 (portrait or landscape from the template).

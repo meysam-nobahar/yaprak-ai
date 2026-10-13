@@ -1,0 +1,144 @@
+import { useCallback, useEffect, useState } from 'react'
+import { BadgeCheck, Copy, FilePenLine, Printer, RotateCcw, Send, Trash2, XCircle } from 'lucide-react'
+import { toast } from 'sonner'
+import { ToneBadge } from '@/components/Admin/ToneBadge'
+import { QuoteEditor } from '@/components/Quotes/QuoteEditor'
+import { QuotePrintCopy, QuoteSheet, printQuote } from '@/components/Quotes/QuoteSheet'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
+import { STATUS_LABEL, STATUS_TONE } from '@/lib/quote'
+import { quotesService } from '@/services/quotes.service'
+import type { Quote, QuoteSettings, QuoteStatus } from '@/types/quotes'
+import { toFa } from '@/utils/format'
+
+const errorText = (e: unknown) => (e instanceof Error ? e.message : 'انجام نشد.')
+
+interface Props {
+  quoteId: string | null
+  onClose: () => void
+  /** Called after anything changed (status, copy, delete) so lists can reload. */
+  onChanged: () => void
+  /** Opens another quote (after "copy"). */
+  onOpen: (id: string) => void
+}
+
+/** One quote: the A5 sheet and what can be done with it in its current state. */
+export function QuoteViewer({ quoteId, onClose, onChanged, onOpen }: Props) {
+  const [quote, setQuote] = useState<Quote | null>(null)
+  const [settings, setSettings] = useState<QuoteSettings | null>(null)
+  const [failed, setFailed] = useState<string | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+
+  const load = useCallback(async (id: string) => {
+    try {
+      const [q, s] = await Promise.all([quotesService.get(id), quotesService.settings()])
+      setQuote(q)
+      setSettings(s)
+      setFailed(null)
+    } catch (e) {
+      setFailed(errorText(e))
+    }
+  }, [])
+
+  useEffect(() => {
+    setQuote(null)
+    setFailed(null)
+    if (quoteId) void load(quoteId)
+  }, [quoteId, load])
+
+  const run = async (key: string, fn: () => Promise<void>) => {
+    setBusy(key)
+    try {
+      await fn()
+    } catch (e) {
+      toast.error('انجام نشد', { description: errorText(e) })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const setStatus = (status: Exclude<QuoteStatus, 'viewed' | 'expired'>, done: string) =>
+    run(status, async () => {
+      if (!quote) return
+      setQuote(await quotesService.setStatus(quote.id, status))
+      onChanged()
+      toast.success(done)
+    })
+
+  const open = Boolean(quoteId)
+  const status = quote?.status
+  const canEdit = status === 'draft'
+
+  return (
+    <>
+      <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+        <DialogContent dir="rtl" lang="fa" className="flex max-h-[92dvh] flex-col gap-0 p-0 sm:max-w-3xl">
+          <DialogHeader className="gap-1 border-b border-border-soft px-6 py-4 text-start">
+            <DialogTitle className="flex flex-wrap items-center gap-3">
+              {quote ? <bdi dir="ltr">{toFa(quote.number)}</bdi> : 'پیش‌فاکتور'}
+              {status && <ToneBadge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</ToneBadge>}
+            </DialogTitle>
+            <DialogDescription>{quote ? `${quote.customer.name} · نوشته‌ی ${quote.createdBy.name}` : 'در حال بارگذاری…'}</DialogDescription>
+          </DialogHeader>
+
+          <div className="min-h-0 flex-1 overflow-auto bg-surface-soft p-4 sm:p-6">
+            {failed && <p role="alert" className="rounded-lg bg-error/10 p-4 text-label text-error">{failed}</p>}
+            {!quote && !failed && <Skeleton className="mx-auto h-[420px] w-full max-w-[148mm] rounded-lg" />}
+            {quote && settings && <QuoteSheet quote={quote} template={settings.template} />}
+          </div>
+
+          {quote && settings && (
+            <div className="flex flex-wrap gap-2 border-t border-border-soft bg-surface px-6 py-4">
+              {canEdit && <Button onClick={() => setEditing(true)}><FilePenLine data-icon="inline-start" aria-hidden /> ویرایش</Button>}
+              {canEdit && <Button variant="outline" disabled={busy !== null} onClick={() => void setStatus('sent', 'به‌عنوان ارسال‌شده ثبت شد')}>{busy === 'sent' ? <Spinner data-icon="inline-start" /> : <Send data-icon="inline-start" aria-hidden />} ثبت به‌عنوان ارسال‌شده</Button>}
+              {(status === 'sent' || status === 'viewed') && (
+                <>
+                  <Button disabled={busy !== null} onClick={() => void setStatus('accepted', 'پیش‌فاکتور پذیرفته شد')}>{busy === 'accepted' ? <Spinner data-icon="inline-start" /> : <BadgeCheck data-icon="inline-start" aria-hidden />} مشتری پذیرفت</Button>
+                  <Button variant="outline" disabled={busy !== null} onClick={() => void setStatus('rejected', 'رد شد')}><XCircle data-icon="inline-start" aria-hidden /> مشتری رد کرد</Button>
+                </>
+              )}
+              {(status === 'sent' || status === 'viewed' || status === 'expired' || status === 'rejected') && (
+                <Button variant="outline" disabled={busy !== null} onClick={() => void setStatus('draft', 'به پیش‌نویس برگشت')}><RotateCcw data-icon="inline-start" aria-hidden /> برگشت به پیش‌نویس{status === 'expired' ? ' و تمدید' : ''}</Button>
+              )}
+              <Button variant="outline" onClick={() => printQuote(settings.template.orientation)}><Printer data-icon="inline-start" aria-hidden /> چاپ</Button>
+              <Button variant="outline" disabled={busy !== null} onClick={() => void run('copy', async () => { const c = await quotesService.duplicate(quote.id); onChanged(); toast.success(`کپی ساخته شد: ${toFa(c.number)}`); onOpen(c.id) })}>
+                {busy === 'copy' ? <Spinner data-icon="inline-start" /> : <Copy data-icon="inline-start" aria-hidden />} کپی
+              </Button>
+              {canEdit && <Button variant="ghost" className="ms-auto text-error hover:text-error" onClick={() => setConfirmDelete(true)}><Trash2 data-icon="inline-start" aria-hidden /> حذف</Button>}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {quote && settings && open && <QuotePrintCopy quote={quote} template={settings.template} />}
+
+      {quote && (
+        <QuoteEditor
+          open={editing}
+          onOpenChange={setEditing}
+          customer={{ id: quote.customerId, name: quote.customer.name, phone: quote.customer.phone }}
+          quote={quote}
+          onSaved={(q) => { setQuote(q); onChanged() }}
+        />
+      )}
+
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader className="text-start">
+            <AlertDialogTitle>این پیش‌نویس حذف شود؟</AlertDialogTitle>
+            <AlertDialogDescription>شماره‌ی پیش‌فاکتور دوباره استفاده نمی‌شود و حذف قابل بازگشت نیست.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:justify-start">
+            <AlertDialogAction onClick={() => void run('delete', async () => { if (!quote) return; await quotesService.remove(quote.id); setConfirmDelete(false); onChanged(); onClose(); toast.success('حذف شد') })}>حذف</AlertDialogAction>
+            <AlertDialogCancel>انصراف</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  )
+}
