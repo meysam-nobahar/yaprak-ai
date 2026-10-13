@@ -139,7 +139,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-2">
       <span className="text-[#80857D]">{label}</span>
-      <span className="font-semibold">{value}</span>
+      <bdi dir="ltr" className="font-semibold">{value}</bdi>
     </div>
   )
 }

@@ -26,6 +26,7 @@ const ProjectsPage = page(() => import('./pages/admin/ProjectsPage'), 'ProjectsP
 const AssistantPage = page(() => import('./pages/admin/AssistantPage'), 'AssistantPage')
 const AdminAccountPage = page(() => import('./pages/admin/AdminAccountPage'), 'AdminAccountPage')
 const QuotesPage = page(() => import('./pages/admin/QuotesPage'), 'QuotesPage')
+const PublicQuotePage = page(() => import('./pages/PublicQuotePage'), 'PublicQuotePage')
 const SettingsPage = page(() => import('./pages/admin/SettingsPage'), 'SettingsPage')
 
 /** New route = new page: start at the top instead of inheriting the previous scroll position. */
@@ -50,6 +51,7 @@ function App() {
           <Route path="/studio" element={<StudioPage />} />
           <Route path="/result" element={<ResultPage />} />
 
+          <Route path="/q/:token" element={<PublicQuotePage />} />
           <Route path="/admin/login" element={<LoginPage />} />
           <Route path="/admin" element={<RequireAuth />}>
             <Route index element={<DashboardPage />} />

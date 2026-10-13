@@ -29,6 +29,7 @@ import type { AdapterFactory } from './messaging/service'
 import { registerCustomers } from './routes/customers'
 import type { Ctx } from './routes/context'
 import { registerPublic } from './routes/public'
+import { registerQuotesPublic } from './routes/quotes'
 import type { Storage } from './storage'
 
 export interface AppDeps {
@@ -105,6 +106,7 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
   const conversations = new ConversationService(db, settings, chat)
   const ctx: Ctx = { config, db, storage, jobs, chat, settings, sms, otp, conversations, messaging }
   registerPublic(app, ctx)
+  registerQuotesPublic(app, ctx)
   registerAdmin(app, ctx)
   registerCustomers(app, ctx)
   registerChat(app, ctx)

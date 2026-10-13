@@ -384,6 +384,22 @@ export class MessagingService {
     }
   }
 
+  /** A one-off message from the team to a customer who linked the bot. Tells the caller why nothing was sent instead of throwing. */
+  async sendToCustomer(customerId: string, text: string, id: ChannelId = 'bale'): Promise<'sent' | 'not-linked' | 'offline'> {
+    const identity = this.deps.db.identities.find((i) => i.channel === id && i.customerId === customerId && i.status === 'active')
+    if (!identity) return 'not-linked'
+    const adapter = this.adapter(id)
+    if (!adapter) return 'offline'
+    try {
+      await adapter.sendText(identity.chatId, text)
+      this.deps.db.identities.upsert({ ...identity, lastSentAt: new Date().toISOString() })
+      return 'sent'
+    } catch (e) {
+      this.noteFailure(identity, e)
+      return 'offline'
+    }
+  }
+
   /** Called when a preview finishes: whoever linked the bot from that browser or account receives it. Never throws. */
   async deliverResult(job: GenerationJob): Promise<void> {
     try {

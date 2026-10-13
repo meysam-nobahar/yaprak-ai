@@ -198,3 +198,8 @@ Known limits / next:
 - Viewer: the real A5 sheet plus actions by state (edit, mark sent, accepted / rejected, back to draft or renew, copy, delete drafts, print).
 - `/admin/quotes`: every quote with status filters and search. Customer history shows quote events.
 - Printing uses a print-only copy of the sheet and the page size A5 (portrait or landscape from the template).
+
+## Sending quotes and the customer's page (v1.3.0)
+- «ارسال برای مشتری» in the quote viewer: SMS (sms.ir, logged in the SMS history), Bale (only if the customer linked the bot), WhatsApp (opens `wa.me` with the text), Rubika (copies the text), copy link. Sharing a draft marks it «ارسال‌شده» and moves the customer to «پیشنهاد قیمت».
+- Public page `/q/:token`: the same A5 sheet, print / save as PDF from the browser, shows an expiry notice; drafts are hidden; the first open turns the status to «دیده‌شده» and is written to the customer's history. The token is long and random; the public JSON has no internal ids or staff account.
+- Link base: `PUBLIC_BASE_URL` if set, otherwise the address the team member is using.

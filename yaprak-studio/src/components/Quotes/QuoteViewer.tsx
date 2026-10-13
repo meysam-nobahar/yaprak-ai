@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BadgeCheck, Copy, FilePenLine, Printer, RotateCcw, Send, Trash2, XCircle } from 'lucide-react'
+import { BadgeCheck, ChevronDown, Copy, FilePenLine, Link2, MessageCircle, MessageSquareText, Printer, RotateCcw, Send, Share2, Trash2, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { ToneBadge } from '@/components/Admin/ToneBadge'
 import { QuoteEditor } from '@/components/Quotes/QuoteEditor'
@@ -7,10 +7,12 @@ import { QuotePrintCopy, QuoteSheet, printQuote } from '@/components/Quotes/Quot
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { STATUS_LABEL, STATUS_TONE } from '@/lib/quote'
 import { quotesService } from '@/services/quotes.service'
+import type { ShareChannel } from '@/services/quotes.service'
 import type { Quote, QuoteSettings, QuoteStatus } from '@/types/quotes'
 import { toFa } from '@/utils/format'
 
@@ -70,6 +72,28 @@ export function QuoteViewer({ quoteId, onClose, onChanged, onOpen }: Props) {
       toast.success(done)
     })
 
+  const share = (channel: ShareChannel) =>
+    run('share', async () => {
+      if (!quote) return
+      const r = await quotesService.share(quote.id, channel)
+      setQuote(r.quote)
+      onChanged()
+      if (channel === 'whatsapp') {
+        const intl = quote.customer.phone.replace(/\D/g, '').replace(/^0/, '98')
+        window.open(`https://wa.me/${intl}?text=${encodeURIComponent(r.text)}`, '_blank', 'noopener')
+        toast.success('واتس‌اپ باز شد؛ پیام را بفرستید')
+      } else if (channel === 'rubika' || channel === 'link') {
+        try {
+          await navigator.clipboard.writeText(channel === 'link' ? r.url : r.text)
+          toast.success(channel === 'link' ? 'لینک کپی شد' : 'متن پیام کپی شد؛ در روبیکا بچسبانید')
+        } catch {
+          toast.message('کپی خودکار نشد', { description: r.url })
+        }
+      } else {
+        toast.success(channel === 'sms' ? 'پیامک ارسال شد' : 'با بله ارسال شد')
+      }
+    })
+
   const open = Boolean(quoteId)
   const status = quote?.status
   const canEdit = status === 'draft'
@@ -104,6 +128,21 @@ export function QuoteViewer({ quoteId, onClose, onChanged, onOpen }: Props) {
               )}
               {(status === 'sent' || status === 'viewed' || status === 'expired' || status === 'rejected') && (
                 <Button variant="outline" disabled={busy !== null} onClick={() => void setStatus('draft', 'به پیش‌نویس برگشت')}><RotateCcw data-icon="inline-start" aria-hidden /> برگشت به پیش‌نویس{status === 'expired' ? ' و تمدید' : ''}</Button>
+              )}
+              {(status === 'draft' || status === 'sent' || status === 'viewed') && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant={status === 'draft' ? 'default' : 'outline'} disabled={busy !== null}>{busy === 'share' ? <Spinner data-icon="inline-start" /> : <Share2 data-icon="inline-start" aria-hidden />} ارسال برای مشتری <ChevronDown data-icon="inline-end" aria-hidden /></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-60">
+                    <DropdownMenuItem onSelect={() => void share('sms')}><MessageSquareText aria-hidden /> پیامک به {toFa(quote.customer.phone)}</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void share('bale')}><MessageCircle aria-hidden /> بله (اگر ربات را وصل کرده)</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void share('whatsapp')}><MessageCircle aria-hidden /> واتس‌اپ</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void share('rubika')}><Send aria-hidden /> روبیکا (کپی متن)</DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => void share('link')}><Link2 aria-hidden /> کپی لینک</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
               <Button variant="outline" onClick={() => printQuote(settings.template.orientation)}><Printer data-icon="inline-start" aria-hidden /> چاپ</Button>
               <Button variant="outline" disabled={busy !== null} onClick={() => void run('copy', async () => { const c = await quotesService.duplicate(quote.id); onChanged(); toast.success(`کپی ساخته شد: ${toFa(c.number)}`); onOpen(c.id) })}>

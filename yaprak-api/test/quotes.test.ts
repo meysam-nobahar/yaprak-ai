@@ -167,3 +167,74 @@ describe('quotes API', () => {
     expect((await call('PUT', '/api/admin/quotes/settings', staff, s)).statusCode).toBe(403)
   })
 })
+
+describe('sharing and the public page', () => {
+  const body = (customerId: string) => ({ customerId, lines: [{ name: 'مبل میلان', qty: 1, unitPrice: 50_000_000 }] })
+
+  it('hides drafts from the link, then shows a shared quote once and marks it viewed', async () => {
+    const { app, call, owner, customerId, db } = await setup()
+    const q = (await call('POST', '/api/admin/quotes', owner, body(customerId))).json()
+    expect((await app.inject({ method: 'GET', url: `/api/public/quotes/${q.token}` })).statusCode).toBe(404)
+    expect((await app.inject({ method: 'GET', url: '/api/public/quotes/not-a-token' })).statusCode).toBe(404)
+
+    const shared = await call('POST', `/api/admin/quotes/${q.id}/share`, owner, { channel: 'link' })
+    expect(shared.json().url).toContain(`/q/${q.token}`)
+    expect(shared.json().quote.status).toBe('draft')
+
+    await call('POST', `/api/admin/quotes/${q.id}/status`, owner, { status: 'sent' })
+    const page = await app.inject({ method: 'GET', url: `/api/public/quotes/${q.token}` })
+    expect(page.statusCode).toBe(200)
+    const view = page.json()
+    expect(view).toMatchObject({ number: q.number, status: 'viewed', totals: { total: 50_000_000 }, template: { paper: 'A5' } })
+    for (const secret of ['token', 'customerId', 'createdBy', 'id', 'revision']) expect(view).not.toHaveProperty(secret)
+    expect(db.quotes.get(q.id)).toMatchObject({ status: 'viewed' })
+    expect((await call('GET', `/api/admin/quotes/${q.id}`, owner)).json().status).toBe('viewed')
+    expect((await app.inject({ method: 'GET', url: `/api/public/quotes/${q.token}` })).json().status).toBe('viewed')
+  })
+
+  it('texts the link to the customer and moves a draft to sent', async () => {
+    const { call, owner, customerId, sms, db } = await setup()
+    const q = (await call('POST', '/api/admin/quotes', owner, body(customerId))).json()
+    const r = await call('POST', `/api/admin/quotes/${q.id}/share`, owner, { channel: 'sms' })
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ delivered: true, quote: { status: 'sent' } })
+    const sent = (sms as unknown as { outbox: { mobile: string; text: string }[] }).outbox.at(-1)!
+    expect(sent.mobile).toBe('09121112233')
+    expect(sent.text).toContain(q.number)
+    expect(sent.text).toContain(`/q/${q.token}`)
+    expect(db.smsLog.list().at(-1)).toMatchObject({ ok: true, customerId })
+    expect(db.customers.get(customerId)!.stage).toBe('quotation')
+  })
+
+  it('records whatsapp and rubika shares without sending anything, and refuses expired quotes', async () => {
+    const { call, owner, customerId, sms, db } = await setup()
+    const q = (await call('POST', '/api/admin/quotes', owner, body(customerId))).json()
+    const before = (sms as unknown as { outbox: unknown[] }).outbox.length
+    const w = await call('POST', `/api/admin/quotes/${q.id}/share`, owner, { channel: 'whatsapp' })
+    expect(w.json()).toMatchObject({ delivered: false, quote: { status: 'sent' } })
+    expect((sms as unknown as { outbox: unknown[] }).outbox.length).toBe(before)
+    expect((await call('POST', `/api/admin/quotes/${q.id}/share`, owner, { channel: 'rubika' })).statusCode).toBe(200)
+    db.quotes.upsert({ ...db.quotes.get(q.id)!, validUntil: new Date(Date.now() - 1000).toISOString() })
+    expect((await call('POST', `/api/admin/quotes/${q.id}/share`, owner, { channel: 'sms' })).statusCode).toBe(409)
+  })
+
+  it('sends through Bale only to customers who linked the bot', async () => {
+    const sent: string[] = []
+    const adapter = { name: 'bale', async sendText(chat: string, text: string) { sent.push(`${chat}|${text}`); return { messageId: '1' } } }
+    const ctx = await makeApp({ messagingAdapter: (() => adapter) as never })
+    const login = await ctx.app.inject({ method: 'POST', url: '/api/auth/login', payload: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } })
+    const owner = login.json().token as string
+    const call = (url: string, payload: object) => ctx.app.inject({ method: 'POST', url, headers: { authorization: `Bearer ${owner}` }, payload })
+    const c = (await call('/api/admin/crm/customers', { name: 'مشتری بله', phone: '09123334455' })).json()
+    const q = (await call('/api/admin/quotes', body(c.id))).json()
+    expect((await call(`/api/admin/quotes/${q.id}/share`, { channel: 'bale' })).statusCode).toBe(409)
+
+    ctx.messaging.save({ token: '123456789:AAFakeTokenForTestsOnly' })
+    ctx.db.identities.upsert({ id: 'idn-1', channel: 'bale', chatId: '777', customerId: c.id, status: 'active', newsletter: false, linkedAt: new Date().toISOString(), lastSeenAt: new Date().toISOString() })
+    const ok = await call(`/api/admin/quotes/${q.id}/share`, { channel: 'bale' })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.json()).toMatchObject({ delivered: true, quote: { status: 'sent' } })
+    expect(sent[0]).toContain('777|')
+    expect(sent[0]).toContain(`/q/${q.token}`)
+  })
+})
