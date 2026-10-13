@@ -75,7 +75,7 @@ function crmView(db: Db, c: Customer) {
   }
 }
 
-type Kind = 'signup' | 'login' | 'preview' | 'stage' | 'owner' | 'tags' | 'sms' | 'note' | 'lead' | 'chat'
+type Kind = 'signup' | 'login' | 'preview' | 'stage' | 'owner' | 'tags' | 'sms' | 'note' | 'lead' | 'chat' | 'quote'
 
 /** Everything known about one customer, in time order, for the profile's history tab. */
 function detailView(db: Db, c: Customer) {

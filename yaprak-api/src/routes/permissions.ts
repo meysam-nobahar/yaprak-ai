@@ -27,7 +27,7 @@ const under = (...prefixes: string[]) => (_m: string, path: string) => prefixes.
 const RULES: Rule[] = [
   {
     roles: ['admin'],
-    match: under('/api/admin/settings', '/api/admin/messaging', '/api/admin/chat/models', '/api/admin/image/models', '/api/admin/prompt', '/api/admin/system', '/api/admin/assistant/prompt', '/api/admin/assistant/preview', '/api/admin/quote-templates'),
+    match: under('/api/admin/settings', '/api/admin/messaging', '/api/admin/chat/models', '/api/admin/image/models', '/api/admin/prompt', '/api/admin/system', '/api/admin/assistant/prompt', '/api/admin/assistant/preview'),
   },
   { roles: ['admin'], match: (m, p) => WRITE.has(m) && p.startsWith('/api/admin/team') },
   {
@@ -35,6 +35,8 @@ const RULES: Rule[] = [
     match: (m, p) => WRITE.has(m) && ['/api/admin/products', '/api/admin/fabrics', '/api/admin/collections', '/api/admin/categories', '/api/admin/uploads'].some((x) => p === x || p.startsWith(`${x}/`)),
   },
   { roles: ['admin', 'manager'], match: under('/api/admin/sms') },
+  // the sheet's look and the default terms; everyone may read them (they print quotes), the sales lead edits them
+  { roles: ['admin', 'manager'], match: (m, p) => WRITE.has(m) && p === '/api/admin/quotes/settings' },
   { roles: ['admin', 'manager'], match: (m, p) => m === 'POST' && /^\/api\/admin\/projects\/[^/]+\/archive$/.test(p) },
 ]
 

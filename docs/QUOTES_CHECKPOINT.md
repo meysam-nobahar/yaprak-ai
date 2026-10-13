@@ -16,9 +16,10 @@ Prices entered by hand per line; money stored as integer rial, shown as toman; V
 | Step | What | State |
 |---|---|---|
 | A | Staff accounts and roles, real profile/password, registeredBy on customers | done (v1.0.0) |
-| B | Quotes backend (model, numbering, pricing, discount, delivery, snapshot, settings/template store, tests) | todo |
+| B | Quotes backend (model, numbering, pricing, discount, delivery, snapshot, settings/template store, tests) | done (v1.1.0) |
 | C | Admin UI: CRM tab, /admin/quotes, editor, A5 print, timeline, stage move | todo |
 | D | Public /q/:token page, SMS/WhatsApp/Rubika/Bale sending, viewed status | todo |
 | E | Staff preview for in-store customers, template settings page, docs, final release | todo |
 
 ## Notes (append as you go)
+- B done: `yaprak-api/src/quotes/{jalali,pricing,types,service}.ts`, `routes/quotes.ts`, tables `quotes` + `quoteSettings`. Admin API: `GET/POST /api/admin/quotes`, `GET/PATCH/DELETE /:id`, `POST /:id/status` (sent|accepted|rejected|draft), `POST /:id/duplicate`, `GET/PUT /quotes/settings` (PUT admin+manager). Roles actually: admin / manager / support (not `staff`). Service exports for step D: `markViewed`, `publicView(q, template)`, `effectiveStatus`; token on `quote.token`. Fabric amount applies to the whole line (not × qty). Sending a quote moves the customer to «پیشنهاد قیمت», accepting to «خرید». History kind `quote` added (frontend TimelineKind needs it in step C).

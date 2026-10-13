@@ -3,6 +3,7 @@ import path from 'node:path'
 import type { StoredSettings } from '../settings'
 import type { Category } from '../catalog/categories'
 import type { ChannelConfig, ChannelIdentity, LinkToken } from '../messaging/types'
+import type { Quote, QuoteSettings } from '../quotes/types'
 import type { AdminUser, ChatMessageRecord, Collection, Conversation, Customer, Fabric, GenerationJob, OtpRecord, Product, SmsLogEntry, Upload } from '../contracts'
 
 interface Data {
@@ -22,9 +23,11 @@ interface Data {
   channels: ChannelConfig[]
   identities: ChannelIdentity[]
   linkTokens: LinkToken[]
+  quotes: Quote[]
+  quoteSettings: QuoteSettings[]
 }
 
-const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [], otps: [], smsLog: [], conversations: [], messages: [], categories: [], channels: [], identities: [], linkTokens: [] })
+const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [], otps: [], smsLog: [], conversations: [], messages: [], categories: [], channels: [], identities: [], linkTokens: [], quotes: [], quoteSettings: [] })
 
 export class Table<T extends { id: string }> {
   constructor(
@@ -81,6 +84,8 @@ export interface Db {
   channels: Table<ChannelConfig>
   identities: Table<ChannelIdentity>
   linkTokens: Table<LinkToken>
+  quotes: Table<Quote>
+  quoteSettings: Table<QuoteSettings>
   flush(): Promise<void>
 }
 
@@ -167,6 +172,8 @@ export async function createDb(file?: string): Promise<Db> {
     channels: new Table(data.channels, schedule),
     identities: new Table(data.identities, schedule),
     linkTokens: new Table(data.linkTokens, schedule),
+    quotes: new Table(data.quotes, schedule),
+    quoteSettings: new Table(data.quoteSettings, schedule),
     async flush() {
       clearTimeout(timer)
       await write()

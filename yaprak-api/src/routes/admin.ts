@@ -12,6 +12,7 @@ import { registerConversationsAdmin } from './conversations'
 import { registerMessagingAdmin } from './messaging'
 import { makeAdminGuard } from './auth-guard'
 import { registerTeamAdmin } from './team'
+import { registerQuotesAdmin } from './quotes'
 import { registerCategoriesAdmin } from './categories'
 import { resolveGuidance } from '../catalog/categories'
 import { registerCrmAdmin } from './crm'
@@ -52,6 +53,7 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
     registerMessagingAdmin(admin, ctx)
     registerCategoriesAdmin(admin, ctx)
     registerTeamAdmin(admin, ctx)
+    registerQuotesAdmin(admin, ctx)
 
     /* products */
     admin.get('/api/admin/products', async () => db.products.list())

@@ -185,3 +185,10 @@ Known limits / next:
 - **My account:** `/admin/account` — real name, email and password change (the old fake profile form is gone). The owner account is created from `ADMIN_EMAIL`/`ADMIN_PASSWORD`; after the password is changed in the panel the env value no longer overrides it unless `RESET_ADMIN_PASSWORD=true`.
 - **registeredBy:** customers added by hand store who registered them and show «ثبت‌شده توسط …».
 - Tests: `test/team.test.ts`; 165 backend tests pass.
+
+## Quotes backend (v1.1.0)
+- Module `yaprak-api/src/quotes/` (Jalali dates, pricing, types, service) + `routes/quotes.ts`. Money is integer rial; totals are always computed by the server (line = qty × unit price + fabric; subtotal − discount = taxable; optional VAT on the taxable amount).
+- Number `PF-<jalali year>-<4 digits>`; statuses draft → sent → viewed → accepted/rejected, «expired» is computed from the validity date; only drafts are edited or deleted, a sent quote is reopened to draft first (an expired one gets a fresh window).
+- Sending moves the customer to «پیشنهاد قیمت», acceptance to «خرید»; every step is written to the customer's history.
+- Settings (`/api/admin/quotes/settings`): A5 template JSON (versioned) and defaults for validity, VAT and terms.
+- Tests: `test/quotes.test.ts`; 176 backend tests pass.

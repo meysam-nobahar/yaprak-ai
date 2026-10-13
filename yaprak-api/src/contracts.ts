@@ -277,7 +277,7 @@ export interface CustomerNote {
 export interface CustomerEvent {
   id: string
   at: string
-  kind: 'stage' | 'owner' | 'tags' | 'sms'
+  kind: 'stage' | 'owner' | 'tags' | 'sms' | 'quote'
   text: string
   by: string
 }
