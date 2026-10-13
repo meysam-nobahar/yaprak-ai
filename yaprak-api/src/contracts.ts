@@ -177,6 +177,11 @@ export interface AdminUser {
   email: string
   role: 'admin' | 'manager' | 'support'
   passwordHash: string
+  /** False = cannot sign in (the person left the team). Missing means active. */
+  active?: boolean
+  createdAt?: string
+  /** Set when the person (or a manager) changed the password; the environment password no longer overrides it. */
+  passwordChangedAt?: string
 }
 
 export interface Customer {
@@ -195,6 +200,8 @@ export interface Customer {
   source?: string
   /** Added by a team member; the person has not signed up yet, so there is no account to sign in to. */
   lead?: boolean
+  /** The team member who registered this customer (in store, by hand). Empty when the customer signed up alone. */
+  registeredBy?: { id: string; name: string }
   /** Changes made by the team (stage, owner, tags, messages), newest first. */
   history?: CustomerEvent[]
   /** What the assistant remembers about this customer between conversations. */

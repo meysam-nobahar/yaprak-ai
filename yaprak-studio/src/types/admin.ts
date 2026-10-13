@@ -38,6 +38,8 @@ export interface CrmCustomer {
   registered?: boolean
   /** How many previews this customer has built. */
   previews?: number
+  /** Staff member who registered this customer in the store. */
+  registeredBy?: { id: string; name: string }
 }
 
 export type TimelineKind = 'signup' | 'login' | 'preview' | 'stage' | 'owner' | 'tags' | 'sms' | 'note' | 'lead' | 'chat'

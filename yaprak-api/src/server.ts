@@ -88,11 +88,12 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
   })
 
   seedCatalogIfEmpty(db)
-  const admin = db.users.find((u) => u.email === config.ADMIN_EMAIL)
-  // An explicitly configured ADMIN_PASSWORD is the source of truth and is re-applied on every boot.
-  if (!admin || !config.generatedAdminPassword) {
-    db.users.upsert({ ...(admin ?? { id: 'adm-1', name: 'مدیر یاپراک', email: config.ADMIN_EMAIL, role: 'admin' as const }), passwordHash: hashPassword(config.ADMIN_PASSWORD) })
-  }
+  const owner = db.users.find((u) => u.email === config.ADMIN_EMAIL)
+  // The owner account always exists, is an active manager of everything, and starts with ADMIN_PASSWORD. Once someone changes
+  // the password in the panel the environment value no longer overrides it, unless RESET_ADMIN_PASSWORD=true (lost password).
+  const useEnvPassword = !owner || (!config.generatedAdminPassword && (!owner.passwordChangedAt || config.RESET_ADMIN_PASSWORD === 'true'))
+  const base = owner ?? { id: 'adm-1', name: 'مدیر یاپراک', email: config.ADMIN_EMAIL, passwordHash: '', createdAt: new Date().toISOString() }
+  db.users.upsert({ ...base, role: 'admin', active: true, passwordHash: useEnvPassword ? hashPassword(config.ADMIN_PASSWORD) : base.passwordHash })
 
   const settings = new SettingsService(db, config)
   const provider = deps.provider ?? new DynamicImageProvider(settings)

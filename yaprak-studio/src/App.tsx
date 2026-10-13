@@ -24,6 +24,7 @@ const FabricsPage = page(() => import('./pages/admin/FabricsPage'), 'FabricsPage
 const CollectionsPage = page(() => import('./pages/admin/CollectionsPage'), 'CollectionsPage')
 const ProjectsPage = page(() => import('./pages/admin/ProjectsPage'), 'ProjectsPage')
 const AssistantPage = page(() => import('./pages/admin/AssistantPage'), 'AssistantPage')
+const AdminAccountPage = page(() => import('./pages/admin/AdminAccountPage'), 'AdminAccountPage')
 const SettingsPage = page(() => import('./pages/admin/SettingsPage'), 'SettingsPage')
 
 /** New route = new page: start at the top instead of inheriting the previous scroll position. */
@@ -59,6 +60,7 @@ function App() {
             <Route path="projects" element={<ProjectsPage />} />
             <Route path="assistant" element={<AssistantPage />} />
             <Route path="settings" element={<SettingsPage />} />
+            <Route path="account" element={<AdminAccountPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/start" replace />} />

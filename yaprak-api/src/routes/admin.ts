@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { FastifyInstance, FastifyRequest } from 'fastify'
+import type { FastifyInstance } from 'fastify'
 import { CollectionInputSchema, FabricInputSchema, LoginSchema, ProductInputSchema } from '../contracts'
 import type { Collection, Fabric, Product, Upload } from '../contracts'
 import { verifyPassword } from '../db/seed'
@@ -10,6 +10,8 @@ import { z } from 'zod'
 import { buildPrompt, TEMPLATE_VARS, validateTemplate } from '../generation/prompts'
 import { registerConversationsAdmin } from './conversations'
 import { registerMessagingAdmin } from './messaging'
+import { makeAdminGuard } from './auth-guard'
+import { registerTeamAdmin } from './team'
 import { registerCategoriesAdmin } from './categories'
 import { resolveGuidance } from '../catalog/categories'
 import { registerCrmAdmin } from './crm'
@@ -30,21 +32,14 @@ const imageUrl = (u: string) => u.startsWith('/') && !u.startsWith('//')
 
 export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
   const { config, db, storage, settings } = ctx
-  const guard = async (req: FastifyRequest) => {
-    try {
-      const claims = await req.jwtVerify<{ role?: string }>()
-      if (claims.role === 'customer') throw unauthorized()
-    } catch {
-      throw unauthorized()
-    }
-  }
+  const guard = makeAdminGuard(db)
   const noStore = { 'cache-control': 'no-store' }
 
   app.post('/api/auth/login', { config: { rateLimit: { max: 8, timeWindow: '1 minute' } } }, async (req, reply) => {
     const { email, password } = LoginSchema.parse(req.body)
     const user = db.users.find((u) => u.email.toLowerCase() === email.toLowerCase())
     // Same message for unknown user and wrong password.
-    if (!user || !verifyPassword(password, user.passwordHash)) throw unauthorized('ایمیل یا رمز عبور درست نیست.')
+    if (!user || user.active === false || !verifyPassword(password, user.passwordHash)) throw unauthorized('ایمیل یا رمز عبور درست نیست.')
     const token = app.jwt.sign({ sub: user.id, role: user.role }, { expiresIn: '12h' })
     return reply.headers(noStore).send({ token, user: { id: user.id, name: user.name, email: user.email, role: user.role } })
   })
@@ -56,6 +51,7 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
     registerConversationsAdmin(admin, ctx)
     registerMessagingAdmin(admin, ctx)
     registerCategoriesAdmin(admin, ctx)
+    registerTeamAdmin(admin, ctx)
 
     /* products */
     admin.get('/api/admin/products', async () => db.products.list())

@@ -17,6 +17,8 @@ const schema = z.object({
   JWT_SECRET: z.string().min(32).optional(),
   ADMIN_EMAIL: z.string().email().default('admin@yaprak.ir'),
   ADMIN_PASSWORD: z.string().min(8).optional(),
+  /** true: put the ADMIN_PASSWORD back on the owner account at boot even if the password was changed in the panel (lost-password recovery). */
+  RESET_ADMIN_PASSWORD: z.enum(['true', 'false']).optional(),
 
   IMAGE_PROVIDER: z.enum(['mock', 'gemini', 'kie', 'openrouter']).optional(),
   OPENROUTER_API_KEY: z.string().min(10).optional(),

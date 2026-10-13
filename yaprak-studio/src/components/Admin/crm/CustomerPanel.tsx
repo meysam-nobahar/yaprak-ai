@@ -134,6 +134,7 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
           {view.badge && <ToneBadge tone={view.badge.tone}>{view.badge.label}</ToneBadge>}
           {typeof view.age === 'number' && <Badge variant="secondary" className="h-6 rounded-full px-3 text-caption">{toFa(view.age)} ساله</Badge>}
           {view.source && <Badge variant="secondary" className="h-6 rounded-full px-3 text-caption">{view.source}</Badge>}
+          {view.registeredBy && <Badge variant="outline" className="h-6 rounded-full px-3 text-caption">ثبت‌شده توسط {view.registeredBy.name}</Badge>}
         </div>
         <div className="flex gap-2">
           <Button asChild variant="outline" size="sm" className="flex-1"><a href={`tel:${view.phone}`}><Phone data-icon="inline-start" aria-hidden /> تماس</a></Button>

@@ -178,3 +178,10 @@ Known limits / next:
 - **Admin:** Products → «دسته‌بندی‌ها» (tree, order, hidden/active, product counts, policy at a glance, add sub-category) and a sheet to edit everything including «پرامپت نهایی» (the server's real prompt for a product of that category). Product form has a category picker.
 - **Customer:** the first question is now «چه مبلی می‌خواهید؟» with picture cards for categories that hold products (skippable); recommendations show only that kind (with chips to switch, and a notice when none is on sale); the studio sofa list has the same chips. Room type moved to a small control beside the photo.
 - Tests: `test/categories.test.ts` (13); 160 backend tests pass.
+
+## Staff accounts and roles (v1.0.0)
+- **Roles:** admin (مدیر کل), manager (سرپرست فروش), support (کارمند فروش). One permission table on the server (`routes/permissions.ts`), enforced by `routes/auth-guard.ts` on every admin request; the user is loaded from the DB per request, so deactivating someone or changing a role takes effect at once. The panel hides what a role cannot open (`lib/adminAccess.ts`) and refreshes the role from `/api/admin/me` on load.
+- **Team:** Settings → «تیم» (admin only): add a member (one-time temporary password), change role, deactivate, reset password. Last admin and self-deactivation are protected.
+- **My account:** `/admin/account` — real name, email and password change (the old fake profile form is gone). The owner account is created from `ADMIN_EMAIL`/`ADMIN_PASSWORD`; after the password is changed in the panel the env value no longer overrides it unless `RESET_ADMIN_PASSWORD=true`.
+- **registeredBy:** customers added by hand store who registered them and show «ثبت‌شده توسط …».
+- Tests: `test/team.test.ts`; 165 backend tests pass.

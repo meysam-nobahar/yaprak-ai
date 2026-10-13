@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Bell, ChevronDown, Filter, Home, Layers, Leaf, LogOut, MessageSquare, Package, PenLine, Search, Settings, Sparkles, SwatchBook, Users,
+  Bell, ChevronDown, Filter, Home, Layers, Leaf, LogOut, MessageSquare, Package, PenLine, Search, Settings, Sparkles, UserRound, SwatchBook, Users,
 } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -18,6 +18,8 @@ import {
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { crmService } from '@/services/crm.service'
 import { adminMiscService, markNotificationsRead } from '@/services/adminOps.service'
+import { adminTeamService } from '@/services/adminTeam.service'
+import { canOpenAdminPath, ROLE_LABEL } from '@/lib/adminAccess'
 import { useAuthStore } from '@/store/auth.store'
 import { useAdminUi } from '@/store/adminUi.store'
 import { usePageEnter } from '@/lib/motion'
@@ -39,7 +41,6 @@ const NAV = [
   { to: '/admin/settings', label: 'تنظیمات', icon: Settings },
 ]
 
-const ROLE_LABEL: Record<TeamMember['role'], string> = { admin: 'مدیر سیستم', manager: 'مدیر فروش', support: 'پشتیبان' }
 
 function initials(name: string) {
   return name.trim().charAt(0)
@@ -57,7 +58,7 @@ function Logo() {
   )
 }
 
-function SearchPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+function SearchPalette({ open, onOpenChange, role }: { open: boolean; onOpenChange: (v: boolean) => void; role: TeamMember['role'] }) {
   const navigate = useNavigate()
   const [customers, setCustomers] = useState<CrmCustomer[]>([])
 
@@ -87,7 +88,7 @@ function SearchPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (v
       <CommandList dir="rtl">
         <CommandEmpty>موردی پیدا نشد.</CommandEmpty>
         <CommandGroup heading="بخش‌ها">
-          {NAV.map((n) => (
+          {NAV.filter((n) => canOpenAdminPath(role, n.to)).map((n) => (
             <CommandItem key={n.to} value={`بخش ${n.label}`} onSelect={() => go(n.to)}>
               <n.icon aria-hidden /> {n.label}
             </CommandItem>
@@ -215,7 +216,8 @@ function UserMenu({ user, onLogout }: { user: TeamMember; onLogout: () => void }
           <span className="text-caption font-normal text-text-muted" dir="ltr">{user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => navigate('/admin/settings')}><Settings aria-hidden /> تنظیمات</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => navigate('/admin/account')}><UserRound aria-hidden /> حساب من</DropdownMenuItem>
+        {canOpenAdminPath(user.role, '/admin/settings') && <DropdownMenuItem onSelect={() => navigate('/admin/settings')}><Settings aria-hidden /> تنظیمات</DropdownMenuItem>}
         <DropdownMenuItem onSelect={onLogout} className="text-error focus:text-error"><LogOut aria-hidden /> خروج از حساب</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -233,7 +235,7 @@ function AppSidebar({ user, onLogout }: { user: TeamMember; onLogout: () => void
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
-              {NAV.map((n) => {
+              {NAV.filter((n) => canOpenAdminPath(user.role, n.to)).map((n) => {
                 const active = n.end ? pathname === n.to : pathname.startsWith(n.to)
                 return (
                   <SidebarMenuItem key={n.to}>
@@ -303,11 +305,20 @@ function AdminLayout({ user }: { user: TeamMember }) {
   const [searchOpen, setSearchOpen] = useState(false)
   const { pathname } = useLocation()
   const scope = usePageEnter()
+  const login = useAuthStore((s) => s.login)
+
+  // The role may have changed since the last sign-in (or the account was switched off): ask the server who we are.
+  useEffect(() => {
+    adminTeamService.me().then((me) => { if (me.role !== user.role || me.name !== user.name) login({ ...user, name: me.name, email: me.email, role: me.role }) }).catch((e: { status?: number }) => { if (e?.status === 401 || e?.status === 403) onLogout() })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const onLogout = () => {
     logout()
     navigate('/admin/login', { replace: true })
   }
+
+  if (!canOpenAdminPath(user.role, pathname)) return <Navigate to="/admin" replace />
 
   return (
     <TooltipProvider>
@@ -321,7 +332,7 @@ function AdminLayout({ user }: { user: TeamMember }) {
             </main>
           </SidebarInset>
         </div>
-        <SearchPalette open={searchOpen} onOpenChange={setSearchOpen} />
+        <SearchPalette open={searchOpen} onOpenChange={setSearchOpen} role={user.role} />
       </SidebarProvider>
     </TooltipProvider>
   )

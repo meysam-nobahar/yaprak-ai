@@ -15,3 +15,4 @@ export const conflict = (code: string, message: string) => new AppError(409, cod
 /** The free allowance is used up: the app opens the sign-up form on this code. */
 export const signupRequired = (message: string) => new AppError(401, 'SIGNUP_REQUIRED', message)
 export const tooMany = (message: string) => new AppError(429, 'RATE_LIMITED', message)
+export const forbidden = (message = 'دسترسی به این بخش برای شما مجاز نیست.') => new AppError(403, 'FORBIDDEN', message)

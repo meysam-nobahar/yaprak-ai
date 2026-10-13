@@ -60,6 +60,7 @@ function crmView(db: Db, c: Customer) {
     phone: c.mobile,
     stage: stageOf(c),
     ownerId: c.ownerId,
+    registeredBy: c.registeredBy ?? null,
     tags: c.tags ?? [],
     product: last?.snapshot.product.name,
     fabric: last ? { name: last.snapshot.fabric.name, hex: last.snapshot.fabric.hex } : undefined,
@@ -111,10 +112,7 @@ function detailView(db: Db, c: Customer) {
 const TagsSchema = z.array(z.string().trim().min(1).max(24)).max(12)
 
 export function registerCrmAdmin(admin: FastifyInstance, { db }: Ctx) {
-  const who = (req: { user?: unknown }): string => {
-    const sub = (req.user as { sub?: string } | undefined)?.sub
-    return (sub && db.users.get(sub)?.name) || 'تیم'
-  }
+  const who = (req: { adminUser?: { name: string } }): string => req.adminUser?.name || 'تیم'
   const find = (id: string) => {
     const c = db.customers.get(id)
     if (!c) throw notFound('مشتری پیدا نشد.')
@@ -138,7 +136,7 @@ export function registerCrmAdmin(admin: FastifyInstance, { db }: Ctx) {
     const mobile = normalizeMobile(body.phone)
     if (!mobile) throw badRequest('INVALID_MOBILE', 'شمارهٔ موبایل را درست وارد کنید.')
     if (db.customers.find((c) => c.mobile === mobile)) throw conflict('CUSTOMER_EXISTS', 'مشتری با این شماره قبلاً ثبت شده است.')
-    const c = db.customers.upsert({ id: `cus-${randomUUID().slice(0, 8)}`, mobile, name: body.name, createdAt: new Date().toISOString(), stage: body.stage ?? 'new', source: body.source || 'ثبت دستی', lead: true })
+    const c = db.customers.upsert({ id: `cus-${randomUUID().slice(0, 8)}`, mobile, name: body.name, createdAt: new Date().toISOString(), stage: body.stage ?? 'new', source: body.source || 'ثبت دستی', lead: true, registeredBy: req.adminUser ? { id: req.adminUser.id, name: req.adminUser.name } : undefined })
     return reply.code(201).send(crmView(db, c))
   })
 
@@ -170,7 +168,6 @@ export function registerCrmAdmin(admin: FastifyInstance, { db }: Ctx) {
   })
 
   /* team (the admin accounts that exist on the server) */
-  admin.get('/api/admin/team', async () => db.users.list().map((u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, active: true })))
 
   /* notifications, derived from what happened recently; "read" is remembered by the browser */
   admin.get('/api/admin/notifications', async () => {

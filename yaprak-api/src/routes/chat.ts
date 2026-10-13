@@ -5,6 +5,7 @@ import type { ChatProvider } from '../chat/types'
 import { MockChat } from '../chat/mock'
 import { buildAssistantPrompt } from '../assistant/prompt'
 import { adminSystemPrompt } from '../chat/prompt'
+import { makeAdminGuard } from './auth-guard'
 import { clientIdOf } from './context'
 import type { Ctx } from './context'
 
@@ -72,15 +73,7 @@ export function registerChat(app: FastifyInstance, { config, db, chat, settings 
   })
 
   app.register(async (admin) => {
-    admin.addHook('onRequest', async (req) => {
-      const { unauthorized } = await import('../lib/errors')
-      try {
-        const claims = await req.jwtVerify<{ role: string }>()
-        if (claims.role === 'customer') throw unauthorized()
-      } catch {
-        throw unauthorized()
-      }
-    })
+    admin.addHook('onRequest', makeAdminGuard(db))
     admin.post('/api/admin/assistant', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req, reply) => {
       const body = ChatBodySchema.parse(req.body)
       return pipe(origins, chat, fallback, adminSystemPrompt(db), body.messages, req, reply)
