@@ -208,3 +208,9 @@ Known limits / next:
 - A team member can build the sofa-in-room preview for a customer standing in the shop (no account needed): customer file → «تصاویر» → «ساخت پیش‌نمایش برای این مشتری». Photos and jobs are stored under the customer and appear in their file.
 - `/admin/quotes` → «تنظیمات برگه» (admin and sales lead): brand, seller details, A5 orientation, what the sheet shows, signature labels, footer, default validity, VAT and terms, with a live sample of the sheet.
 - Guide for the team and developers: `docs/QUOTES.md`. 182 backend tests pass.
+
+## OpenRouter as the only AI connection (v1.5.0)
+- New module `yaprak-api/src/openrouter/` (client, errors, curated catalog, image provider, chat); see `docs/OPENROUTER.md`. Images use OpenRouter's dedicated Image API with `input_references`, an aspect ratio matched to the customer's photo, resolution and quality — each only if the model supports it (capabilities read from `/images/models`). The number of reference photos follows the model's limit, so the prompt never promises a dropped photo.
+- Chat and room analysis use the same key (chat fallback through OpenRouter's `models` list). KIE, direct Gemini and CleanAPIs are removed from code, settings, docs and env; an older database keeps only the OpenRouter key.
+- Admin: Settings → «مدل‌ها و پرامپت» has one OpenRouter card (key, test), curated image-model cards with tier, note and reference limit, optional fallback, quality/size, chat and analysis models. Only the curated models can be chosen.
+- `npm run openrouter:check` verifies the key and models (optionally one real picture). Empty `KEY=` lines in `.env` no longer break startup. 198 backend tests.

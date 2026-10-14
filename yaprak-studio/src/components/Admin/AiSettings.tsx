@@ -10,7 +10,7 @@ import { aiSystemService } from '@/services/aiSystem.service'
 import type { AiJobRow, AiSystemInfo } from '@/services/aiSystem.service'
 import { toFa } from '@/utils/format'
 
-const PROVIDER_LABEL = { openrouter: 'OpenRouter', kie: 'KIE.AI', gemini: 'Google Gemini', mock: 'حالت آفلاین (بدون هوش مصنوعی)' } as const
+const PROVIDER_LABEL = { openrouter: 'OpenRouter', mock: 'حالت آفلاین (بدون هوش مصنوعی)' } as const
 const STATUS: Record<AiJobRow['status'], { label: string; tone: string }> = {
   queued: { label: 'در صف', tone: 'bg-surface-soft text-text-secondary' },
   running: { label: 'در حال ساخت', tone: 'bg-brand-sage/60 text-brand-green' },
@@ -66,13 +66,14 @@ export function AiSettings() {
         <Card data-anim="block">
           <CardHeader className="px-6">
             <CardTitle className="flex items-center gap-2"><Cpu className="size-5 text-brand-green" aria-hidden />سرویس ساخت تصویر</CardTitle>
-            <CardDescription>برای تغییر این موارد، فایل تنظیمات سرور را ویرایش کنید و سرور را دوباره اجرا کنید.</CardDescription>
+            <CardDescription>مدل و کلید را در تب «مدل‌ها و پرامپت» تغییر دهید؛ بدون راه‌اندازی دوباره‌ی سرور اعمال می‌شود.</CardDescription>
           </CardHeader>
           <CardContent className="px-6">
             <Row label="سرویس‌دهنده">{PROVIDER_LABEL[provider.name]}</Row>
             <Row label="مدل"><bdi dir="ltr">{provider.model}</bdi></Row>
+            <Row label="مدل جایگزین">{provider.fallbackModel ? <bdi dir="ltr">{provider.fallbackModel}</bdi> : '—'}</Row>
             <Row label="کلید API">
-              {provider.keyConfigured === null ? '—' : provider.keyConfigured
+              {provider.keyConfigured
                 ? <span className="flex items-center gap-2 text-brand-green"><KeyRound className="size-4" aria-hidden /><bdi dir="ltr">{provider.keyHint}</bdi></span>
                 : <span className="text-error">تنظیم نشده</span>}
             </Row>
@@ -101,14 +102,10 @@ export function AiSettings() {
           <CardDescription>دستیار مشتری در صفحه‌ی نتیجه و دستیار پنل مدیریت از این سرویس پاسخ می‌گیرند. اگر در دسترس نباشد، پاسخ‌های ساده‌ی آفلاین نمایش داده می‌شود.</CardDescription>
         </CardHeader>
         <CardContent className="px-6">
-          <Row label="سرویس‌دهنده">{info.chat.provider === 'cleanapis' ? 'CleanAPIs' : 'حالت آفلاین (قانون‌محور)'}</Row>
+          <Row label="سرویس‌دهنده">{info.chat.provider === 'openrouter' ? 'OpenRouter' : 'حالت آفلاین (قانون‌محور)'}</Row>
           <Row label="مدل اصلی"><bdi dir="ltr">{info.chat.model}</bdi></Row>
           <Row label="مدل جایگزین">{info.chat.fallbackModel ? <bdi dir="ltr">{info.chat.fallbackModel}</bdi> : '—'}</Row>
-          <Row label="کلید API">
-            {info.chat.keyConfigured
-              ? <span className="flex items-center gap-2 text-brand-green"><KeyRound className="size-4" aria-hidden /><bdi dir="ltr">{info.chat.keyHint}</bdi></span>
-              : <span className="text-text-muted">تنظیم نشده</span>}
-          </Row>
+          <Row label="تحلیل عکس اتاق">{info.analysis.enabled ? <bdi dir="ltr">{info.analysis.model}</bdi> : 'خاموش'}</Row>
           <Row label="گفتگوی صوتی">با موتور گفتار مرورگر (فارسی)</Row>
           <Row label="مشتریان ثبت‌نام‌شده">{toFa(info.customers)}</Row>
         </CardContent>

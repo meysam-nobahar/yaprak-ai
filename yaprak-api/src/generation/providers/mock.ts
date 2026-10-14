@@ -17,6 +17,10 @@ export class MockProvider implements ImageProvider {
   readonly name = 'mock'
   constructor(private readonly delayMs = 2500) {}
 
+  async limits() {
+    return { maxReferences: 14 }
+  }
+
   async generate(req: ProviderRequest): Promise<ProviderResult> {
     await sleep(this.delayMs, req.signal)
 

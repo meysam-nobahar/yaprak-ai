@@ -7,21 +7,20 @@ async function adminHeaders() {
   return { ...ctx, h: { authorization: `Bearer ${token}` } }
 }
 
-describe('admin chat models endpoint', () => {
-  it('lists available chat models from the gateway', async () => {
+describe('admin model catalog endpoint', () => {
+  it('lists only the curated models, with nothing from OpenRouter needed', async () => {
     const { app, h } = await adminHeaders()
-    const res = await app.inject({ method: 'GET', url: '/api/admin/chat/models', headers: h })
-    // May be 200 (ok) or 400-500 (gateway unavailable), but must never be 401 (auth failure)
-    expect([200, 400, 500]).toContain(res.statusCode)
-    if (res.statusCode === 200) {
-      const models = res.json() as any[]
-      expect(Array.isArray(models)).toBe(true)
-    }
+    const res = await app.inject({ method: 'GET', url: '/api/admin/openrouter/models', headers: h })
+    expect(res.statusCode).toBe(200)
+    const { image, chat } = res.json()
+    expect(image.map((m: { id: string }) => m.id)).toContain('google/gemini-3-pro-image')
+    expect(image.every((m: { maxReferences: number }) => m.maxReferences >= 3)).toBe(true)
+    expect(chat.length).toBeGreaterThan(1)
   })
 
   it('requires admin authentication', async () => {
     const { app } = await makeApp()
-    expect((await app.inject({ method: 'GET', url: '/api/admin/chat/models' })).statusCode).toBe(401)
+    expect((await app.inject({ method: 'GET', url: '/api/admin/openrouter/models' })).statusCode).toBe(401)
   })
 })
 
@@ -154,43 +153,18 @@ CUSTOMER NOTES
 })
 
 describe('admin settings mutation with live effect', () => {
-  it('changes chat model and new jobs use the new model', async () => {
+  it('changes the chat model and the change persists', async () => {
     const { app, h } = await adminHeaders()
-    // Update settings
-    const update = await app.inject({
-      method: 'PUT',
-      url: '/api/admin/settings',
-      headers: h,
-      payload: { chat: { model: 'gpt-4-turbo' } },
-    })
+    const update = await app.inject({ method: 'PUT', url: '/api/admin/settings', headers: h, payload: { openrouter: { chatModel: 'anthropic/claude-sonnet-5.5' } } })
     expect(update.statusCode).toBe(200)
-    expect(update.json().chat.model).toBe('gpt-4-turbo')
-
-    // Verify the change persists
+    expect(update.json().openrouter.chat.model).toBe('anthropic/claude-sonnet-5.5')
     const read = await app.inject({ method: 'GET', url: '/api/admin/settings', headers: h })
-    expect(read.json().chat.model).toBe('gpt-4-turbo')
+    expect(read.json().openrouter.chat.model).toBe('anthropic/claude-sonnet-5.5')
   })
 
-  it('switches image provider and validates key requirement', async () => {
+  it('refuses a model that is not in the curated list', async () => {
     const { app, h } = await adminHeaders()
-    // Try to switch without a key - should fail
-    const fail = await app.inject({
-      method: 'PUT',
-      url: '/api/admin/settings',
-      headers: h,
-      payload: { image: { provider: 'kie' } },
-    })
-    expect(fail.statusCode).toBe(400)
-    expect(fail.json().error.code).toBe('KEY_REQUIRED')
-
-    // Switch with a key - should succeed
-    const ok = await app.inject({
-      method: 'PUT',
-      url: '/api/admin/settings',
-      headers: h,
-      payload: { image: { provider: 'kie', kieApiKey: 'test-key-12345' } },
-    })
-    expect(ok.statusCode).toBe(200)
-    expect(ok.json().image.provider).toBe('kie')
+    const res = await app.inject({ method: 'PUT', url: '/api/admin/settings', headers: h, payload: { openrouter: { imageModel: 'some/other-model' } } })
+    expect(res.statusCode).toBe(400)
   })
 })

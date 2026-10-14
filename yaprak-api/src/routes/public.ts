@@ -19,10 +19,10 @@ export async function readUpload(req: import('fastify').FastifyRequest): Promise
   return buf
 }
 
-export function registerPublic(app: FastifyInstance, { config, db, storage, jobs }: Ctx) {
+export function registerPublic(app: FastifyInstance, { config, db, storage, jobs, settings }: Ctx) {
   /** Returns the customer id (or undefined) and enforces sign-in when the server requires it. */
   const who = (req: import('fastify').FastifyRequest) => customerIdOf(req)
-  app.get('/api/health', async () => ({ ok: true, provider: config.provider, time: new Date().toISOString() }))
+  app.get('/api/health', async () => ({ ok: true, ai: settings.effective().openrouter.apiKey ? 'openrouter' : 'offline', time: new Date().toISOString() }))
 
   /* catalog (read-only) */
   app.get('/api/catalog/products', async () => db.products.filter((p) => p.status === 'active'))

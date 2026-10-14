@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CleanApisChat } from '../src/chat/cleanapis'
+import { OpenRouterChat } from '../src/openrouter/chat'
+import { OpenRouterClient } from '../src/openrouter/client'
 import { ChatError } from '../src/chat/types'
 import { customerSystemPrompt } from '../src/chat/prompt'
 import type { MockSms } from '../src/sms/mock'
@@ -47,7 +48,9 @@ describe('chat', () => {
   })
 })
 
-describe('CleanApisChat', () => {
+const orChat = (fetchImpl: typeof fetch, model = 'm1', fallback?: string) => new OpenRouterChat(new OpenRouterClient({ apiKey: 'k'.repeat(12), fetchImpl }), model, fallback)
+
+describe('OpenRouterChat', () => {
   const sse = (...chunks: string[]) =>
     new Response(new ReadableStream({ start(c) { chunks.forEach((x) => c.enqueue(new TextEncoder().encode(x))); c.close() } }), { status: 200 })
   const delta = (s: string) => `data: ${JSON.stringify({ choices: [{ delta: { content: s } }] })}\n\n`
@@ -56,23 +59,27 @@ describe('CleanApisChat', () => {
   it('parses streamed deltas split across chunks', async () => {
     const line = delta('سلام ')
     const fetchImpl = (async () => sse(line.slice(0, 20), line.slice(20) + delta('دوست'), 'data: [DONE]\n\n')) as unknown as typeof fetch
-    const chat = new CleanApisChat({ apiKey: 'k'.repeat(12), model: 'm1', fetchImpl })
+    const chat = orChat(fetchImpl)
     expect(await collect(chat.stream({ system: 's', messages: [{ role: 'user', content: 'hi' }] }))).toBe('سلام دوست')
   })
 
-  it('falls back to the second model when the first is down, but not on auth errors', async () => {
-    const used: string[] = []
+  it('sends both models in one request, and one model when there is no fallback', async () => {
+    const bodies: { models?: string[]; model?: string }[] = []
     const fetchImpl = (async (_u: string, init: RequestInit) => {
-      const model = (JSON.parse(String(init.body)) as { model: string }).model
-      used.push(model)
-      return model === 'm1' ? new Response('bad gateway', { status: 502 }) : sse(delta('ok'), 'data: [DONE]\n\n')
+      bodies.push(JSON.parse(String(init.body)))
+      return sse(delta('ok'), 'data: [DONE]\n\n')
     }) as unknown as typeof fetch
-    const chat = new CleanApisChat({ apiKey: 'k'.repeat(12), model: 'm1', fallbackModel: 'm2', fetchImpl })
-    expect(await collect(chat.stream({ system: 's', messages: [{ role: 'user', content: 'hi' }] }))).toBe('ok')
-    expect(used).toEqual(['m1', 'm2'])
+    const turn = { system: 's', messages: [{ role: 'user' as const, content: 'hi' }] }
+    expect(await collect(orChat(fetchImpl, 'm1', 'm2').stream(turn))).toBe('ok')
+    expect(await collect(orChat(fetchImpl, 'm1').stream(turn))).toBe('ok')
+    expect(bodies[0]!.models).toEqual(['m1', 'm2'])
+    expect(bodies[1]).toMatchObject({ model: 'm1' })
+    expect(bodies[1]!.models).toBeUndefined()
+  })
 
-    const denied = new CleanApisChat({ apiKey: 'k'.repeat(12), model: 'm1', fallbackModel: 'm2', fetchImpl: (async () => new Response('no', { status: 401 })) as unknown as typeof fetch })
-    await expect(collect(denied.stream({ system: 's', messages: [{ role: 'user', content: 'hi' }] }))).rejects.toBeInstanceOf(ChatError)
+  it('reports a rejected key as AUTH', async () => {
+    const denied = orChat((async () => new Response(JSON.stringify({ error: { code: 401, message: 'no' } }), { status: 401 })) as unknown as typeof fetch, 'm1', 'm2')
+    await expect(collect(denied.stream({ system: 's', messages: [{ role: 'user', content: 'hi' }] }))).rejects.toMatchObject({ code: 'AUTH' })
   })
 })
 
@@ -82,7 +89,7 @@ describe('chat gateway problems', () => {
 
   it('treats an error event inside the stream (e.g. billing) as a failure', async () => {
     const fetchImpl = (async () => sse('data: {"error":{"message":"Billing verification failed."}}\n\ndata: [DONE]\n\n')) as unknown as typeof fetch
-    const chat = new CleanApisChat({ apiKey: 'k'.repeat(12), model: 'm1', fetchImpl })
+    const chat = orChat(fetchImpl)
     await expect(collect(chat.stream({ system: 's', messages: [{ role: 'user', content: 'hi' }] }))).rejects.toBeInstanceOf(ChatError)
   })
 

@@ -137,8 +137,8 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
       const { target } = z.object({ target: z.enum(['image', 'chat']) }).parse(req.body)
       return settings.test(target)
     })
-    admin.get('/api/admin/chat/models', async () => settings.chatModels())
-    admin.get('/api/admin/image/models', async () => settings.imageModels())
+    /* the models the admin may choose from, with what OpenRouter says about them right now */
+    admin.get('/api/admin/openrouter/models', async () => settings.modelCatalog())
     admin.post('/api/admin/prompt/preview', async (req) => {
       const body = z.object({ template: z.string().max(8000).optional(), productId: z.string(), fabricId: z.string(), categoryId: z.string().nullish(), notes: z.string().max(500).optional() }).parse(req.body)
       const product = db.products.get(body.productId)
@@ -165,15 +165,16 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
 
     admin.get('/api/admin/system', async () => {
       const s = settings.view()
-      const imageKey = { kie: s.image.kieKey, gemini: s.image.geminiKey, openrouter: s.image.openrouterKey, mock: undefined }[s.image.provider]
-      const model = { kie: s.image.kieModel, gemini: s.image.geminiModel, openrouter: s.image.openrouterModel, mock: 'mock-compositor' }[s.image.provider]
+      const o = s.openrouter
+      const offline = !o.key.configured
       const jobs = db.generations.list()
       const done = jobs.filter((j) => j.status === 'succeeded')
       const day = Date.now() - 24 * 3600 * 1000
       return {
-        provider: { name: s.image.provider, model, keyConfigured: s.image.provider === 'mock' ? null : Boolean(imageKey?.configured), keyHint: imageKey?.hint ?? null },
+        provider: { name: offline ? 'mock' : 'openrouter', model: offline ? 'mock-compositor' : o.image.model, fallbackModel: offline ? null : o.image.fallbackModel, keyConfigured: o.key.configured, keyHint: o.key.hint },
         prompt: { version: s.prompt.version },
-        chat: { provider: s.chat.key.configured ? 'cleanapis' : 'mock', model: s.chat.key.configured ? s.chat.model : 'rules', fallbackModel: s.chat.key.configured ? s.chat.fallbackModel : null, keyConfigured: s.chat.key.configured, keyHint: s.chat.key.hint },
+        chat: { provider: offline ? 'mock' : 'openrouter', model: offline ? 'rules' : o.chat.model, fallbackModel: offline ? null : o.chat.fallbackModel },
+        analysis: { enabled: !offline && o.analysis.enabled, model: o.analysis.model },
         customers: db.customers.size,
         limits: { concurrency: config.GENERATION_CONCURRENCY, timeoutSeconds: Math.round(config.GENERATION_TIMEOUT_MS / 1000), maxAttempts: config.GENERATION_MAX_ATTEMPTS, dailyPerClient: config.DAILY_GENERATIONS_PER_CLIENT },
         stats: {

@@ -20,8 +20,8 @@ The app is served on port 8080 (`WEB_PORT`). Put an HTTPS reverse proxy (Caddy, 
 
 - `web` (nginx) serves the built React app and proxies `/api`, `/files`, `/images` to `api`.
 - `api` keeps its database, uploads and generated images in the `yaprak-data` volume. Back this volume up.
-- Admin login: `ADMIN_EMAIL` / `ADMIN_PASSWORD` at `/admin/login`. Image and chat keys, models and the prompt are editable in Admin > Settings > Models & prompt; keys set there are stored in the data volume.
-- Image generation uses OpenRouter by default (add credits at openrouter.ai and paste the key in Admin > Settings > Models & prompt). Google Gemini (billing enabled) and KIE are selectable there too; each service keeps its own key and model.
+- Admin login: `ADMIN_EMAIL` / `ADMIN_PASSWORD` at `/admin/login`. The OpenRouter key, models and the prompt are editable in Admin > Settings; keys set there are stored in the data volume.
+- All AI (images, chat, room analysis) goes through OpenRouter. Add credits at openrouter.ai and paste one key in Admin > Settings > OpenRouter (or set `OPENROUTER_API_KEY`); choose the models there from the curated list. The key is stored in the data volume.
 - Local development: see `yaprak-api/README.md` and `yaprak-studio/README.md`.
 
 ## Bale bot (Admin > Settings > Bots)

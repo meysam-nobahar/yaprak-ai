@@ -20,14 +20,14 @@ const schema = z.object({
   /** true: put the ADMIN_PASSWORD back on the owner account at boot even if the password was changed in the panel (lost-password recovery). */
   RESET_ADMIN_PASSWORD: z.enum(['true', 'false']).optional(),
 
-  IMAGE_PROVIDER: z.enum(['mock', 'gemini', 'kie', 'openrouter']).optional(),
+  /** OpenRouter is the only AI service (images, chat, room analysis). Without a key the app runs offline until one is entered here or in Admin > Settings. */
   OPENROUTER_API_KEY: z.string().min(10).optional(),
-  OPENROUTER_IMAGE_MODEL: z.string().default('google/gemini-2.5-flash-image'),
   OPENROUTER_BASE_URL: z.string().url().default('https://openrouter.ai/api/v1'),
-  GEMINI_API_KEY: z.string().min(10).optional(),
-  KIE_API_KEY: z.string().min(10).optional(),
-  KIE_IMAGE_MODEL: z.string().default('google/nano-banana-edit'),
-  GEMINI_IMAGE_MODEL: z.string().default('gemini-2.5-flash-image'),
+  /** Defaults for the models; the admin panel overrides them. Only models from src/openrouter/catalog.ts are accepted. */
+  OPENROUTER_IMAGE_MODEL: z.string().optional(),
+  OPENROUTER_IMAGE_FALLBACK_MODEL: z.string().optional(),
+  OPENROUTER_CHAT_MODEL: z.string().optional(),
+  OPENROUTER_CHAT_FALLBACK_MODEL: z.string().optional(),
 
   /** Public origin of this API (e.g. https://api.yaprak.ir). When set, the image provider fetches photos from it directly instead of using an upload host. */
   PUBLIC_BASE_URL: z.string().url().optional(),
@@ -35,10 +35,6 @@ const schema = z.object({
   MESSAGING_DRY_RUN: z.enum(['true', 'false']).optional(),
   /** Encrypts saved bot tokens; falls back to JWT_SECRET (changing either one means re-entering the tokens). */
   MESSAGING_SECRET_KEY: z.string().min(16).optional(),
-  CLEANAPIS_API_KEY: z.string().min(10).optional(),
-  CLEANAPIS_BASE_URL: z.string().url().default('https://cleanapis.com/v1'),
-  CHAT_MODEL: z.string().default('gemini-3.7-flash'),
-  CHAT_FALLBACK_MODEL: z.string().default('gpt-5.6-luna'),
 
   /** Images a visitor may create on one device before signing up (editable in the admin panel). */
   FREE_GENERATIONS: z.coerce.number().int().min(0).max(1000).default(2),
@@ -62,12 +58,12 @@ export type Config = Omit<z.infer<typeof schema>, 'JWT_SECRET' | 'ADMIN_PASSWORD
   dataDir: string
   assetsDir: string
   webDir?: string
-  provider: 'mock' | 'gemini' | 'kie' | 'openrouter'
   messagingDryRun: boolean
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = schema.safeParse(env)
+  // "KEY=" lines copied from .env.example mean "not set", not an invalid empty value
+  const parsed = schema.safeParse(Object.fromEntries(Object.entries(env).filter(([, v]) => v !== '')))
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')
     throw new Error(`Invalid environment: ${issues}`)
@@ -79,11 +75,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error('JWT_SECRET (32+ chars) and ADMIN_PASSWORD (8+ chars) are required in production.')
   }
 
-  // OpenRouter is the default service; without its key the app runs offline until a key is entered in the admin panel.
-  const provider = e.IMAGE_PROVIDER ?? (e.OPENROUTER_API_KEY ? 'openrouter' : e.NODE_ENV !== 'test' ? 'openrouter' : e.KIE_API_KEY ? 'kie' : e.GEMINI_API_KEY ? 'gemini' : 'mock')
-  if (provider === 'kie' && !e.KIE_API_KEY) throw new Error('IMAGE_PROVIDER=kie needs KIE_API_KEY.')
-  if (provider === 'gemini' && !e.GEMINI_API_KEY) throw new Error('IMAGE_PROVIDER=gemini needs GEMINI_API_KEY.')
-
   return {
     ...e,
     JWT_SECRET: e.JWT_SECRET ?? randomBytes(32).toString('hex'),
@@ -92,7 +83,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     dataDir: path.resolve(e.DATA_DIR),
     assetsDir: path.resolve(e.ASSETS_DIR),
     webDir: e.WEB_DIR ? path.resolve(e.WEB_DIR) : undefined,
-    provider,
     messagingDryRun: e.MESSAGING_DRY_RUN ? e.MESSAGING_DRY_RUN === 'true' : !production,
   }
 }

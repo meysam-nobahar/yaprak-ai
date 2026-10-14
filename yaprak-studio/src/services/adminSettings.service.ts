@@ -6,12 +6,42 @@ export interface KeyState {
   source: 'admin' | 'env' | 'none'
 }
 
-export type ImageService = 'mock' | 'kie' | 'gemini' | 'openrouter'
+export type Tier = 'quality' | 'balanced' | 'fast'
+export type Quality = 'auto' | 'low' | 'medium' | 'high'
+export type Resolution = 'auto' | '1K' | '2K' | '4K'
 
-export interface ImageModelInfo {
+/** One model the admin may choose (the list is fixed in the server code). */
+export interface ImageModelOption {
   id: string
-  name: string
+  label: string
+  tier: Tier
   note: string
+  maxReferences: number
+}
+
+export interface ChatModelOption {
+  id: string
+  label: string
+  tier: Tier
+  note: string
+}
+
+/** The same models with what OpenRouter says about them right now. */
+export interface ImageModelLive extends ImageModelOption {
+  /** null = OpenRouter could not be asked (no key, offline). */
+  available: boolean | null
+  aspectRatios: string[]
+  resolutions: string[]
+  qualities: string[]
+}
+
+export interface OpenRouterView {
+  key: KeyState
+  ready: boolean
+  image: { model: string; fallbackModel: string | null; quality: Quality; resolution: Resolution }
+  chat: { model: string; fallbackModel: string | null }
+  analysis: { enabled: boolean; model: string }
+  catalog: { image: ImageModelOption[]; chat: ChatModelOption[]; qualities: Quality[]; resolutions: Resolution[] }
 }
 
 export interface AuthSettings {
@@ -98,9 +128,7 @@ export interface AssistantView extends AssistantConfig {
 }
 
 export interface AdminSettings {
-  image: { provider: ImageService; providerSource: 'admin' | 'env'; kieModel: string; geminiModel: string; openrouterModel: string; kieKey: KeyState; geminiKey: KeyState; openrouterKey: KeyState }
-  chat: { model: string; fallbackModel: string; baseUrl: string; key: KeyState }
-  analysis: { enabled: boolean; model: string }
+  openrouter: OpenRouterView
   auth: AuthSettings
   sms: SmsView
   assistant: AssistantView
@@ -113,9 +141,17 @@ export interface AdminSettings {
 
 /** `undefined` = unchanged, `null` = remove the override and fall back to the server environment. */
 export interface SettingsPatch {
-  image?: { provider?: ImageService | null; kieModel?: string | null; geminiModel?: string | null; openrouterModel?: string | null; kieApiKey?: string | null; geminiApiKey?: string | null; openrouterApiKey?: string | null }
-  chat?: { model?: string | null; fallbackModel?: string | null; apiKey?: string | null; baseUrl?: string | null }
-  analysis?: { enabled?: boolean | null; model?: string | null }
+  openrouter?: {
+    apiKey?: string | null
+    imageModel?: string | null
+    imageFallbackModel?: string | null
+    quality?: Quality | null
+    resolution?: Resolution | null
+    chatModel?: string | null
+    chatFallbackModel?: string | null
+    analysisEnabled?: boolean | null
+    analysisModel?: string | null
+  }
   auth?: Partial<AuthSettings>
   /** `null` puts every assistant setting back to the defaults. */
   assistant?: Partial<AssistantConfig> | null
@@ -123,19 +159,13 @@ export interface SettingsPatch {
   promptTemplate?: string | null
 }
 
-export interface ChatModelInfo {
-  id: string
-  vision: boolean
-  webSearch: boolean
-}
-
 export interface IAdminSettingsService {
   /** null when the app runs without a server. */
   load(): Promise<AdminSettings | null>
   save(patch: SettingsPatch): Promise<AdminSettings>
   test(target: 'image' | 'chat'): Promise<{ ok: boolean; message: string }>
-  chatModels(): Promise<ChatModelInfo[]>
-  imageModels(): Promise<ImageModelInfo[]>
+  /** The curated models with their live capabilities. */
+  openrouterModels(): Promise<{ image: ImageModelLive[]; chat: ChatModelOption[] }>
   testSms(target: 'credit' | 'otp', mobile?: string): Promise<{ ok: boolean; message: string }>
   sendSms(input: SmsSendInput): Promise<{ sent: number; invalid: string[]; cost: number; scheduled: boolean }>
   smsLog(): Promise<SmsLogEntry[]>
@@ -149,8 +179,7 @@ const offline: IAdminSettingsService = {
   load: async () => null,
   save: async () => { throw new Error('سرور متصل نیست.') },
   test: async () => ({ ok: false, message: 'سرور متصل نیست.' }),
-  chatModels: async () => [],
-  imageModels: async () => [],
+  openrouterModels: async () => ({ image: [], chat: [] }),
   testSms: async () => ({ ok: false, message: 'سرور متصل نیست.' }),
   sendSms: async () => { throw new Error('سرور متصل نیست.') },
   smsLog: async () => [],
@@ -163,8 +192,7 @@ const http: IAdminSettingsService = {
   load: () => apiFetch<AdminSettings>('/api/admin/settings'),
   save: (patch) => apiFetch<AdminSettings>('/api/admin/settings', { method: 'PUT', json: patch }).then((s) => apiFetch<AdminSettings>('/api/admin/settings').then((full) => ({ ...full, ...s, templateVars: full.templateVars, products: full.products, fabrics: full.fabrics }))),
   test: (target) => apiFetch<{ ok: boolean; message: string }>('/api/admin/settings/test', { method: 'POST', json: { target } }),
-  chatModels: () => apiFetch<ChatModelInfo[]>('/api/admin/chat/models'),
-  imageModels: () => apiFetch<ImageModelInfo[]>('/api/admin/image/models'),
+  openrouterModels: () => apiFetch('/api/admin/openrouter/models'),
   testSms: (target, mobile) => apiFetch<{ ok: boolean; message: string }>('/api/admin/sms/test', { method: 'POST', json: { target, mobile } }),
   sendSms: (input) => apiFetch('/api/admin/sms/send', { method: 'POST', json: input }),
   smsLog: () => apiFetch<SmsLogEntry[]>('/api/admin/sms/log'),

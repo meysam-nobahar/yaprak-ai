@@ -16,14 +16,26 @@ import type { ImageProvider, ProviderImage } from './providers/types'
 
 const PROGRESS: Record<GenerationStage, number> = { queued: 5, preparing: 20, composing: 60, finishing: 90, done: 100 }
 const BACKOFF_MS = [1500, 4000, 8000]
-const MAX_PRODUCT_REFS = 3
+const MAX_PRODUCT_REFS = 5
 const MAX_FABRIC_REFS = 2
+
+/**
+ * How many reference photos of the piece and of the fabric to send, given what the model accepts in total
+ * (the room photo takes one place). Never more than the model's limit, so the prompt never promises a photo
+ * that would be dropped. One of each kind is always kept.
+ */
+export function allocateReferences(maxReferences: number): { product: number; fabric: number } {
+  const room = Math.max(0, maxReferences - 1)
+  const fabric = Math.min(MAX_FABRIC_REFS, Math.max(1, Math.floor(room / 3)))
+  const product = Math.min(MAX_PRODUCT_REFS, Math.max(1, room - fabric))
+  return { product, fabric }
+}
 
 export interface JobServiceDeps {
   db: Db
   storage: Storage
   provider: ImageProvider
-  config: Pick<Config, 'GENERATION_CONCURRENCY' | 'GENERATION_TIMEOUT_MS' | 'GENERATION_MAX_ATTEMPTS' | 'DAILY_GENERATIONS_PER_CLIENT' | 'assetsDir'> & { PUBLIC_BASE_URL?: string }
+  config: Pick<Config, 'GENERATION_CONCURRENCY' | 'GENERATION_TIMEOUT_MS' | 'GENERATION_MAX_ATTEMPTS' | 'DAILY_GENERATIONS_PER_CLIENT' | 'assetsDir'>
   /** Admin-editable prompt template and vision pre-pass; absent in tests that pin a provider. */
   settings?: SettingsService
   /** Images a visitor without an account may create per device; undefined = unlimited. */
@@ -155,13 +167,16 @@ export class JobService {
       const room = db.uploads.get(job.input.roomPhotoId)
       const roomSize = { width: room?.width ?? 1024, height: room?.height ?? 768 }
 
-      const publicUrl = (u: string) => (config.PUBLIC_BASE_URL && (u.startsWith('/files/') || u.startsWith('/images/')) ? `${config.PUBLIC_BASE_URL.replace(/\/+$/, '')}${u}` : undefined)
-      const images: ProviderImage[] = [{ role: 'room', mime: 'image/jpeg', data: roomBytes, url: publicUrl(job.roomPhotoUrl) }]
-      const productCount = await this.attach(images, 'product', job.snapshot.product.images, MAX_PRODUCT_REFS, assets, publicUrl)
-      const fabricCount = await this.attach(images, 'fabric', job.snapshot.fabric.images, MAX_FABRIC_REFS, assets, publicUrl)
+      // the model decides how many photos fit; the prompt is written for exactly the photos that are sent
+      const { maxReferences } = await (provider.limits?.() ?? Promise.resolve({ maxReferences: 14 })).catch(() => ({ maxReferences: 3 }))
+      const share = allocateReferences(maxReferences)
+      const images: ProviderImage[] = [{ role: 'room', mime: 'image/jpeg', data: roomBytes }]
+      const productCount = await this.attach(images, 'product', job.snapshot.product.images, share.product, assets)
+      const fabricCount = await this.attach(images, 'fabric', job.snapshot.fabric.images, share.fabric, assets)
 
       const effective = this.deps.settings?.effective()
-      const roomAnalysis = effective ? await analyzeRoom(roomBytes, 'image/jpeg', effective, { name: job.snapshot.product.name, dimensions: effectiveDimensions(job.snapshot.product, job.snapshot.guidance) }, job.snapshot.guidance?.existing) : ''
+      const or = effective?.openrouter
+      const roomAnalysis = or ? await analyzeRoom(roomBytes, 'image/jpeg', this.deps.settings!.openrouter(), { enabled: or.analysisEnabled, model: or.analysisModel }, { name: job.snapshot.product.name, dimensions: effectiveDimensions(job.snapshot.product, job.snapshot.guidance) }, job.snapshot.guidance?.existing) : ''
       const prompt = buildPrompt({
         product: job.snapshot.product, guidance: job.snapshot.guidance, fabric: job.snapshot.fabric, productImageCount: productCount, fabricImageCount: fabricCount,
         notes: job.input.notes, profile: job.input.profile, roomAnalysis,
@@ -172,7 +187,7 @@ export class JobService {
       const timer = setTimeout(() => controller.abort(), config.GENERATION_TIMEOUT_MS)
       let output
       try {
-        output = await provider.generate({ prompt: prompt.text, images, timeoutMs: config.GENERATION_TIMEOUT_MS, signal: controller.signal })
+        output = await provider.generate({ prompt: prompt.text, images, size: roomSize, timeoutMs: config.GENERATION_TIMEOUT_MS, signal: controller.signal })
       } finally {
         clearTimeout(timer)
       }
@@ -207,13 +222,13 @@ export class JobService {
   }
 
   /** Loads up to `limit` reference images; missing files are skipped instead of failing the job. */
-  private async attach(into: ProviderImage[], role: 'product' | 'fabric', urls: string[], limit: number, assets: { storage: Storage; assetsDir: string }, publicUrl: (u: string) => string | undefined = () => undefined): Promise<number> {
+  private async attach(into: ProviderImage[], role: 'product' | 'fabric', urls: string[], limit: number, assets: { storage: Storage; assetsDir: string }): Promise<number> {
     let count = 0
     for (const url of urls) {
       if (count >= limit) break
       try {
         const ref = await prepareReference(await loadImageByUrl(url, assets))
-        into.push({ role, mime: ref.mime, data: ref.data, url: publicUrl(url) })
+        into.push({ role, mime: ref.mime, data: ref.data })
         count++
       } catch {
         /* skip unreadable reference */

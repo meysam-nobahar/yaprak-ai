@@ -4,8 +4,6 @@ export interface ProviderImage {
   role: ImageRole
   mime: string
   data: Buffer
-  /** Publicly reachable URL of the same image, when the server is public. Providers may use it instead of uploading `data`. */
-  url?: string
 }
 
 export interface ProviderRequest {
@@ -14,6 +12,8 @@ export interface ProviderRequest {
   images: ProviderImage[]
   timeoutMs: number
   signal?: AbortSignal
+  /** Pixel size of the customer's room photo: the output should keep its shape. */
+  size?: { width: number; height: number }
 }
 
 export interface ProviderResult {
@@ -22,7 +22,7 @@ export interface ProviderResult {
   model: string
 }
 
-export type ProviderErrorCode = 'RATE_LIMIT' | 'TIMEOUT' | 'UNAVAILABLE' | 'SAFETY_BLOCKED' | 'NO_IMAGE' | 'INVALID_REQUEST' | 'QUOTA' | 'UNKNOWN'
+export type ProviderErrorCode = 'RATE_LIMIT' | 'TIMEOUT' | 'UNAVAILABLE' | 'SAFETY_BLOCKED' | 'NO_IMAGE' | 'INVALID_REQUEST' | 'QUOTA' | 'AUTH' | 'UNKNOWN'
 
 const RETRYABLE: ProviderErrorCode[] = ['RATE_LIMIT', 'TIMEOUT', 'UNAVAILABLE']
 
@@ -39,5 +39,7 @@ export class ProviderError extends Error {
 
 export interface ImageProvider {
   readonly name: string
+  /** How many reference photos the current model takes (room photo included); the job keeps within it. */
+  limits?(): Promise<{ maxReferences: number }>
   generate(req: ProviderRequest): Promise<ProviderResult>
 }

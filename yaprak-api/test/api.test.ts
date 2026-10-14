@@ -17,7 +17,7 @@ const gen = (app: Awaited<ReturnType<typeof makeApp>>['app'], body: object, head
 describe('health + catalog', () => {
   it('reports the provider and serves only active products', async () => {
     const { app, db } = await makeApp()
-    expect((await app.inject('/api/health')).json()).toMatchObject({ ok: true, provider: 'mock' })
+    expect((await app.inject('/api/health')).json()).toMatchObject({ ok: true, ai: 'offline' })
     const p = db.products.get('prd-elf')!
     db.products.upsert({ ...p, status: 'draft' })
     const list = (await app.inject('/api/catalog/products')).json() as { id: string }[]

@@ -13,7 +13,7 @@ const { app, jobs } = await buildApp({ config, db, storage, logger: config.NODE_
 if (config.generatedAdminPassword) {
   app.log.warn({ email: config.ADMIN_EMAIL, password: config.ADMIN_PASSWORD }, 'ADMIN_PASSWORD not set: generated a one-time password for this run (development only)')
 }
-app.log.info({ provider: config.provider }, 'providers are chosen from the admin settings (environment values are the defaults)')
+app.log.info('the AI service (OpenRouter) is configured in the admin settings; environment values are the defaults')
 
 const shutdown = async () => {
   await app.close()

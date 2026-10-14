@@ -104,12 +104,12 @@ type ProviderRequest = {
   signal?: AbortSignal
 }
 type ProviderResult = { image: Buffer; mime: string; model: string }
-class ProviderError extends Error { code: 'RATE_LIMIT'|'TIMEOUT'|'UNAVAILABLE'|'SAFETY_BLOCKED'|'NO_IMAGE'|'INVALID_REQUEST'|'UNKNOWN'; retryable: boolean }
+class ProviderError extends Error { code: 'RATE_LIMIT'|'TIMEOUT'|'UNAVAILABLE'|'SAFETY_BLOCKED'|'NO_IMAGE'|'INVALID_REQUEST'|'QUOTA'|'AUTH'|'UNKNOWN'; retryable: boolean }
 ```
 
 - **`MockProvider`** (default when no API key): composites a simple sofa silhouette in the fabric colour onto the room photo with `sharp`, after a short delay. Lets the whole flow (upload -> job -> polling -> slider) run offline and in CI.
-- **`GeminiProvider`**: REST `POST https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_IMAGE_MODEL}:generateContent` with header `x-goog-api-key`. Parts = `[text, ...inline_data images]`, `generationConfig.responseModalities = ["TEXT","IMAGE"]`. The first `inlineData` part in the response is the image. Maps `promptFeedback.blockReason` / `finishReason` `SAFETY|IMAGE_SAFETY` to `SAFETY_BLOCKED`, HTTP 429 to `RATE_LIMIT`, 5xx to `UNAVAILABLE`, missing image part to `NO_IMAGE`.
-- Selection: `IMAGE_PROVIDER=mock|gemini` (default `gemini` if `GEMINI_API_KEY` is set, otherwise `mock`). Model id is configuration (`GEMINI_IMAGE_MODEL`, default `gemini-2.5-flash-image`), never hard-coded in logic. Verify the model id against Google's current docs before going live; this was written without live API access.
+- **`OpenRouterImageProvider`** (`src/openrouter/`): the only real provider. It calls OpenRouter's dedicated image API (`POST /api/v1/images`: `prompt` + `input_references`, `aspect_ratio`, `resolution`, `quality`), shaped to what the chosen model supports (read from `GET /images/models`, cached). Details, errors and model choice: `docs/OPENROUTER.md`.
+- Selection: no key = `MockProvider`; a key = OpenRouter. The model is chosen in Admin > Settings > OpenRouter from the curated list in `src/openrouter/catalog.ts`.
 
 ## 5. Prompt design (`src/generation/prompts.ts`, `PROMPT_VERSION = "v1.0.0"`)
 
@@ -174,7 +174,8 @@ yaprak-api/src/
   generation/prompts.ts   PromptBuilder + PROMPT_VERSION
   generation/service.ts   JobService + in-process queue/worker
   generation/messages.ts  customer-safe error messages
-  generation/providers/   types.ts, mock.ts, gemini.ts, index.ts
+  generation/providers/   types.ts, mock.ts, index.ts
+  openrouter/             client.ts, catalog.ts, image-provider.ts, chat.ts, errors.ts
   storage/                interface + local disk implementation
   db/                     JSON-file store + seed (same ids as the frontend mocks)
   routes/                 health, auth, catalog, uploads, generations, admin

@@ -46,25 +46,25 @@ describe('admin settings api', () => {
   it('requires an admin token and never returns secrets', async () => {
     const { app, h } = await admin()
     expect((await app.inject('/api/admin/settings')).statusCode).toBe(401)
-    const res = await app.inject({ method: 'PUT', url: '/api/admin/settings', headers: h, payload: { chat: { apiKey: 'cc_secret_key_123456789' } } })
+    const res = await app.inject({ method: 'PUT', url: '/api/admin/settings', headers: h, payload: { openrouter: { apiKey: 'sk-or-secret_key_123456789' } } })
     expect(res.statusCode).toBe(200)
-    expect(JSON.stringify(res.json())).not.toContain('cc_secret_key')
-    expect(res.json().chat.key).toEqual({ configured: true, hint: '••••6789', source: 'admin' })
+    expect(JSON.stringify(res.json())).not.toContain('sk-or-secret')
+    expect(res.json().openrouter.key).toEqual({ configured: true, hint: '••••6789', source: 'admin' })
     const again = await app.inject({ method: 'GET', url: '/api/admin/settings', headers: h })
-    expect(JSON.stringify(again.json())).not.toContain('cc_secret_key')
+    expect(JSON.stringify(again.json())).not.toContain('sk-or-secret')
   })
 
   it('changes models and clears an override with null', async () => {
     const { app, h } = await admin()
     const put = (payload: object) => app.inject({ method: 'PUT', url: '/api/admin/settings', headers: h, payload })
-    expect((await put({ chat: { model: 'claude-sonnet-5' } })).json().chat.model).toBe('claude-sonnet-5')
-    expect((await put({ chat: { model: null } })).json().chat.model).toBe('gemini-3.7-flash')
+    expect((await put({ openrouter: { imageModel: 'google/gemini-nano-banana-2.1' } })).json().openrouter.image.model).toBe('google/gemini-nano-banana-2.1')
+    expect((await put({ openrouter: { imageModel: null } })).json().openrouter.image.model).toBe('google/gemini-3-pro-image')
   })
 
-  it('refuses a provider without a key and an invalid prompt template', async () => {
+  it('refuses the same model as its own fallback and an invalid prompt template', async () => {
     const { app, h } = await admin()
     const put = (payload: object) => app.inject({ method: 'PUT', url: '/api/admin/settings', headers: h, payload })
-    expect((await put({ image: { provider: 'kie' } })).json().error.code).toBe('KEY_REQUIRED')
+    expect((await put({ openrouter: { imageModel: 'google/gemini-nano-banana-2.1', imageFallbackModel: 'google/gemini-nano-banana-2.1' } })).json().error.code).toBe('SAME_MODEL')
     expect((await put({ promptTemplate: 'too short' })).json().error.code).toBe('INVALID_TEMPLATE')
   })
 

@@ -1,9 +1,10 @@
 import { API_ENABLED, apiFetch, apiUrl } from '@/lib/api'
 
 export interface AiSystemInfo {
-  provider: { name: 'mock' | 'kie' | 'gemini' | 'openrouter'; model: string; keyConfigured: boolean | null; keyHint: string | null }
+  provider: { name: 'mock' | 'openrouter'; model: string; fallbackModel: string | null; keyConfigured: boolean; keyHint: string | null }
   prompt: { version: string }
-  chat: { provider: 'cleanapis' | 'mock'; model: string; fallbackModel: string | null; keyConfigured: boolean; keyHint: string | null }
+  chat: { provider: 'openrouter' | 'mock'; model: string; fallbackModel: string | null }
+  analysis: { enabled: boolean; model: string }
   customers: number
   limits: { concurrency: number; timeoutSeconds: number; maxAttempts: number; dailyPerClient: number }
   stats: { total: number; succeeded: number; failed: number; active: number; last24h: number; avgSeconds: number }

@@ -1,6 +1,6 @@
 import type { ResolvedPolicy } from '../catalog/categories'
 import type { GenerationSnapshot } from '../contracts'
-import type { EffectiveSettings } from '../settings'
+import type { OpenRouterClient } from '../openrouter/client'
 
 const SYSTEM = `You examine a customer's interior photograph for a furniture-visualisation tool and measure what you can.
 Reply with ONE JSON object and nothing else, in exactly this shape:
@@ -93,27 +93,21 @@ export function describeScene(scene: RoomScene, product?: SofaSize, existing: Re
  * wall is) so the image prompt can be exact about removal and scale. Any failure returns '' and the generation
  * simply goes on without it.
  */
-export async function analyzeRoom(room: Buffer, mime: string, settings: EffectiveSettings, product?: SofaSize, existing: ResolvedPolicy = 'sofas', fetchImpl: typeof fetch = fetch): Promise<string> {
-  const { chat, analysis } = settings
-  if (!analysis.enabled || !chat.apiKey) return ''
+export async function analyzeRoom(room: Buffer, mime: string, client: OpenRouterClient | null, analysis: { enabled: boolean; model: string }, product?: SofaSize, existing: ResolvedPolicy = 'sofas'): Promise<string> {
+  if (!analysis.enabled || !client) return ''
   try {
-    const res = await fetchImpl(`${chat.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${chat.apiKey}`, 'content-type': 'application/json' },
-      body: JSON.stringify({
-        model: analysis.model,
-        max_tokens: 500,
-        temperature: 0.1,
-        messages: [
-          { role: 'system', content: SYSTEM },
-          { role: 'user', content: [{ type: 'text', text: 'Measure this room photo and answer with the JSON object.' }, { type: 'image_url', image_url: { url: `data:${mime};base64,${room.toString('base64')}` } }] },
-        ],
-      }),
-      signal: AbortSignal.timeout(25_000),
+    const answer = await client.completeChat({
+      models: [analysis.model],
+      maxTokens: 500,
+      temperature: 0.1,
+      json: true,
+      timeoutMs: 25_000,
+      messages: [
+        { role: 'system', content: SYSTEM },
+        { role: 'user', content: [{ type: 'text', text: 'Measure this room photo and answer with the JSON object.' }, { type: 'image_url', image_url: { url: `data:${mime};base64,${room.toString('base64')}` } }] },
+      ],
     })
-    if (!res.ok) return ''
-    const json = (await res.json()) as { choices?: { message?: { content?: string } }[] }
-    const scene = parseScene(json.choices?.[0]?.message?.content ?? '')
+    const scene = parseScene(answer)
     return scene ? describeScene(scene, product, existing).slice(0, 1400) : ''
   } catch {
     return ''
