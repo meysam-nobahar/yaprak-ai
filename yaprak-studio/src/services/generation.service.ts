@@ -1,3 +1,4 @@
+import { uuid } from '@/lib/uuid'
 import type { GenerationProgress, GenerationRequest, GenerationResult, GenerationStage, ProfileDraft } from '@/types/journey'
 import { API_ENABLED, ApiError, apiFetch, apiUrl } from '@/lib/api'
 import { delay } from './delay'
@@ -109,7 +110,7 @@ export const httpGenerationService: IGenerationService = {
     const start = (roomPhotoId: string) =>
       apiFetch<JobResponse>('/api/generations', {
         method: 'POST',
-        headers: { 'Idempotency-Key': crypto.randomUUID() },
+        headers: { 'Idempotency-Key': uuid() },
         json: { roomPhotoId, productId: request.productId, fabricId: request.fabricId, notes: request.notes || undefined, profile: profileHint(request.profile) },
       })
 

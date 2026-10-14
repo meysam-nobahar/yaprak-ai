@@ -2,6 +2,7 @@
  * Thin client for yaprak-api. The app talks to the API only when VITE_API_URL is set
  * ("/" with the dev proxy, or a full origin like https://api.example.com); otherwise it uses the mock services.
  */
+import { uuid } from '@/lib/uuid'
 import { useCustomerStore } from '@/store/customer.store'
 
 const RAW = (import.meta.env.VITE_API_URL as string | undefined)?.trim() ?? ''
@@ -28,7 +29,7 @@ export function clientId(): string {
   try {
     const saved = localStorage.getItem(CLIENT_KEY)
     if (saved) return saved
-    const fresh = crypto.randomUUID()
+    const fresh = uuid()
     localStorage.setItem(CLIENT_KEY, fresh)
     return fresh
   } catch {

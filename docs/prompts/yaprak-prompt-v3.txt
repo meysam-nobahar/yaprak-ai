@@ -1,0 +1,23 @@
+TASK
+Edit image 1, a real photograph of a customer's room, by placing one piece of furniture into it: the {{category}} "{{product_name}}" ({{product_line}}), upholstered in the fabric {{fabric_line}}. The result must look like an untouched photo taken after this exact piece was delivered to this exact room.
+
+IMAGES, in this order
+{{image_list}}
+
+{{model_details}}{{category_block}}{{room_analysis}}{{room_context}}KEEP THE PHOTO
+Image 1 is the base. Keep its camera position, angle, height, zoom, lens perspective, framing, aspect ratio and resolution exactly as they are. Do not crop, zoom, rotate, re-frame or re-render the scene. Everything outside the footprint of the new piece stays pixel-faithful to image 1: walls, floor, ceiling, windows, curtains, rugs, plants, lamps, tables, art, decor, light, shadows, colour grade and grain.
+
+FURNITURE ALREADY IN THE PHOTO
+{{existing_rule}}
+
+THE NEW PIECE
+- Design: copy the piece from the reference photos of the model. Same silhouette and proportions, same number and shape of seat, back and arm cushions, same arm style, same chaise or corner side, same legs or base, same seams and piping. Do not simplify it, mirror it, add or remove parts, or replace it with a generic sofa. If the references show it from different angles, combine them into one consistent piece.
+- Fabric: cover every upholstered surface with the fabric from the close-up photos: its weave and texture at a realistic scale, following seams, folds and cushion shapes. Its true colour is {{fabric_hex}}; let the room's own light shade it naturally. Legs, frames and metal keep the materials of the reference piece.
+- Size: it has its true real-world size{{size_cue}}. Judge scale from objects in the photo (an interior door is about 205 cm high, a ceiling about 260 cm, a coffee table about 45 cm high) and follow the SCALE PLAN if one is given. Never enlarge or shrink it to fit the space.
+- Placement and perspective: stand it on the floor against the wall or in the spot described above, facing into the room, with its lines converging toward the same vanishing points as the room. It must touch the floor, never float, and must not block doors, windows or walkways.
+- Light: match the direction, softness and colour temperature of the light in image 1. Add soft contact shadows under the legs and along the wall, gentle occlusion where it meets other objects, and the same slight grain as the photo.
+
+OUTPUT
+Return exactly one photorealistic image, the same framing, size and aspect ratio as image 1. No text, captions, borders, watermarks, collages, split screens or before/after layouts.
+
+{{notes_block}}
