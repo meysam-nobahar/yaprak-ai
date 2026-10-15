@@ -6,6 +6,7 @@ import type { Upload } from '../contracts'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { badRequest, notFound } from '../lib/errors'
+import { legalVersion } from '../legal'
 import { normalizeUpload } from '../lib/image'
 import { isFabricReady, isProductReady, offered } from '../ops/health'
 import { clientIdOf, publicJob } from './context'
@@ -24,6 +25,13 @@ export function registerPublic(app: FastifyInstance, { config, db, storage, jobs
   /** Returns the customer id (or undefined) and enforces sign-in when the server requires it. */
   const who = (req: import('fastify').FastifyRequest) => customerIdOf(req)
   app.get('/api/health', async () => ({ ok: true, ai: settings.effective().openrouter.apiKey ? 'openrouter' : 'offline', time: new Date().toISOString() }))
+
+  /** The terms and the privacy statement the sign-up form links to. */
+  app.get('/api/legal', async () => {
+    const { legal, ops } = settings.effective()
+    const days = String(ops.guestRetentionDays || 'بدون محدودیت')
+    return { terms: legal.terms, privacy: legal.privacy.replace(/\{\{days\}\}/g, days), version: legalVersion(legal) }
+  })
 
   /* catalog (read-only) */
   // With the quality gate on, customers only see what the AI can reproduce faithfully: a product with a photo, a fabric with a texture photo.

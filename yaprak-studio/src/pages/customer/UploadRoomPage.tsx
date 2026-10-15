@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { customerAuthService } from '@/services/customerAuth.service'
 import { Camera, ChevronLeft, CircleCheck, TriangleAlert, ImageUp, Lock, Maximize, ShieldCheck, Sun, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
@@ -35,6 +36,8 @@ const TIPS = [
 
 export function UploadRoomPage() {
   const navigate = useNavigate()
+  const [retention, setRetention] = useState(0)
+  useEffect(() => { customerAuthService.config().then((c) => setRetention(c.guestRetentionDays ?? 0)).catch(() => undefined) }, [])
   const photo = useProjectStore((s) => s.photo)
   const setPhoto = useProjectStore((s) => s.setPhoto)
   const photoCheck = useProjectStore((s) => s.photoCheck)
@@ -114,7 +117,7 @@ export function UploadRoomPage() {
                   <div className="flex flex-col gap-2">
                     <H3>عکس را اینجا رها کنید</H3>
                     <Caption>JPG یا PNG، حداکثر ۱۰ مگابایت</Caption>
-                    <Caption className="mx-auto max-w-72 text-[11px] leading-relaxed">عکس شما فقط برای ساخت پیش‌نمایش به سرویس هوش مصنوعی ارسال می‌شود.</Caption>
+                    <Caption className="mx-auto max-w-72 text-[11px] leading-relaxed">عکس شما فقط برای ساخت پیش‌نمایش به سرویس هوش مصنوعی (OpenRouter و مدل‌های Google/OpenAI) ارسال می‌شود. <Link to="/privacy" className="font-semibold text-brand-green hover:underline">جزئیات حریم خصوصی</Link></Caption>
                   </div>
                   <div className="flex w-full flex-col justify-center gap-3 @lg:w-auto @lg:flex-row">
                     <Button variant="primary" onClick={() => fileRef.current?.click()}>
@@ -276,7 +279,7 @@ export function UploadRoomPage() {
           <Card className="flex-row items-center gap-4 bg-surface-soft p-4 sm:p-5">
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <p className="flex items-center gap-2 text-body-lg font-bold"><Lock className="size-[18px]" aria-hidden /> حریم خصوصی شما</p>
-              <Caption className="leading-relaxed">عکس‌ها فقط برای ساخت پیش‌نمایش همین پروژه استفاده می‌شوند و با کسی به اشتراک گذاشته نمی‌شوند.</Caption>
+              <Caption className="leading-relaxed">عکس‌ها فقط برای ساخت پیش‌نمایش همین پروژه استفاده می‌شوند و فروخته یا با کسی به اشتراک گذاشته نمی‌شوند. {retention ? `اگر ثبت‌نام نکنید، عکس‌ها بعد از ${toFa(retention)} روز پاک می‌شوند؛ ` : ''}اگر ثبت‌نام کنید هر زمان از «حساب من» همه‌چیز را پاک می‌کنید. <Link to="/privacy" className="font-semibold text-brand-green hover:underline">متن کامل</Link></Caption>
             </div>
             <img src="/images/sample-minimal.jpg" alt="" className="hidden h-28 w-24 shrink-0 rounded-sm object-cover sm:block" />
           </Card>

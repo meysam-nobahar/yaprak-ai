@@ -66,13 +66,13 @@ export function QuoteSettingsSheet({ open, onOpenChange }: { open: boolean; onOp
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="left" dir="rtl" lang="fa" className="w-full gap-0 sm:max-w-3xl">
+      <SheetContent side="left" dir="rtl" lang="fa" className="w-full gap-0 sm:max-w-2xl xl:max-w-[min(1280px,96vw)]">
         <SheetHeader className="border-b border-border-soft px-6 py-5 text-start">
           <SheetTitle>تنظیمات پیش‌فاکتور</SheetTitle>
           <SheetDescription>ظاهر برگه‌ی A5 و مقدارهای پیش‌فرض پیش‌فاکتور تازه.</SheetDescription>
         </SheetHeader>
 
-        <div className="grid min-h-0 flex-1 gap-6 overflow-y-auto px-6 py-5 lg:grid-cols-[1fr_auto]">
+        <div className="grid min-h-0 flex-1 gap-6 overflow-y-auto px-6 py-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,590px)]">
           {s && t ? (
             <div className="flex min-w-0 flex-col gap-5">
               <div className="grid gap-4 sm:grid-cols-2">
@@ -113,10 +113,8 @@ export function QuoteSettingsSheet({ open, onOpenChange }: { open: boolean; onOp
             <Spinner className="m-auto" />
           )}
           {s && t && (
-            <div className="hidden lg:block" aria-label="پیش‌نمایش برگه">
-              <div className="origin-top-right scale-[0.62]" style={{ width: t.orientation === 'portrait' ? '148mm' : '210mm', height: t.orientation === 'portrait' ? '130mm' : '92mm' }}>
-                <QuoteSheet quote={SAMPLE(s)} template={t} />
-              </div>
+            <div className="hidden xl:block" aria-label="پیش‌نمایش برگه">
+              <QuoteSheet quote={SAMPLE(s)} template={t} className="shadow-md" />
             </div>
           )}
         </div>

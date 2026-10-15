@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowRight, Leaf, MessageSquareText, Pencil, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
+import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -15,7 +17,7 @@ import { useCustomerStore } from '@/store/customer.store'
 import { formatPhoneFa, toEn, toFa } from '@/utils/format'
 
 type Mode = 'signup' | 'login'
-type FieldKey = 'name' | 'mobile' | 'age' | 'code' | 'form'
+type FieldKey = 'name' | 'mobile' | 'age' | 'code' | 'form' | 'terms'
 type Errors = Partial<Record<FieldKey, string>>
 
 const MOBILE = /^(\+98|0098|98|0)?9\d{9}$/
@@ -33,6 +35,7 @@ function AuthBody() {
   const [name, setName] = useState('')
   const [mobile, setMobile] = useState('')
   const [age, setAge] = useState('')
+  const [terms, setTerms] = useState(false)
   const [code, setCode] = useState('')
   const [errors, setErrors] = useState<Errors>({})
   const [notice, setNotice] = useState<string | null>(null)
@@ -72,6 +75,7 @@ function AuthBody() {
         else if (a < cfg.minAge) e.age = `این سرویس برای افراد ${toFa(cfg.minAge)} سال به بالا است.`
       }
     }
+    if (mode === 'signup' && !terms) e.terms = 'برای ثبت‌نام باید شرایط استفاده و حریم خصوصی را بپذیرید.'
     return e
   }
 
@@ -83,7 +87,7 @@ function AuthBody() {
       const res = await customerAuthService.requestCode({
         intent: mode,
         mobile: toEn(mobile).replace(/[\s-]/g, ''),
-        ...(mode === 'signup' ? { name: name.trim(), ...(cfg.askAge && age.trim() ? { age: a } : {}) } : {}),
+        ...(mode === 'signup' ? { name: name.trim(), acceptTerms: terms, ...(cfg.askAge && age.trim() ? { age: a } : {}) } : {}),
       })
       setSent(res)
       setLeft(res.resendSeconds)
@@ -110,7 +114,9 @@ function AuthBody() {
     } finally {
       setPending(false)
     }
-  }, [age, cfg.askAge, cfg.otpLength, cfg.resendSeconds, mobile, mode, name])
+  }, [age, cfg.askAge, cfg.otpLength, cfg.resendSeconds, mobile, mode, name, terms])
+
+  const formReady = Object.keys(validate()).length === 0
 
   const submitForm = (e: FormEvent) => {
     e.preventDefault()
@@ -196,14 +202,26 @@ function AuthBody() {
               {mode === 'signup' && cfg.askAge && (
                 <Field data-invalid={Boolean(errors.age)}>
                   <FieldLabel htmlFor="au-age">سن{!cfg.ageRequired && ' (اختیاری)'}</FieldLabel>
+                  <FieldDescription>برای رعایت حداقل سن استفاده ({toFa(cfg.minAge)} سال) می‌پرسیم و فقط برای همین ذخیره می‌شود.</FieldDescription>
                   <Input id="au-age" dir="ltr" inputMode="numeric" autoComplete="off" value={age} onChange={(e) => setAge(e.target.value)} aria-invalid={Boolean(errors.age)} className="text-start" placeholder="۲۸" maxLength={3} />
                   {errors.age && <FieldError>{errors.age}</FieldError>}
+                </Field>
+              )}
+              {mode === 'signup' && (
+                <Field data-invalid={Boolean(errors.terms)} orientation="horizontal" className="items-start gap-3">
+                  <Checkbox id="au-terms" checked={terms} onCheckedChange={(v) => setTerms(v === true)} aria-invalid={Boolean(errors.terms)} className="mt-1" />
+                  <span className="flex flex-col gap-1">
+                    <label htmlFor="au-terms" className="cursor-pointer text-label leading-relaxed">
+                      <Link to="/terms" target="_blank" className="font-semibold text-brand-green hover:underline">شرایط استفاده</Link> و <Link to="/privacy" target="_blank" className="font-semibold text-brand-green hover:underline">حریم خصوصی</Link> را می‌خوانم و می‌پذیرم.
+                    </label>
+                    {errors.terms && <FieldError>{errors.terms}</FieldError>}
+                  </span>
                 </Field>
               )}
               {errors.form && <p role="alert" className="rounded-sm bg-error/10 px-4 py-3 text-label text-error">{errors.form}</p>}
             </FieldGroup>
 
-            <Button type="submit" size="lg" className="w-full" disabled={pending || !cfg.smsReady}>
+            <Button type="submit" size="lg" className="w-full" disabled={pending || !cfg.smsReady || !formReady}>
               {pending ? <Spinner data-icon="inline-start" /> : <MessageSquareText data-icon="inline-start" aria-hidden />}
               دریافت کد تأیید
             </Button>

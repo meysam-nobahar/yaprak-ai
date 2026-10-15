@@ -84,6 +84,12 @@ export function OpsSettingsCard() {
           </Field>
         </div>
 
+        <Field className="max-w-xs">
+          <FieldLabel htmlFor="ops-ret">نگهداری عکس بازدیدکننده‌های ثبت‌نام‌نکرده (روز)</FieldLabel>
+          <Input id="ops-ret" dir="ltr" inputMode="numeric" value={String(ops.guestRetentionDays)} onChange={(e) => set('guestRetentionDays', num(e.target.value))} className="h-12 text-start" />
+          <FieldDescription>بعد از این مدت، عکس اتاق و پیش‌نمایش‌های آن‌ها خودکار پاک می‌شود (۰ = همیشه نگه داشته شود). همین عدد در متن حریم خصوصی می‌آید.</FieldDescription>
+        </Field>
+
         <Toggle label="فقط ساعت کاری حساب شود" hint="ساعت و روزهای کاری در «دستیار پاسخگو» تعیین می‌شود. شب و تعطیلی از زمان انتظار کم می‌شود." checked={ops.slaWorkingHoursOnly} onChange={(v) => set('slaWorkingHoursOnly', v)} />
         <Toggle label="گفتگوی تحویل‌شده فوراً مسئول بگیرد" hint="به کم‌کارترین عضو فعال تیم داده می‌شود تا هیچ مشتری بدون مسئول منتظر نماند." checked={ops.autoAssignHandoffs} onChange={(v) => set('autoAssignHandoffs', v)} />
         <Toggle label="مشتری تازه ثبت‌نام‌شده مسئول بگیرد" hint="به‌صورت خودکار بین اعضای فعال تیم تقسیم می‌شود." checked={ops.autoAssignCustomers} onChange={(v) => set('autoAssignCustomers', v)} />

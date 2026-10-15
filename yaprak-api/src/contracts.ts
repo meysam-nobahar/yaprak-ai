@@ -200,6 +200,9 @@ export interface Customer {
   source?: string
   /** Added by a team member; the person has not signed up yet, so there is no account to sign in to. */
   lead?: boolean
+  /** When the customer accepted the terms and privacy statement at sign-up, and which version of them. */
+  termsAcceptedAt?: string
+  termsVersion?: string
   /** The team member who registered this customer (in store, by hand). Empty when the customer signed up alone. */
   registeredBy?: { id: string; name: string }
   /** Changes made by the team (stage, owner, tags, messages), newest first. */
@@ -294,7 +297,7 @@ export interface OtpRecord {
   day: string
   sendsToday: number
   /** Sign-up details held until the code is confirmed. */
-  profile?: { name: string; age?: number }
+  profile?: { name: string; age?: number; termsAcceptedAt?: string }
 }
 
 export interface SmsLogEntry {

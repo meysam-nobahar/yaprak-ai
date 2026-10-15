@@ -16,7 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { catalogService } from '@/services/catalog.service'
 import { countRefined, REFINE_KEYS, useProjectStore } from '@/store/project.store'
 import { fabricSwatchStyle, formatSize, productCover } from '@/lib/catalog'
-import { pickFabrics, pickProducts } from '@/lib/recommend'
+import { pickFabrics, pickProducts, usedSignals } from '@/lib/recommend'
 import { gsap, popOnce, prefersReducedMotion, useGSAP } from '@/lib/motion'
 import type { Fabric, Product, ShopCategory } from '@/types/models'
 import { pickableCategories, productsInCategory } from '@/lib/categories'
@@ -254,7 +254,7 @@ export function RecommendationsPage() {
               <div className="flex flex-col gap-1">
                 <p className="text-label font-semibold text-brand-green">پارچهٔ پیشنهادی برای {focus?.product.name ?? 'مبل شما'}</p>
                 <h2 className="text-h3 font-bold">چه پارچه‌ای بپوشانیم؟</h2>
-                <p className="text-caption text-text-muted">بر اساس نور اتاق، خانواده و رنگ‌های مورد علاقه‌تان چیده شده است.</p>
+                <p className="text-caption text-text-muted">چیده‌شده بر اساس: {usedSignals(profile).join('، ')}.</p>
               </div>
             </div>
 

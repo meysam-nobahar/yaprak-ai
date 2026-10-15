@@ -14,6 +14,8 @@ export interface OpsSettings {
   autoAssignCustomers: boolean
   /** Hide products without photos and fabrics without a texture photo from customers (the AI needs them to be faithful). */
   requireCompleteCatalog: boolean
+  /** Photos and previews of visitors who never signed up are erased after this many days (0 = keep forever). */
+  guestRetentionDays: number
 }
 
 export const DEFAULT_OPS: OpsSettings = {
@@ -23,6 +25,7 @@ export const DEFAULT_OPS: OpsSettings = {
   autoAssignHandoffs: true,
   autoAssignCustomers: true,
   requireCompleteCatalog: true,
+  guestRetentionDays: 30,
 }
 
 export const OpsPatchSchema = z
@@ -33,5 +36,6 @@ export const OpsPatchSchema = z
     autoAssignHandoffs: z.boolean().nullish(),
     autoAssignCustomers: z.boolean().nullish(),
     requireCompleteCatalog: z.boolean().nullish(),
+    guestRetentionDays: z.number().int().min(0).max(3650).nullish(),
   })
   .partial()

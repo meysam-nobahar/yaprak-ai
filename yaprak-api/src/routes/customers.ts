@@ -4,7 +4,9 @@ import { z } from 'zod'
 import type { Customer } from '../contracts'
 import { AppError, badRequest, conflict, notFound, unauthorized } from '../lib/errors'
 import { normalizeMobile, toAsciiDigits } from '../sms/mobile'
+import { legalVersion } from '../legal'
 import { pickOwner } from '../ops/assignment'
+import { deleteCustomerData } from '../ops/retention'
 import { pushHistory } from './crm'
 import type { Ctx } from './context'
 
@@ -23,6 +25,8 @@ export const OtpRequestSchema = z.object({
   mobile: MobileField,
   name: z.string().trim().min(2, 'نام را کامل بنویسید.').max(60).optional(),
   age: AgeField.optional(),
+  /** Sign-up only: the customer agreed to the terms and privacy statement. */
+  acceptTerms: z.boolean().optional(),
 })
 
 export const OtpVerifySchema = z.object({
@@ -48,7 +52,7 @@ export async function customerIdOf(req: FastifyRequest): Promise<string | undefi
 
 export const customerView = (c: Customer) => ({ id: c.id, mobile: c.mobile, name: c.name, age: c.age ?? null })
 
-export function registerCustomers(app: FastifyInstance, { db, config, settings, sms: smsSender, otp, conversations }: Ctx) {
+export function registerCustomers(app: FastifyInstance, { db, config, settings, sms: smsSender, otp, conversations, storage: ctxStorage }: Ctx) {
   const sign = (id: string) => app.jwt.sign({ sub: id, role: 'customer' } satisfies CustomerClaims, { expiresIn: '30d' })
   /** Registered accounts only; a lead added by the team has no account yet. */
   const byMobile = (m: string) => db.customers.find((c) => c.mobile === m && !c.lead)
@@ -66,6 +70,7 @@ export function registerCustomers(app: FastifyInstance, { db, config, settings, 
       otpLength: a.otpLength,
       resendSeconds: a.resendSeconds,
       signupMessage: a.signupMessage,
+      guestRetentionDays: settings.effective().ops.guestRetentionDays,
       // false while verification codes cannot be delivered (no real SMS service in production)
       smsReady: sms.ready || config.NODE_ENV !== 'production',
     }
@@ -87,13 +92,14 @@ export function registerCustomers(app: FastifyInstance, { db, config, settings, 
     const a = settings.effective().auth
     const existing = byMobile(input.mobile)
 
-    let profile: { name: string; age?: number } | undefined
+    let profile: { name: string; age?: number; termsAcceptedAt?: string } | undefined
     if (input.intent === 'signup') {
       if (existing) throw conflict('ALREADY_REGISTERED', 'این شماره قبلاً ثبت‌نام کرده است. وارد شوید.')
       if (!input.name) throw badRequest('NAME_REQUIRED', 'نام را وارد کنید.')
+      if (!input.acceptTerms) throw badRequest('TERMS_REQUIRED', 'برای ثبت‌نام باید شرایط استفاده و حریم خصوصی را بپذیرید.')
       if (a.askAge && a.ageRequired && input.age === undefined) throw badRequest('AGE_REQUIRED', 'سن را وارد کنید.')
       if (a.askAge && input.age !== undefined && input.age < a.minAge) throw badRequest('AGE_TOO_LOW', `این سرویس برای افراد ${a.minAge} سال به بالا است.`)
-      profile = { name: input.name, age: a.askAge ? input.age : undefined }
+      profile = { name: input.name, age: a.askAge ? input.age : undefined, termsAcceptedAt: new Date().toISOString() }
     } else if (!existing) {
       throw notFound('با این شماره ثبت‌نام نکرده‌اید. ابتدا ثبت‌نام کنید.')
     }
@@ -115,8 +121,8 @@ export function registerCustomers(app: FastifyInstance, { db, config, settings, 
       const lead = anyByMobile(input.mobile)
       // the person was added by the team earlier: keep that record (stage, notes, owner) and make it an account
       customer = lead
-        ? { ...lead, lead: false, name: profile.name, age: profile.age }
-        : { id: `cus-${randomUUID().slice(0, 8)}`, mobile: input.mobile, name: profile.name, age: profile.age, createdAt: now }
+        ? { ...lead, lead: false, name: profile.name, age: profile.age, termsAcceptedAt: profile.termsAcceptedAt ?? now, termsVersion: legalVersion(settings.effective().legal) }
+        : { id: `cus-${randomUUID().slice(0, 8)}`, mobile: input.mobile, name: profile.name, age: profile.age, createdAt: now, termsAcceptedAt: profile.termsAcceptedAt ?? now, termsVersion: legalVersion(settings.effective().legal) }
       isNew = true
     }
     customer = db.customers.upsert({ ...customer, lastLoginAt: now })
@@ -143,6 +149,14 @@ export function registerCustomers(app: FastifyInstance, { db, config, settings, 
   })
 
   /** The customer edits their own name and age (the mobile number is the login and cannot change here). */
+  /** The customer erases their own account and everything tied to it (photos, previews, chats, bot link). */
+  app.delete('/api/customers/me', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const id = await customerIdOf(req)
+    if (!id) throw unauthorized()
+    await deleteCustomerData(db, ctxStorage, id)
+    return reply.code(204).send()
+  })
+
   app.patch('/api/customers/me', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req) => {
     const id = await customerIdOf(req)
     const customer = id ? db.customers.get(id) : undefined

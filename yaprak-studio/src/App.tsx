@@ -29,6 +29,8 @@ const AdminAccountPage = page(() => import('./pages/admin/AdminAccountPage'), 'A
 const QuotesPage = page(() => import('./pages/admin/QuotesPage'), 'QuotesPage')
 const PublicQuotePage = page(() => import('./pages/PublicQuotePage'), 'PublicQuotePage')
 const HealthPage = page(() => import('./pages/admin/HealthPage'), 'HealthPage')
+const TermsPage = page(() => import('./pages/customer/LegalPage'), 'TermsPage')
+const PrivacyPage = page(() => import('./pages/customer/LegalPage'), 'PrivacyPage')
 const SettingsPage = page(() => import('./pages/admin/SettingsPage'), 'SettingsPage')
 
 /** New route = new page: start at the top instead of inheriting the previous scroll position. */
@@ -60,6 +62,8 @@ function App() {
           <Route path="/result" element={<ResultPage />} />
 
           <Route path="/q/:token" element={<PublicQuotePage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/admin/login" element={<LoginPage />} />
           <Route path="/admin" element={<RequireAuth />}>
             <Route index element={<DashboardPage />} />

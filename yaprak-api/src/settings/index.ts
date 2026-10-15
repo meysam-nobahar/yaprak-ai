@@ -18,6 +18,7 @@ import type { Quality, Resolution } from '../openrouter/catalog'
 import { OpenRouterChat } from '../openrouter/chat'
 import { OpenRouterError } from '../openrouter/errors'
 import { OpenRouterImageProvider } from '../openrouter/image-provider'
+import { DEFAULT_PRIVACY, DEFAULT_TERMS } from '../legal/defaults'
 import { DEFAULT_OPS, OpsPatchSchema } from '../ops/settings'
 import type { OpsSettings } from '../ops/settings'
 import { MockSms } from '../sms/mock'
@@ -46,6 +47,7 @@ export interface StoredSettings {
   analysis?: { enabled?: boolean; model?: string }
   auth?: Partial<AuthSettings>
   ops?: Partial<OpsSettings>
+  legal?: { terms?: string; privacy?: string }
   sms?: { provider?: 'smsir' | 'mock'; apiKey?: string; lineNumber?: number; templateId?: number; paramName?: string }
   assistant?: AssistantPatch
   promptTemplate?: string
@@ -84,6 +86,7 @@ export interface EffectiveSettings {
   openrouter: EffectiveOpenRouter
   auth: AuthSettings
   ops: OpsSettings
+  legal: { terms: string; privacy: string; custom: { terms: boolean; privacy: boolean } }
   sms: { provider: 'smsir' | 'mock'; apiKey?: string; lineNumber?: number; templateId?: number; paramName: string }
   assistant: AssistantSettings
   promptTemplate?: string
@@ -119,6 +122,8 @@ export const SettingsPatchSchema = z.object({
     signupMessage: z.string().trim().min(5).max(200).nullish(),
   }).partial().optional(),
   ops: OpsPatchSchema.optional(),
+  /** `null` puts a text back to the built-in draft. */
+  legal: z.object({ terms: z.string().trim().min(50).max(30_000).nullish(), privacy: z.string().trim().min(50).max(30_000).nullish() }).partial().optional(),
   /** `null` puts every assistant setting back to the built-in defaults. */
   assistant: AssistantPatchSchema.nullable().optional(),
   sms: z.object({
@@ -200,6 +205,7 @@ export class SettingsService {
         signupMessage: s.auth?.signupMessage ?? DEFAULT_SIGNUP_MESSAGE,
       },
       ops: { ...DEFAULT_OPS, ...(c.REQUIRE_COMPLETE_CATALOG ? { requireCompleteCatalog: c.REQUIRE_COMPLETE_CATALOG === 'true' } : {}), ...(s.ops ?? {}) },
+      legal: { terms: s.legal?.terms ?? DEFAULT_TERMS, privacy: s.legal?.privacy ?? DEFAULT_PRIVACY, custom: { terms: Boolean(s.legal?.terms), privacy: Boolean(s.legal?.privacy) } },
       sms: {
         provider: s.sms?.provider ?? (s.sms?.apiKey ?? c.SMSIR_API_KEY ? 'smsir' : 'mock'),
         apiKey: s.sms?.apiKey ?? c.SMSIR_API_KEY,
@@ -230,6 +236,7 @@ export class SettingsService {
       },
       auth: e.auth,
       ops: e.ops,
+      legal: e.legal,
       assistant: { ...e.assistant, presets: Object.entries(PERSONA_PRESETS).map(([key, v]) => ({ key, label: v.label, text: v.text })), isDefault: !s.assistant, defaults: DEFAULT_ASSISTANT },
       sms: {
         provider: e.sms.provider,
@@ -262,6 +269,7 @@ export class SettingsService {
     next.auth = apply(next.auth, patch.auth)
     next.sms = apply(next.sms, patch.sms)
     next.ops = apply(next.ops, patch.ops)
+    next.legal = apply(next.legal, patch.legal)
     if (patch.assistant === null) delete next.assistant
     else if (patch.assistant) next.assistant = { ...(next.assistant ?? {}), ...patch.assistant }
     const asst = { ...DEFAULT_ASSISTANT, ...(next.assistant ?? {}) }

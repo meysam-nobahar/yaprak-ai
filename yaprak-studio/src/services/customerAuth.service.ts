@@ -16,6 +16,8 @@ export interface AuthConfig {
   otpLength: number
   resendSeconds: number
   signupMessage: string
+  /** Days a visitor's photos are kept before they are erased (0 = no limit). */
+  guestRetentionDays?: number
   /** False while verification codes cannot be delivered. */
   smsReady: boolean
 }
@@ -31,6 +33,8 @@ export interface CodeRequest {
   mobile: string
   name?: string
   age?: number
+  /** Sign-up only: the person agreed to the terms and the privacy statement. */
+  acceptTerms?: boolean
 }
 
 export interface CodeSent {
@@ -49,6 +53,8 @@ export interface ICustomerAuthService {
   requestCode(input: CodeRequest): Promise<CodeSent>
   verifyCode(mobile: string, code: string): Promise<AuthResult>
   updateProfile(patch: { name?: string; age?: number | null }): Promise<Customer>
+  /** Erases the account and everything tied to it. */
+  deleteAccount(): Promise<void>
 }
 
 const http: ICustomerAuthService = {
@@ -58,6 +64,7 @@ const http: ICustomerAuthService = {
   requestCode: (input) => apiFetch<CodeSent>('/api/auth/otp/request', { method: 'POST', json: input }),
   verifyCode: (mobile, code) => apiFetch<AuthResult>('/api/auth/otp/verify', { method: 'POST', json: { mobile, code } }),
   updateProfile: async (patch) => (await apiFetch<{ customer: Customer }>('/api/customers/me', { method: 'PATCH', json: patch })).customer,
+  deleteAccount: () => apiFetch<unknown>('/api/customers/me', { method: 'DELETE' }).then(() => undefined),
 }
 
 /** Offline mode keeps the journey open: there is no server to sign in to. */
@@ -68,6 +75,7 @@ const offline: ICustomerAuthService = {
   requestCode: async () => delay({ ttlSeconds: 120, resendSeconds: 30, length: 5, devCode: '12345' }, 300),
   verifyCode: async (mobile) => delay({ customer: { id: 'local', mobile, name: 'مهمان' }, token: 'local', isNew: true }, 300),
   updateProfile: async (patch) => ({ id: 'local', mobile: '', name: patch.name ?? 'مهمان', age: patch.age }),
+  deleteAccount: async () => undefined,
 }
 
 export const customerAuthService: ICustomerAuthService = API_ENABLED ? http : offline

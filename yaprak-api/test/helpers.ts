@@ -46,7 +46,7 @@ export function multipart(file: Buffer, filename = 'room.jpg', mime = 'image/jpe
 /** Walks the whole sign-up: requests a code, reads it from the fake SMS outbox, confirms it. */
 export async function signUp(app: Awaited<ReturnType<typeof makeApp>>['app'], sms: MockSms, rawMobile = '09123456789', name = 'سارا', age = 25, headers: Record<string, string> = {}) {
   const mobile = normalizeMobile(rawMobile)!
-  const req = await app.inject({ method: 'POST', url: '/api/auth/otp/request', payload: { intent: 'signup', mobile: rawMobile, name, age }, headers })
+  const req = await app.inject({ method: 'POST', url: '/api/auth/otp/request', payload: { intent: 'signup', acceptTerms: true, mobile: rawMobile, name, age }, headers })
   if (req.statusCode !== 200) throw new Error(`otp request failed: ${req.body}`)
   const code = sms.outbox.filter((m) => m.mobile === mobile && m.otp).at(-1)!.text
   const res = await app.inject({ method: 'POST', url: '/api/auth/otp/verify', payload: { mobile: rawMobile, code }, headers })

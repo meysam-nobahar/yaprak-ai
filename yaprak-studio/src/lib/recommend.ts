@@ -53,6 +53,20 @@ const seatsCount = (p: Product) => {
   return Number(n[0].replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))))
 }
 
+const LIGHT_FA = { low: 'نور کم', medium: 'نور متوسط', high: 'نور زیاد' } as const
+
+/**
+ * What the suggestions were really built from: always the style, room type and light the customer chose, and the optional
+ * answers (household, colours, how the sofa is used) only if they were given. The screen quotes this, so it never claims a signal we do not have.
+ */
+export function usedSignals(profile: Pick<RoomProfile, 'stylePreference' | 'type' | 'naturalLight' | 'hasPet' | 'hasChild' | 'colorPreferences' | 'dislikedColors' | 'sofaUses'> & { householdAnswered?: boolean }): string[] {
+  const out = [`سبک ${STYLE_FA[profile.stylePreference]}`, ROOM_FA[profile.type], LIGHT_FA[profile.naturalLight] ?? 'نور اتاق']
+  if (profile.householdAnswered || profile.hasPet || profile.hasChild) out.push('اعضای خانه')
+  if (profile.colorPreferences.length > 0 || profile.dislikedColors.length > 0) out.push('رنگ‌های موردعلاقه و ناپسند')
+  if (profile.sofaUses.length > 0) out.push('نوع استفاده از مبل')
+  return out
+}
+
 /** Fabrics ranked for this household; the first one is what a sofa gets by default. */
 export function pickFabrics(profile: RoomProfile | Omit<RoomProfile, 'createdAt'>, fabrics: Fabric[], allowed?: string[]): FabricPick[] {
   const pool = fabrics.filter((f) => !allowed || allowed.length === 0 || allowed.includes(f.id))

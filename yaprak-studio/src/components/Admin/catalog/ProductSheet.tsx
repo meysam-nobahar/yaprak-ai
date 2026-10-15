@@ -12,6 +12,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
+import { DiscardDialog } from '@/components/Admin/catalog/DiscardDialog'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
@@ -75,6 +76,14 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
   const [errors, setErrors] = useState<Errors>({})
   const [pending, setPending] = useState(false)
 
+  const [asking, setAsking] = useState(false)
+  const baseline = useMemo(() => {
+    const d = product?.dimensions
+    return JSON.stringify([product?.name ?? '', product?.sku ?? '', product?.category ?? 'sofa', product?.categoryId ?? '', product?.collection ?? '', product?.seats ?? '', product?.description ?? '', product?.aiNotes ?? '', d?.width ? toFa(d.width) : '', d?.depth ? toFa(d.depth) : '', d?.height ? toFa(d.height) : '', product?.tags ?? [], product?.status === 'active' ? 'active' : 'draft', !product || product.compatibleFabrics.length === 0, product?.compatibleFabrics ?? [], product?.images ?? [], product?.referenceImages ?? []])
+  }, [product])
+  const dirty = open && JSON.stringify([name, sku, category, categoryId, collection, seats, description, aiNotes, dims.width, dims.depth, dims.height, tags, published, allFabrics, compatible, images, refs]) !== baseline
+  const requestOpen = (next: boolean) => { if (!next && dirty && !pending) setAsking(true); else onOpenChange(next) }
+
   useEffect(() => {
     if (!open) return
     const d = product?.dimensions
@@ -135,8 +144,9 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
   const toggleFabric = (id: string, on: boolean) => setCompatible(on ? [...compatible, id] : compatible.filter((x) => x !== id))
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="left" dir="rtl" className="w-full gap-0 sm:max-w-xl">
+    <>
+    <Sheet open={open} onOpenChange={requestOpen}>
+      <SheetContent side="left" dir="rtl" className="w-full gap-0 sm:max-w-2xl">
         <SheetHeader className="border-b border-border-soft p-5 text-start">
           <SheetTitle className="text-h3 font-bold">{product ? `ویرایش «${product.name}»` : 'محصول جدید'}</SheetTitle>
           <SheetDescription>{product ? 'تغییرات بعد از ذخیره در اپ مشتری دیده می‌شود.' : 'فقط نام لازم است؛ بقیه را می‌توانید بعداً کامل کنید.'}</SheetDescription>
@@ -272,10 +282,12 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
             <Button type="button" variant="ghost" onClick={archive} className="text-text-secondary"><Archive aria-hidden /> {product.status === 'archived' ? 'بازگرداندن' : 'بایگانی'}</Button>
           )}
           <span className="flex-1" />
-          <Button type="button" variant="outline" size="lg" onClick={() => onOpenChange(false)}>انصراف</Button>
+          <Button type="button" variant="outline" size="lg" onClick={() => requestOpen(false)}>انصراف</Button>
           <Button type="submit" form="product-form" size="lg" disabled={pending}>{pending && <Spinner data-icon="inline-start" />} {product ? 'ذخیره‌ی تغییرات' : 'افزودن محصول'}</Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>
+    <DiscardDialog open={asking} onKeep={() => setAsking(false)} onDiscard={() => { setAsking(false); onOpenChange(false) }} />
+    </>
   )
 }

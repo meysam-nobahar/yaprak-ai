@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Check, Clock3, Download, FolderOpen, Headset, ImageOff, LogOut, MessageCircle, Pencil, Plus, Sparkles, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
+import { DeleteAccount } from '@/components/Customer/DeleteAccount'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { PageHeading } from '@/components/Layout/PageHeading'
 import { Badge } from '@/components/ui/badge'
@@ -41,6 +42,7 @@ export function AccountPage() {
   const token = useCustomerStore((s) => s.token)
   const signIn = useCustomerStore((s) => s.signIn)
   const signOut = useCustomerStore((s) => s.signOut)
+  const navigate = useNavigate()
   const openAuth = useCustomerStore((s) => s.openAuth)
   const openChat = useChatDock((s) => s.setOpen)
   const quota = useFreeQuota()
@@ -225,6 +227,7 @@ export function AccountPage() {
         {customer && (
           <div className="flex justify-start">
             <Button variant="ghost" className="text-error" onClick={() => { signOut(); toast('از حساب خارج شدید') }}><LogOut data-icon="inline-start" aria-hidden /> خروج از حساب</Button>
+            <DeleteAccount onDeleted={() => { signOut(); toast('حساب و اطلاعات شما پاک شد'); navigate('/start') }} />
           </div>
         )}
       </div>

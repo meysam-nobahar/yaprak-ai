@@ -28,6 +28,7 @@ import { MessagingService } from './messaging/service'
 import type { AdapterFactory } from './messaging/service'
 import { registerCustomers } from './routes/customers'
 import type { Ctx } from './routes/context'
+import { purgeGuestData } from './ops/retention'
 import { registerPublic } from './routes/public'
 import { registerQuotesPublic } from './routes/quotes'
 import type { Storage } from './storage'
@@ -114,6 +115,15 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
   registerMessaging(app, ctx)
   registerCategories(app, ctx)
   jobs.recover()
+
+  // privacy promise: what a visitor who never signed up left behind is erased after the retention period (checked at start and every 6 hours)
+  const sweep = () => void purgeGuestData(db, storage, settings.effective().ops.guestRetentionDays).catch((e) => app.log.error(e, 'guest data cleanup failed'))
+  if (config.NODE_ENV !== 'test') {
+    setTimeout(sweep, 30_000).unref()
+    const timer = setInterval(sweep, 6 * 3_600_000)
+    timer.unref()
+    app.addHook('onClose', async () => clearInterval(timer))
+  }
 
   return { app, jobs, conversations, messaging }
 }

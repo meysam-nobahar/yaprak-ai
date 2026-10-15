@@ -1,4 +1,4 @@
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { badRequest, notFound } from '../lib/errors'
 
@@ -6,6 +6,8 @@ export interface Storage {
   put(key: string, data: Buffer): Promise<{ key: string; url: string }>
   get(key: string): Promise<Buffer>
   exists(key: string): Promise<boolean>
+  /** Deletes a file; a file that is already gone is not an error. */
+  remove(key: string): Promise<void>
 }
 
 const safeKey = (key: string) => {
@@ -33,6 +35,9 @@ export function createLocalStorage(root: string): Storage {
         throw notFound('فایل پیدا نشد.')
       }
     },
+    async remove(key) {
+      await rm(resolve(key), { force: true })
+    },
     async exists(key) {
       try {
         await stat(resolve(key))
@@ -56,6 +61,9 @@ export function createMemoryStorage(): Storage {
       const f = files.get(safeKey(key))
       if (!f) throw notFound('فایل پیدا نشد.')
       return f
+    },
+    async remove(key) {
+      files.delete(safeKey(key))
     },
     async exists(key) {
       return files.has(safeKey(key))

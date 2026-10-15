@@ -64,6 +64,7 @@ export interface OpsSettings {
   autoAssignHandoffs: boolean
   autoAssignCustomers: boolean
   requireCompleteCatalog: boolean
+  guestRetentionDays: number
 }
 
 export interface SmsView {
@@ -139,6 +140,7 @@ export interface AssistantView extends AssistantConfig {
 export interface AdminSettings {
   openrouter: OpenRouterView
   ops: OpsSettings
+  legal: { terms: string; privacy: string; custom: { terms: boolean; privacy: boolean } }
   auth: AuthSettings
   sms: SmsView
   assistant: AssistantView
@@ -164,6 +166,8 @@ export interface SettingsPatch {
   }
   auth?: Partial<AuthSettings>
   ops?: Partial<OpsSettings>
+  /** `null` puts a text back to the built-in draft. */
+  legal?: { terms?: string | null; privacy?: string | null }
   /** `null` puts every assistant setting back to the defaults. */
   assistant?: Partial<AssistantConfig> | null
   sms?: { provider?: 'smsir' | 'mock' | null; apiKey?: string | null; lineNumber?: number | null; templateId?: number | null; paramName?: string | null }

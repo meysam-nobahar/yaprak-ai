@@ -10,6 +10,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
+import { DiscardDialog } from '@/components/Admin/catalog/DiscardDialog'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Slider } from '@/components/ui/slider'
 import { Spinner } from '@/components/ui/spinner'
@@ -57,6 +58,11 @@ export function FabricSheet({ open, fabric, collections, defaultCollectionId, on
   const [errors, setErrors] = useState<Partial<Record<'name' | 'code' | 'hex', string>>>({})
   const [pending, setPending] = useState(false)
   const [picking, setPicking] = useState(false)
+
+  const [asking, setAsking] = useState(false)
+  const baseline = JSON.stringify([fabric?.name ?? '', fabric?.code ?? '', fabric?.hex ?? '#B9B58B', fabric ? fabric.collectionId || 'none' : defaultCollectionId || 'none', fabric?.tagline ?? '', fabric?.textures ?? (fabric?.texture ? [fabric.texture] : []), fabric?.properties.durability ?? 3, fabric?.properties.lightness ?? 3, fabric?.properties.warmth ?? 3, Boolean(fabric?.properties.antiStain), Boolean(fabric?.properties.petFriendly), Boolean(fabric?.properties.waterResistant)])
+  const dirty = open && JSON.stringify([name, code, hex, collectionId, tagline, textures, scales.durability, scales.lightness, scales.warmth, flags.antiStain, flags.petFriendly, flags.waterResistant]) !== baseline
+  const requestOpen = (next: boolean) => { if (!next && dirty && !pending) setAsking(true); else onOpenChange(next) }
 
   useEffect(() => {
     if (!open) return
@@ -107,7 +113,8 @@ export function FabricSheet({ open, fabric, collections, defaultCollectionId, on
   const valid = HEX.test(hex)
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <>
+    <Sheet open={open} onOpenChange={requestOpen}>
       <SheetContent side="left" dir="rtl" className="w-full gap-0 sm:max-w-md">
         <SheetHeader className="border-b border-border-soft p-5 text-start">
           <SheetTitle className="text-h3 font-bold">{fabric ? `ویرایش «${fabric.name}»` : 'پارچه‌ی جدید'}</SheetTitle>
@@ -204,10 +211,12 @@ export function FabricSheet({ open, fabric, collections, defaultCollectionId, on
             </AlertDialog>
           )}
           <span className="flex-1" />
-          <Button type="button" variant="outline" size="lg" onClick={() => onOpenChange(false)}>انصراف</Button>
+          <Button type="button" variant="outline" size="lg" onClick={() => requestOpen(false)}>انصراف</Button>
           <Button type="submit" form="fabric-form" size="lg" disabled={pending}>{pending && <Spinner data-icon="inline-start" />} {fabric ? 'ذخیره' : 'افزودن پارچه'}</Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>
+    <DiscardDialog open={asking} onKeep={() => setAsking(false)} onDiscard={() => { setAsking(false); onOpenChange(false) }} />
+    </>
   )
 }

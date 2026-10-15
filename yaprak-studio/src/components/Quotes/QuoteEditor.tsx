@@ -15,10 +15,11 @@ import { Textarea } from '@/components/ui/textarea'
 import { Segmented } from '@/components/Customer/ChoiceChips'
 import { isValidJalali, jalaliAfterDays, moneyText, readMoney, toRial, toToman, formatToman } from '@/lib/quote'
 import { computeTotals, fabricAmount, lineTotal } from '@/lib/quotePricing'
+import { QuoteSheet } from '@/components/Quotes/QuoteSheet'
 import { adminCatalogService } from '@/services/adminCatalog.service'
 import { quotesService } from '@/services/quotes.service'
 import type { Fabric, Product } from '@/types/models'
-import type { Quote, QuoteFabric, QuoteInput } from '@/types/quotes'
+import type { Quote, QuoteFabric, QuoteInput, QuoteSheetData, QuoteTemplate } from '@/types/quotes'
 import { parseNumber, toEn, toFa } from '@/utils/format'
 
 interface EditorFabric { fabricId?: string; name: string; hex?: string; mode: 'per-meter' | 'total'; ppm: string; meters: string; total: string }
@@ -71,6 +72,7 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
   const [saving, setSaving] = useState(false)
   const [picker, setPicker] = useState(false)
   const [tried, setTried] = useState(false)
+  const [template, setTemplate] = useState<QuoteTemplate | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -78,6 +80,7 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
     let alive = true
     void Promise.all([quotesService.settings().catch(() => null), adminCatalogService.listProducts().catch(() => []), adminCatalogService.listFabrics().catch(() => [])]).then(([s, p, f]) => {
       if (!alive) return
+      if (s) setTemplate(s.template)
       setProducts(p.filter((x) => x.status !== 'archived'))
       setFabrics(f)
       if (!quote && s) {
@@ -132,6 +135,21 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
   })
   const totals = computeTotals(rows.map((r) => r.total), discount, vat)
 
+  const preview: QuoteSheetData = {
+    number: quote?.number ?? 'پیش‌نویس',
+    customer: { name: customer.name, phone: customer.phone },
+    status: quote?.status ?? 'draft',
+    lines: rows.map((r, i) => ({ id: lines[i]!.key, productId: lines[i]!.productId, name: lines[i]!.name || 'نام کالا', sku: lines[i]!.sku, image: lines[i]!.image, note: lines[i]!.note || undefined, qty: r.qty, unitPrice: r.unit, fabric: r.fab, fabricAmount: r.fabAmount, lineTotal: r.total })),
+    discount,
+    vat,
+    totals,
+    issuedAt: quote?.issuedAt ?? new Date().toISOString(),
+    validUntil: new Date((quote ? Date.parse(quote.issuedAt) : Date.now()) + Math.max(1, Math.round(parseNumber(validDays)) || 7) * 86_400_000).toISOString(),
+    delivery: { date: deliveryDate.trim() || undefined, note: deliveryNote.trim() || undefined },
+    note: note.trim() || undefined,
+    terms: terms.split('\n').map((x) => x.trim()).filter(Boolean),
+  }
+
   const dateBad = deliveryDate.trim() !== '' && !isValidJalali(deliveryDate)
   const namesMissing = lines.some((l) => !l.name.trim())
   const noPrice = lines.some((l) => !l.unit.trim())
@@ -164,12 +182,13 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="left" dir="rtl" lang="fa" className="w-full gap-0 sm:max-w-2xl">
+      <SheetContent side="left" dir="rtl" lang="fa" className="w-full gap-0 sm:max-w-2xl xl:max-w-[min(1280px,96vw)]">
         <SheetHeader className="border-b border-border-soft px-6 py-5 text-start">
           <SheetTitle>{quote ? `ویرایش ${toFa(quote.number)}` : 'پیش‌فاکتور تازه'}</SheetTitle>
           <SheetDescription>برای {customer.name} · قیمت‌ها را به تومان بنویسید.</SheetDescription>
         </SheetHeader>
 
+        <div className="flex min-h-0 flex-1 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,590px)]">
         <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 py-5">
           <section className="flex flex-col gap-3" aria-label="ردیف‌ها">
             {lines.map((l, i) => {
@@ -310,6 +329,13 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
               <FieldDescription>پیش‌فرض شرایط را مدیر در «تنظیمات پیش‌فاکتور» تعیین می‌کند.</FieldDescription>
             </Field>
           </section>
+        </div>
+
+        {template && (
+          <aside aria-label="پیش‌نمایش برگه" className="hidden min-h-0 overflow-auto border-s border-border-soft bg-surface-soft p-5 xl:block">
+            <QuoteSheet quote={preview} template={template} className="origin-top shadow-md" />
+          </aside>
+        )}
         </div>
 
         <SheetFooter className="border-t border-border-soft bg-surface px-6 py-4">
