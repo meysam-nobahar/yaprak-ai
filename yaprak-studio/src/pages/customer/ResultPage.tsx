@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { Download, FolderOpen, Headset, Layers, MessageCircle, Maximize2, Share2, SlidersHorizontal, Sparkles, Wand2 } from 'lucide-react'
+import { CalendarCheck, Download, FolderOpen, Headset, Layers, MessageCircle, Maximize2, Share2, SlidersHorizontal, Sparkles, Wand2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { ActionBar } from '@/components/Layout/ActionBar'
 import { GenerationOverlay } from '@/components/Customer/GenerationOverlay'
 import { RefineDialog } from '@/components/Customer/RefineDialog'
+import { BookingDialog } from '@/components/Customer/BookingDialog'
 import { OrderDetailsDialog } from '@/components/Customer/OrderDetailsDialog'
 import { ProfileRefine } from '@/components/Customer/ProfileRefine'
 import type { RefineDraft } from '@/components/Customer/RefineDialog'
@@ -55,6 +56,7 @@ export function ResultPage() {
   const [consulting, setConsulting] = useState(false)
   const [consulted, setConsulted] = useState(false)
   const [orderOpen, setOrderOpen] = useState(false)
+  const [bookingOpen, setBookingOpen] = useState(false)
   const [personalizeOpen, setPersonalizeOpen] = useState(false)
   const [ratio, setRatio] = useState(16 / 10)
   const stage = useRef<HTMLDivElement>(null)
@@ -179,6 +181,7 @@ ${link}`)}`, '_blank', 'noopener')
       <Button variant="outline" className={tile} onClick={share}><Share2 aria-hidden /> ارسال</Button>
       <Button variant="outline" className={tile} asChild><a href={current.imageUrl} download={`yaprak-v${current.versionNumber}.jpg`}><Download aria-hidden /> دانلود</a></Button>
       <Button variant="outline" className={tile} onClick={() => setOrderOpen(true)} disabled={consulting || consulted}><Headset aria-hidden /> {consulted ? 'ثبت شد' : 'مشاور'}</Button>
+      {API_ENABLED && <Button variant="outline" className={tile} onClick={() => setBookingOpen(true)}><CalendarCheck aria-hidden /> رزرو وقت</Button>}
     </>
   )
 
@@ -289,7 +292,7 @@ ${link}`)}`, '_blank', 'noopener')
           )}
 
           {/* the actions people look for, right under the picture: icon tiles on phones, a panel beside it on desktop */}
-          <div data-anim="block" className="grid grid-cols-4 gap-2 xl:hidden">
+          <div data-anim="block" className={`grid gap-2 xl:hidden ${API_ENABLED ? 'grid-cols-5' : 'grid-cols-4'}`}>
             {actionTiles}
           </div>
         </div>
@@ -326,6 +329,7 @@ ${link}`)}`, '_blank', 'noopener')
         </ActionBar>
       )}
 
+      <BookingDialog open={bookingOpen} onOpenChange={setBookingOpen} />
       <OrderDetailsDialog open={orderOpen} onOpenChange={setOrderOpen} busy={consulting} sofa={product?.name} fabric={fabric?.name} onSubmit={(brief) => void requestConsult(brief)} />
       <ProfileRefine open={personalizeOpen} onOpenChange={setPersonalizeOpen} />
       <RefineDialog open={refineOpen} onOpenChange={setRefineOpen} products={products} fabrics={fabrics} base={base} nextVersion={versionCount + 1} onSubmit={refine} />

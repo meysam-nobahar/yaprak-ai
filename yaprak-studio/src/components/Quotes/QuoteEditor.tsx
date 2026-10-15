@@ -67,6 +67,7 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
   const [validDays, setValidDays] = useState('7')
   const [deliveryDate, setDeliveryDate] = useState('')
   const [deliveryNote, setDeliveryNote] = useState('')
+  const [deposit, setDeposit] = useState('')
   const [note, setNote] = useState('')
   const [terms, setTerms] = useState('')
   const [saving, setSaving] = useState(false)
@@ -100,6 +101,7 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
       setValidDays(String(quote.validDays))
       setDeliveryDate(quote.delivery.date ?? '')
       setDeliveryNote(quote.delivery.note ?? '')
+      setDeposit(quote.depositPercent ? String(quote.depositPercent) : '')
       setNote(quote.note ?? '')
       setTerms(quote.terms.join('\n'))
     } else {
@@ -118,7 +120,9 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
   const patchFabric = (key: string, p: Partial<EditorFabric>) => setLines((l) => l.map((x) => (x.key === key && x.fabric ? { ...x, fabric: { ...x.fabric, ...p } } : x)))
 
   const addProduct = (p: Product) => {
-    setLines((l) => [...l.filter((x) => x.name.trim() || x.unit), { key: newKey(), productId: p.id, name: p.name, sku: p.sku, image: p.images?.[0], note: '', qty: '1', unit: '' }])
+    const price = p.commercial?.price
+    setLines((l) => [...l.filter((x) => x.name.trim() || x.unit), { key: newKey(), productId: p.id, name: p.name, sku: p.sku, image: p.images?.[0], note: '', qty: '1', unit: price ? moneyText(toToman(price)) : '' }])
+    if (price) toast.success('قیمت پایه از کاتالوگ پر شد؛ در صورت لزوم عوضش کنید.')
     setPicker(false)
   }
 
@@ -166,6 +170,7 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
       delivery: { date: deliveryDate.trim() ? toEn(deliveryDate.trim()) : undefined, note: deliveryNote.trim() || undefined },
       note: note.trim() || undefined,
       terms: terms.split('\n').map((s) => s.trim()).filter(Boolean),
+      depositPercent: Math.min(100, Math.round(parseNumber(deposit))) || undefined,
     }
     setSaving(true)
     try {
@@ -229,7 +234,7 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
                         </Field>
                         <Field>
                           <FieldLabel>از پارچه‌های کاتالوگ</FieldLabel>
-                          <Select value={l.fabric.fabricId ?? ''} onValueChange={(id) => { const f = fabrics.find((x) => x.id === id); if (f) patchFabric(l.key, { fabricId: f.id, name: f.name, hex: f.hex }) }} dir="rtl">
+                          <Select value={l.fabric.fabricId ?? ''} onValueChange={(id) => { const f = fabrics.find((x) => x.id === id); if (f) patchFabric(l.key, { fabricId: f.id, name: f.name, hex: f.hex, ...(f.commercial?.price ? { ppm: moneyText(toToman(f.commercial.price)) } : {}) }) }} dir="rtl">
                             <SelectTrigger className="h-11 w-full"><SelectValue placeholder="انتخاب…" /></SelectTrigger>
                             <SelectContent dir="rtl">{fabrics.map((f) => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent>
                           </Select>
@@ -320,6 +325,11 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
             <Field>
               <FieldLabel htmlFor="q-valid">اعتبار پیش‌فاکتور (روز)</FieldLabel>
               <Input id="q-valid" dir="ltr" inputMode="numeric" value={validDays} onChange={(e) => setValidDays(toEn(e.target.value).replace(/[^\d]/g, ''))} className="h-11 text-start" />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="q-deposit">بیعانه (درصد از جمع)</FieldLabel>
+              <Input id="q-deposit" dir="ltr" inputMode="numeric" value={deposit} onChange={(e) => setDeposit(toEn(e.target.value).replace(/[^\d]/g, '').slice(0, 3))} className="h-11 text-start" placeholder="مثلاً ۳۰" />
+              <FieldDescription>خالی = بیعانه نمی‌خواهید. مشتری در صفحهٔ پیش‌فاکتور مبلغ را می‌بیند و اگر پرداخت آنلاین فعال باشد می‌پردازد.</FieldDescription>
             </Field>
             <Field className="sm:col-span-2"><FieldLabel htmlFor="q-dnote">توضیح تحویل</FieldLabel><Input id="q-dnote" value={deliveryNote} onChange={(e) => setDeliveryNote(e.target.value)} className="h-11" placeholder="مثلاً تحویل درب منزل، هزینه‌ی حمل با مشتری" /></Field>
             <Field className="sm:col-span-2"><FieldLabel htmlFor="q-note">توضیحات برگه</FieldLabel><Textarea id="q-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} /></Field>

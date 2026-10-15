@@ -10,6 +10,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { authService } from '@/services/auth.service'
+import type { LoginResult } from '@/services/auth.service'
 import { useAuthStore } from '@/store/auth.store'
 import { usePageEnter } from '@/lib/motion'
 
@@ -31,6 +32,8 @@ export function LoginPage() {
   const [show, setShow] = useState(false)
   const [pending, setPending] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
+  const [step, setStep] = useState<Extract<LoginResult, { kind: 'code' }> | null>(null)
+  const [code, setCode] = useState('')
 
   const from = (location.state as { from?: string } | null)?.from ?? '/admin'
   if (user) return <Navigate to={from} replace />
@@ -45,7 +48,30 @@ export function LoginPage() {
     setErrors({})
     setPending(true)
     try {
-      login(await authService.login(parsed.data.email, parsed.data.password))
+      const res = await authService.login(parsed.data.email, parsed.data.password)
+      if (res.kind === 'code') {
+        setStep(res)
+        setCode('')
+        return
+      }
+      login(res.user)
+      navigate(from, { replace: true })
+    } catch (err) {
+      setErrors({ form: err instanceof Error ? err.message : 'ورود انجام نشد. دوباره تلاش کنید.' })
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const verify = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!step) return
+    const digits = code.replace(/D/g, '')
+    if (digits.length < 4) return setErrors({ form: 'کد پیامکی را کامل بنویسید.' })
+    setErrors({})
+    setPending(true)
+    try {
+      login(await authService.verify(step.challenge, digits))
       navigate(from, { replace: true })
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : 'ورود انجام نشد. دوباره تلاش کنید.' })
@@ -71,6 +97,27 @@ export function LoginPage() {
             <p className="text-body text-text-secondary">برای مدیریت مشتریان، گفتگوها و محصولات وارد شوید.</p>
           </div>
 
+          {step ? (
+            <form data-anim="block" onSubmit={verify} noValidate className="flex flex-col gap-6">
+              {errors.form && (
+                <Alert variant="destructive" role="alert">
+                  <AlertDescription>{errors.form}</AlertDescription>
+                </Alert>
+              )}
+              <p className="text-body text-text-secondary">
+                کد تأیید به شمارهٔ <bdi dir="ltr" className="font-semibold text-text-primary">{step.mobileHint}</bdi> پیامک شد.
+                {step.devCode && <> (حالت آزمایشی: <bdi dir="ltr">{step.devCode}</bdi>)</>}
+              </p>
+              <Field>
+                <FieldLabel htmlFor="otp">کد تأیید</FieldLabel>
+                <Input id="otp" dir="ltr" autoFocus autoComplete="one-time-code" inputMode="numeric" maxLength={8} value={code} onChange={(e) => setCode(e.target.value)} className="h-12 text-center text-h3 tracking-[0.4em]" />
+              </Field>
+              <Button type="submit" size="lg" disabled={pending}>
+                {pending && <Spinner data-icon="inline-start" />} تأیید و ورود
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => { setStep(null); setPassword(''); setErrors({}) }}>بازگشت و ورود دوباره</Button>
+            </form>
+          ) : (
           <form data-anim="block" onSubmit={submit} noValidate className="flex flex-col gap-6">
             {errors.form && (
               <Alert variant="destructive" role="alert">
@@ -101,6 +148,7 @@ export function LoginPage() {
               {pending && <Spinner data-icon="inline-start" />} ورود
             </Button>
           </form>
+          )}
         </div>
       </div>
 

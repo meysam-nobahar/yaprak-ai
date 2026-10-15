@@ -38,8 +38,10 @@ export function registerPublic(app: FastifyInstance, { config, db, storage, jobs
   const gate = () => settings.effective().ops.requireCompleteCatalog
   const activeProducts = () => offered(db.products.filter((p) => p.status === 'active'), isProductReady, gate())
   const allFabrics = () => offered(db.fabrics.list(), isFabricReady, gate())
-  app.get('/api/catalog/products', async () => activeProducts())
-  app.get('/api/catalog/fabrics', async () => allFabrics())
+  // what the team knows about prices and stock stays inside the panel
+  const open = <T extends { commercial?: unknown }>(x: T): Omit<T, 'commercial'> => { const { commercial: _c, ...rest } = x; return rest }
+  app.get('/api/catalog/products', async () => activeProducts().map(open))
+  app.get('/api/catalog/fabrics', async () => allFabrics().map(open))
   app.get('/api/catalog/collections', async () => db.collections.list())
 
   /* room photo upload */

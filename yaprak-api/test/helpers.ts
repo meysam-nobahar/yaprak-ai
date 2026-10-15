@@ -22,13 +22,13 @@ export function testConfig(over: Record<string, string> = {}): Config {
   } as NodeJS.ProcessEnv)
 }
 
-export async function makeApp(opts: { provider?: ImageProvider; sms?: SmsProvider; chat?: ChatProvider; config?: Record<string, string>; messagingAdapter?: AdapterFactory } = {}) {
+export async function makeApp(opts: { provider?: ImageProvider; sms?: SmsProvider; chat?: ChatProvider; config?: Record<string, string>; messagingAdapter?: AdapterFactory; payFetch?: typeof fetch } = {}) {
   const config = testConfig(opts.config)
   const db = await createDb()
   const storage = createMemoryStorage()
   const provider = opts.provider ?? new MockProvider(0)
   const sms = opts.sms ?? new MockSms()
-  const { app, jobs, conversations, messaging } = await buildApp({ config, db, storage, provider, sms, chat: opts.chat, backoffScale: 0.001, messagingAdapter: opts.messagingAdapter })
+  const { app, jobs, conversations, messaging } = await buildApp({ config, db, storage, provider, sms, chat: opts.chat, backoffScale: 0.001, messagingAdapter: opts.messagingAdapter, payFetch: opts.payFetch })
   return { app, jobs, db, storage, config, sms, conversations, messaging }
 }
 

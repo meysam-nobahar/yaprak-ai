@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { FileX2, Printer } from 'lucide-react'
+import { useParams, useSearchParams } from 'react-router-dom'
+import { CircleCheck, CreditCard, FileX2, Printer, TriangleAlert } from 'lucide-react'
+import { toast } from 'sonner'
 import { QuotePrintCopy, QuoteSheet, printQuote } from '@/components/Quotes/QuoteSheet'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { dateFa } from '@/lib/quote'
+import { Spinner } from '@/components/ui/spinner'
+import { dateFa, formatToman } from '@/lib/quote'
 import { quotesService } from '@/services/quotes.service'
 import type { PublicQuote } from '@/services/quotes.service'
 import { toFa } from '@/utils/format'
@@ -14,6 +16,9 @@ export function PublicQuotePage() {
   const { token = '' } = useParams()
   const [quote, setQuote] = useState<PublicQuote | null>(null)
   const [failed, setFailed] = useState(false)
+  const [paying, setPaying] = useState<'deposit' | 'rest' | null>(null)
+  const [params] = useSearchParams()
+  const back = params.get('pay')
 
   useEffect(() => {
     document.title = 'پیش‌فاکتور | یاپراک'
@@ -21,6 +26,16 @@ export function PublicQuotePage() {
     quotesService.publicView(token).then((q) => { if (alive) setQuote(q) }).catch(() => { if (alive) setFailed(true) })
     return () => { alive = false }
   }, [token])
+
+  const pay = async (kind: 'deposit' | 'rest') => {
+    setPaying(kind)
+    try {
+      window.location.href = (await quotesService.payOnline(token, kind)).url
+    } catch (e) {
+      setPaying(null)
+      toast.error('پرداخت شروع نشد', { description: e instanceof Error ? e.message : undefined })
+    }
+  }
 
   if (failed) {
     return (
@@ -40,6 +55,25 @@ export function PublicQuotePage() {
         {quote && (
           <>
             {expired && <p role="status" className="rounded-lg bg-warning/10 p-4 text-center text-label text-warning">اعتبار این پیش‌فاکتور در {dateFa(quote.validUntil)} تمام شده است. برای قیمت روز با فروشگاه تماس بگیرید.</p>}
+            {back === 'ok' && <p role="status" className="flex items-center justify-center gap-2 rounded-lg bg-success/10 p-4 text-center text-label font-semibold text-success"><CircleCheck className="size-4" aria-hidden /> پرداخت شما با موفقیت ثبت شد. سپاس از اعتماد شما.</p>}
+            {back === 'failed' && <p role="alert" className="flex items-center justify-center gap-2 rounded-lg bg-error/10 p-4 text-center text-label font-semibold text-error"><TriangleAlert className="size-4" aria-hidden /> پرداخت کامل نشد. اگر مبلغی از حساب شما کم شده، طبق قانون بانکی تا ۷۲ ساعت برمی‌گردد. می‌توانید دوباره امتحان کنید.</p>}
+            {quote.status !== 'draft' && !expired && (quote.payment.deposit > 0 || quote.payment.paid > 0) && (
+              <section aria-label="پرداخت" className="flex flex-col gap-3 rounded-xl border border-border-soft bg-surface p-4">
+                <dl className="grid grid-cols-3 gap-2 text-center">
+                  {([['جمع', quote.totals.total], ['پرداخت‌شده', quote.payment.paid], ['باقی‌مانده', quote.payment.remaining]] as const).map(([l, v]) => (
+                    <div key={l}><dt className="text-caption text-text-muted">{l}</dt><dd className="text-body font-bold">{formatToman(v)} <span className="text-caption font-normal text-text-muted">تومان</span></dd></div>
+                  ))}
+                </dl>
+                {quote.payment.depositRemaining > 0 && <p className="text-center text-label">بیعانهٔ این سفارش {formatToman(quote.payment.deposit)} تومان ({toFa(quote.depositPercent ?? 0)}٪) است.</p>}
+                {quote.payOnline && quote.payment.remaining > 0 && (
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {quote.payment.depositRemaining > 0 && <Button size="lg" disabled={paying !== null} onClick={() => void pay('deposit')}>{paying === 'deposit' ? <Spinner data-icon="inline-start" /> : <CreditCard data-icon="inline-start" aria-hidden />} پرداخت بیعانه · {formatToman(quote.payment.depositRemaining)} تومان</Button>}
+                    <Button size="lg" variant={quote.payment.depositRemaining > 0 ? 'outline' : 'default'} disabled={paying !== null} onClick={() => void pay('rest')}>{paying === 'rest' ? <Spinner data-icon="inline-start" /> : <CreditCard data-icon="inline-start" aria-hidden />} پرداخت {quote.payment.paid > 0 ? 'باقی‌مانده' : 'کل مبلغ'} · {formatToman(quote.payment.remaining)} تومان</Button>
+                  </div>
+                )}
+                {!quote.payOnline && quote.payment.remaining > 0 && <p className="text-center text-caption text-text-muted">برای پرداخت با فروشگاه هماهنگ کنید{quote.template.seller.phone ? ' (' + toFa(quote.template.seller.phone) + ')' : ''}.</p>}
+              </section>
+            )}
             <div className="overflow-x-auto pb-2">
               <QuoteSheet quote={quote} template={quote.template} />
             </div>

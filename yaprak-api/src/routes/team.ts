@@ -4,6 +4,7 @@ import { z } from 'zod'
 import type { AdminUser } from '../contracts'
 import { hashPassword, verifyPassword } from '../db/seed'
 import { badRequest, conflict, notFound, unauthorized } from '../lib/errors'
+import { maskMobile, normalizeMobile } from '../sms/mobile'
 import type { Ctx } from './context'
 import { ROLE_LABEL } from './permissions'
 
@@ -15,10 +16,10 @@ const Password = z.string().min(8, 'رمز عبور دست‌کم ۸ نویسه 
 /** A readable one-time password: shown once to the manager, then only its hash exists. */
 const tempPassword = () => randomBytes(9).toString('base64url')
 
-const view = (u: AdminUser) => ({ id: u.id, name: u.name, email: u.email, role: u.role, roleLabel: ROLE_LABEL[u.role], active: u.active !== false, createdAt: u.createdAt ?? null })
+const view = (u: AdminUser) => ({ id: u.id, name: u.name, email: u.email, role: u.role, roleLabel: ROLE_LABEL[u.role], active: u.active !== false, createdAt: u.createdAt ?? null, twoFactor: Boolean(u.twoFactor && u.mobile), mobileHint: u.mobile ? maskMobile(u.mobile) : null })
 
 /** The team: who can sign in and what they may do. Managers of the whole system (role admin) edit it; everyone edits their own profile. */
-export function registerTeamAdmin(admin: FastifyInstance, { db }: Ctx) {
+export function registerTeamAdmin(admin: FastifyInstance, { db, otp, sms, config }: Ctx) {
   const activeAdmins = () => db.users.filter((u) => u.role === 'admin' && u.active !== false)
   const me = (req: { adminUser?: AdminUser }) => req.adminUser!
 
@@ -67,5 +68,32 @@ export function registerTeamAdmin(admin: FastifyInstance, { db }: Ctx) {
     if (!verifyPassword(body.current, user.passwordHash)) throw unauthorized('رمز فعلی درست نیست.')
     db.users.upsert({ ...user, passwordHash: hashPassword(body.next), passwordChangedAt: new Date().toISOString() })
     return { ok: true }
+  })
+
+  /* two-step sign-in: a code by SMS after the password */
+  const Mobile = z.string().transform((v, ctx) => {
+    const m = normalizeMobile(v)
+    if (!m) ctx.addIssue({ code: 'custom', message: 'شمارهٔ موبایل را درست وارد کنید (مثل ۰۹۱۲۳۴۵۶۷۸۹).' })
+    return m ?? ''
+  })
+  const showCode = sms.name === 'mock' && config.NODE_ENV !== 'production'
+
+  admin.post('/api/admin/me/two-factor/start', { config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async (req) => {
+    const { mobile } = z.object({ mobile: Mobile }).parse(req.body)
+    const sent = await otp.request(mobile)
+    return { ttlSeconds: sent.ttlSeconds, resendSeconds: sent.resendSeconds, length: sent.length, ...(showCode ? { devCode: sent.code } : {}) }
+  })
+
+  admin.post('/api/admin/me/two-factor/enable', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
+    const { mobile, code } = z.object({ mobile: Mobile, code: z.string().min(4).max(8) }).parse(req.body)
+    otp.verify(mobile, code.replace(/\D/g, ''))
+    return view(db.users.upsert({ ...me(req), mobile, twoFactor: true }))
+  })
+
+  admin.post('/api/admin/me/two-factor/disable', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
+    const { password } = z.object({ password: z.string().min(1) }).parse(req.body)
+    const user = me(req)
+    if (!verifyPassword(password, user.passwordHash)) throw unauthorized('رمز عبور درست نیست.')
+    return view(db.users.upsert({ ...user, twoFactor: false }))
   })
 }

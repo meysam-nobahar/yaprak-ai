@@ -4,6 +4,7 @@ import { Check, KeyRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { AdminPage } from '@/components/Admin/AdminPage'
+import { TwoFactorCard } from '@/components/Admin/TwoFactorCard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -73,7 +74,7 @@ export function AdminAccountPage() {
   }
 
   return (
-    <AdminPage title="حساب من" description="نام، ایمیل ورود و رمز عبور شما.">
+    <AdminPage title="حساب من" description="نام، ایمیل ورود، رمز عبور و ورود دومرحله‌ای شما.">
       <div className="grid max-w-3xl gap-5">
         <Card>
           <CardHeader>
@@ -119,6 +120,8 @@ export function AdminAccountPage() {
             </form>
           </CardContent>
         </Card>
+
+        <TwoFactorCard />
       </div>
     </AdminPage>
   )

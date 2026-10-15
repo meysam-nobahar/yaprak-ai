@@ -20,6 +20,8 @@ export interface ProviderResult {
   image: Buffer
   mime: string
   model: string
+  /** Cost of this one picture in USD, when the service reports it. */
+  costUsd?: number
 }
 
 export type ProviderErrorCode = 'RATE_LIMIT' | 'TIMEOUT' | 'UNAVAILABLE' | 'SAFETY_BLOCKED' | 'NO_IMAGE' | 'INVALID_REQUEST' | 'QUOTA' | 'AUTH' | 'UNKNOWN'

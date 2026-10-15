@@ -5,6 +5,19 @@ import type { ResolvedGuidance } from './catalog/categories'
 
 const scale = z.number().int().min(1).max(5)
 
+/**
+ * What the team knows about selling an item. Never sent to customers (prices are quoted by a person, in a quote).
+ * Money is whole rial; for a fabric the price is per metre.
+ */
+export const CommercialSchema = z.object({
+  price: z.number().int().min(0).max(10_000_000_000_000).optional(),
+  leadTimeDays: z.number().int().min(0).max(365).optional(),
+  stock: z.enum(['in-stock', 'limited', 'out', 'order']).optional(),
+  supplier: z.string().trim().max(80).optional(),
+  note: z.string().trim().max(200).optional(),
+})
+export type Commercial = z.infer<typeof CommercialSchema>
+
 export const DimensionsSchema = z.object({ width: z.number().min(0), depth: z.number().min(0), height: z.number().min(0) })
 
 export const ProductSchema = z.object({
@@ -26,6 +39,7 @@ export const ProductSchema = z.object({
   status: z.enum(['active', 'draft', 'archived']),
   images: z.array(z.string()).default([]),
   referenceImages: z.array(z.string()).default([]),
+  commercial: CommercialSchema.optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })
@@ -62,6 +76,7 @@ export const FabricSchema = z.object({
   textures: z.array(z.string()).default([]),
   tagline: z.string().optional(),
   palette: z.array(z.string()).optional(),
+  commercial: CommercialSchema.optional(),
   properties: FabricPropsSchema,
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -141,6 +156,8 @@ export interface GenerationResult {
   /** Fingerprint of the category guidance used (see ResolvedGuidance.hash). */
   guidanceHash?: string
   durationMs: number
+  /** What OpenRouter charged for this picture, in USD (when it said). */
+  costUsd?: number
 }
 
 export interface GenerationJob {
@@ -165,6 +182,10 @@ export interface GenerationJob {
   finishedAt?: string
   /** Hidden from the admin project list (the customer still sees it). */
   archived?: boolean
+  /** The model the job asked for (kept even when the job fails before a result exists). */
+  requestedModel?: string
+  /** The job this one repeats (an admin pressed "run again"). */
+  rerunOf?: string
 }
 
 /* ---------- auth ---------- */
@@ -182,6 +203,10 @@ export interface AdminUser {
   createdAt?: string
   /** Set when the person (or a manager) changed the password; the environment password no longer overrides it. */
   passwordChangedAt?: string
+  /** Mobile number that receives the sign-in code when two-step sign-in is on. */
+  mobile?: string
+  /** Two-step sign-in: after the password, a code sent by SMS to `mobile` is required. */
+  twoFactor?: boolean
 }
 
 export interface Customer {
@@ -280,7 +305,7 @@ export interface CustomerNote {
 export interface CustomerEvent {
   id: string
   at: string
-  kind: 'stage' | 'owner' | 'tags' | 'sms' | 'quote'
+  kind: 'stage' | 'owner' | 'tags' | 'sms' | 'quote' | 'booking'
   text: string
   by: string
 }

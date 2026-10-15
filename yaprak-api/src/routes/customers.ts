@@ -137,7 +137,11 @@ export function registerCustomers(app: FastifyInstance, { db, config, settings, 
     // a chat started on this browser before signing up now belongs to the account
     const raw = req.headers['x-client-id']
     const clientId = Array.isArray(raw) ? raw[0] : raw
-    if (clientId && /^[A-Za-z0-9-]{8,64}$/.test(clientId)) conversations.linkClient(clientId, customer)
+    if (clientId && /^[A-Za-z0-9-]{8,64}$/.test(clientId)) {
+      conversations.linkClient(clientId, customer)
+      // the previews built on this browser before signing up now belong to the account (running ones are left alone: they are still being written)
+      for (const j of db.generations.filter((x) => x.clientId === clientId && !x.customerId && (x.status === 'succeeded' || x.status === 'failed'))) db.generations.upsert({ ...j, customerId: customer.id })
+    }
     return reply.code(isNew ? 201 : 200).send({ token: sign(customer.id), customer: customerView(customer), isNew })
   })
 

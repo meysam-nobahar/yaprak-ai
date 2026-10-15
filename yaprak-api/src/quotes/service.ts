@@ -6,6 +6,7 @@ import type { Db } from '../db/store'
 import { badRequest, conflict, notFound } from '../lib/errors'
 import { pushHistory } from '../routes/crm'
 import { formatJalali, jalaliOf, parseJalali } from './jalali'
+import { paymentSummary } from './paysummary'
 import { computeTotals, fabricAmount, lineTotal } from './pricing'
 import { DEFAULT_QUOTE_SETTINGS } from './types'
 import type { Quote, QuoteLine, QuoteSettings, QuoteStatus, QuoteTemplate } from './types'
@@ -44,6 +45,7 @@ export const QuoteInputSchema = z.object({
   delivery: z.object({ date: z.string().max(20).optional(), note: z.string().trim().max(200).optional() }).default({}),
   note: z.string().trim().max(600).optional(),
   terms: z.array(z.string().trim().min(1).max(300)).max(12).optional(),
+  depositPercent: z.number().int('درصد بیعانه باید عدد صحیح باشد.').min(1).max(100).optional(),
 })
 export type QuoteInput = z.infer<typeof QuoteInputSchema>
 
@@ -115,7 +117,7 @@ function buildLines(db: Db, input: QuoteInput['lines']): QuoteLine[] {
   })
 }
 
-function applyInput(db: Db, base: Pick<Quote, 'issuedAt'>, input: QuoteInput): Pick<Quote, 'lines' | 'discount' | 'vat' | 'totals' | 'validDays' | 'validUntil' | 'delivery' | 'note' | 'terms'> {
+function applyInput(db: Db, base: Pick<Quote, 'issuedAt'>, input: QuoteInput): Pick<Quote, 'lines' | 'discount' | 'vat' | 'totals' | 'validDays' | 'validUntil' | 'delivery' | 'note' | 'terms' | 'depositPercent'> {
   const settings = getSettings(db)
   const lines = buildLines(db, input.lines)
   const vat = input.vat ?? { enabled: settings.defaults.vatEnabled, rate: settings.defaults.vatRate }
@@ -133,6 +135,7 @@ function applyInput(db: Db, base: Pick<Quote, 'issuedAt'>, input: QuoteInput): P
     validUntil: new Date(Date.parse(base.issuedAt) + validDays * DAY).toISOString(),
     delivery: normalizeDelivery(input.delivery),
     ...(input.note ? { note: input.note } : {}),
+    ...(input.depositPercent ? { depositPercent: input.depositPercent } : {}),
     terms: input.terms ?? settings.defaults.terms,
   }
 }
@@ -164,7 +167,7 @@ export function createQuote(db: Db, customer: Customer, by: { id: string; name: 
 export function updateQuote(db: Db, q: Quote, input: QuoteInput): Quote {
   if (q.status !== 'draft') throw conflict('QUOTE_LOCKED', 'این پیش‌فاکتور ارسال شده است؛ برای ویرایش ابتدا آن را به پیش‌نویس برگردانید.')
   const body = applyInput(db, q, input)
-  return db.quotes.upsert({ ...q, ...body, ...(input.note ? {} : { note: undefined }), updatedAt: new Date().toISOString(), revision: q.revision + 1 })
+  return db.quotes.upsert({ ...q, ...body, ...(input.note ? {} : { note: undefined }), ...(input.depositPercent ? {} : { depositPercent: undefined }), updatedAt: new Date().toISOString(), revision: q.revision + 1 })
 }
 
 /** A copy as a fresh draft with a new number, for "same order, different fabric" and for re-issuing an old quote. */
@@ -211,6 +214,7 @@ const ALLOWED: Record<string, QuoteStatus[]> = {
 export function changeStatus(db: Db, q: Quote, to: QuoteStatus, by: string): Quote {
   const from = effectiveStatus(q)
   if (!ALLOWED[from]?.includes(to)) throw conflict('BAD_TRANSITION', 'این تغییر وضعیت برای پیش‌فاکتور مجاز نیست.')
+  if ((to === 'draft' || to === 'rejected') && paymentSummary(q).paid > 0) throw conflict('HAS_PAYMENTS', 'برای این پیش‌فاکتور پرداخت ثبت شده است؛ ابتدا پرداخت‌ها را باطل کنید.')
   const now = new Date().toISOString()
   let next: Quote = { ...q, status: to, updatedAt: now }
   if (to === 'sent') next = { ...next, sentAt: now }
@@ -240,7 +244,7 @@ export interface QuoteView extends Omit<Quote, 'status'> {
   status: QuoteStatus
 }
 
-export const adminView = (q: Quote): QuoteView => ({ ...q, status: effectiveStatus(q) })
+export const adminView = (q: Quote) => ({ ...q, status: effectiveStatus(q), payment: paymentSummary(q) })
 
 export const summaryView = (q: Quote) => ({
   id: q.id,
@@ -249,6 +253,7 @@ export const summaryView = (q: Quote) => ({
   customer: q.customer,
   status: effectiveStatus(q),
   total: q.totals.total,
+  paid: paymentSummary(q).paid,
   lines: q.lines.length,
   issuedAt: q.issuedAt,
   validUntil: q.validUntil,
@@ -259,5 +264,8 @@ export const summaryView = (q: Quote) => ({
 /** What the customer's page may see: no internal ids, no token echo, no staff account. */
 export function publicView(q: Quote, template: QuoteTemplate) {
   const { id: _id, token: _t, customerId: _c, createdBy, revision: _r, ...rest } = q
-  return { ...rest, status: effectiveStatus(q), preparedBy: createdBy.name, template }
+  const { payments: all = [], ...clean } = rest
+  // the customer sees what was paid, not who recorded it or the bank's card details
+  const payments = all.filter((p) => p.status === 'paid').map((p) => ({ id: p.id, amount: p.amount, method: p.method, at: p.at }))
+  return { ...clean, status: effectiveStatus(q), preparedBy: createdBy.name, template, payments, payment: paymentSummary(q) }
 }

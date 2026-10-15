@@ -7,6 +7,8 @@ import { pushHistory } from './crm'
 import { adminView, changeStatus, createQuote, duplicateQuote, effectiveStatus, getSettings, markViewed, publicView, QuoteInputSchema, SettingsSchema, summaryView, updateQuote } from '../quotes/service'
 import { formatJalali, jalaliOf } from '../quotes/jalali'
 import { QUOTE_STATUSES } from '../quotes/types'
+import { addManualPayment, assertPayable, paymentSummary, settle, voidPayment } from '../quotes/payments'
+import { PayError } from '../payments/zarinpal'
 import type { Ctx } from './context'
 
 const CreateSchema = QuoteInputSchema.extend({ customerId: z.string().min(1) })
@@ -98,6 +100,24 @@ export function registerQuotesAdmin(admin: FastifyInstance, { db, config, sms, m
     return { url, text, delivered, quote: adminView(q) }
   })
 
+  /** The team writes down money that arrived outside the site. */
+  admin.post<{ Params: { id: string } }>('/api/admin/quotes/:id/payments', async (req, reply) => {
+    const body = z
+      .object({
+        amount: z.number().int('مبلغ باید عدد صحیح باشد.').min(1000, 'مبلغ را وارد کنید.').max(10_000_000_000_000),
+        method: z.enum(['cash', 'card', 'transfer', 'cheque']),
+        ref: z.string().trim().max(60).optional(),
+        note: z.string().trim().max(200).optional(),
+      })
+      .parse(req.body)
+    return reply.code(201).send(adminView(addManualPayment(db, find(req.params.id), body, by(req).name)))
+  })
+
+  admin.delete<{ Params: { id: string; pid: string } }>('/api/admin/quotes/:id/payments/:pid', async (req) => {
+    const { reason } = z.object({ reason: z.string().trim().min(3, 'علت باطل کردن را بنویسید.').max(200) }).parse(req.body)
+    return adminView(voidPayment(db, find(req.params.id), req.params.pid, reason, by(req).name))
+  })
+
   admin.delete<{ Params: { id: string } }>('/api/admin/quotes/:id', async (req, reply) => {
     const q = find(req.params.id)
     if (q.status !== 'draft') throw badRequest('QUOTE_LOCKED', 'فقط پیش‌نویس حذف می‌شود.')
@@ -107,11 +127,60 @@ export function registerQuotesAdmin(admin: FastifyInstance, { db, config, sms, m
 }
 
 /** The page a customer opens from the link. The unguessable token is the only key; drafts are not visible. */
-export function registerQuotesPublic(app: FastifyInstance, { db }: Ctx) {
+export function registerQuotesPublic(app: FastifyInstance, { db, config, settings }: Ctx) {
   app.get<{ Params: { token: string } }>('/api/public/quotes/:token', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (req) => {
     const found = db.quotes.find((x) => x.token === req.params.token)
     if (!found || found.status === 'draft') throw notFound('این پیش‌فاکتور پیدا نشد.')
     const q = markViewed(db, found)
-    return publicView(q, getSettings(db).template)
+    return { ...publicView(q, getSettings(db).template), payOnline: settings.paymentGateway() !== null }
+  })
+
+  const baseUrl = (req: { protocol: string; headers: { host?: string } }) => (config.PUBLIC_BASE_URL ?? `${req.protocol}://${req.headers.host}`).replace(/\/+$/, '')
+
+  /** The customer pays online: the deposit or what remains. Returns the bank page to open. */
+  app.post<{ Params: { token: string } }>('/api/public/quotes/:token/pay', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
+    const { kind } = z.object({ kind: z.enum(['deposit', 'rest']) }).parse(req.body)
+    const q = db.quotes.find((x) => x.token === req.params.token)
+    if (!q || q.status === 'draft') throw notFound('این پیش‌فاکتور پیدا نشد.')
+    const gateway = settings.paymentGateway()
+    if (!gateway) throw new AppError(503, 'PAY_OFF', 'پرداخت آنلاین هنوز فعال نشده است. با فروشگاه هماهنگ کنید.')
+    assertPayable(q)
+    const sum = paymentSummary(q)
+    const amount = kind === 'deposit' ? sum.depositRemaining : sum.remaining
+    if (amount <= 0) throw badRequest('NOTHING_DUE', kind === 'deposit' ? 'بیعانه‌ای باقی نمانده است.' : 'مبلغی باقی نمانده است.')
+    const id = `pay-${randomUUID().slice(0, 8)}`
+    try {
+      const r = await gateway.request({ amount, description: `پیش‌فاکتور ${q.number}`, callbackUrl: `${baseUrl(req)}/api/public/quotes/pay/callback?p=${id}&t=${encodeURIComponent(q.token)}`, mobile: q.customer.phone })
+      db.quotes.upsert({ ...q, payments: [...(q.payments ?? []), { id, amount, method: 'gateway', status: 'pending', at: new Date().toISOString(), by: 'درگاه', authority: r.authority }] })
+      return { url: r.url }
+    } catch (e) {
+      if (e instanceof PayError) throw new AppError(502, 'PAY_FAILED', e.message)
+      throw e
+    }
+  })
+
+  /** The bank sends the customer back here. Nothing is trusted until the bank confirms the payment. */
+  app.get<{ Querystring: { p?: string; t?: string; Authority?: string; Status?: string } }>('/api/public/quotes/pay/callback', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const back = (token: string, result: 'ok' | 'failed') => reply.redirect(`/q/${encodeURIComponent(token)}?pay=${result}`)
+    const { p, t, Authority, Status } = req.query
+    const q = t ? db.quotes.find((x) => x.token === t) : undefined
+    const pay = q?.payments?.find((x) => x.id === p)
+    if (!q || !pay || pay.method !== 'gateway' || !Authority || pay.authority !== Authority) return reply.code(400).send({ error: { code: 'BAD_CALLBACK', message: 'بازگشت از درگاه معتبر نیست.' } })
+    if (pay.status === 'paid') return back(q.token, 'ok')
+    if (pay.status !== 'pending') return back(q.token, 'failed')
+    const fail = () => {
+      db.quotes.upsert({ ...q, payments: (q.payments ?? []).map((x) => (x.id === pay.id ? { ...x, status: 'failed' as const } : x)) })
+      return back(q.token, 'failed')
+    }
+    const gateway = settings.paymentGateway()
+    if (Status !== 'OK' || !gateway) return fail()
+    try {
+      const v = await gateway.verify(pay.amount, Authority)
+      settle(db, q, { ...pay, status: 'paid', at: new Date().toISOString(), ref: v.refId, ...(v.cardPan ? { cardPan: v.cardPan } : {}) }, 'درگاه')
+      return back(q.token, 'ok')
+    } catch (e) {
+      if (e instanceof PayError) return fail()
+      throw e
+    }
   })
 }

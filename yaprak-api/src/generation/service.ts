@@ -182,6 +182,7 @@ export class JobService {
         notes: job.input.notes, profile: job.input.profile, roomAnalysis,
       }, effective?.promptTemplate)
 
+      this.update(id, { requestedModel: this.deps.settings?.effective().openrouter.imageModel })
       this.setStage(id, 'composing')
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), config.GENERATION_TIMEOUT_MS)
@@ -200,7 +201,7 @@ export class JobService {
 
       this.update(id, {
         status: 'succeeded', stage: 'done', progress: PROGRESS.done, finishedAt: new Date().toISOString(), error: null,
-        result: { imageUrl: saved.url, width: final.width, height: final.height, model: output.model, promptVersion: prompt.version, guidanceHash: job.snapshot.guidance?.hash, durationMs: Date.now() - started },
+        result: { imageUrl: saved.url, width: final.width, height: final.height, model: output.model, promptVersion: prompt.version, guidanceHash: job.snapshot.guidance?.hash, durationMs: Date.now() - started, ...(output.costUsd !== undefined ? { costUsd: output.costUsd } : {}) },
       })
       const done = this.deps.db.generations.get(id)
       if (done) this.deps.onSucceeded?.(done)

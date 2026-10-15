@@ -131,7 +131,7 @@ export class OpenRouterImageProvider implements ImageProvider {
         signal: req.signal,
         timeoutMs: req.timeoutMs,
       })
-      return { image: out.image, mime: out.mime, model: out.model }
+      return { image: out.image, mime: out.mime, model: out.model, costUsd: out.costUsd }
     } catch (e) {
       throw toProviderError(e)
     }

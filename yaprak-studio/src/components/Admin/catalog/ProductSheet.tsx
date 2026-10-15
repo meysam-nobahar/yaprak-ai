@@ -12,6 +12,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
+import { CommercialFields } from '@/components/Admin/catalog/CommercialFields'
 import { DiscardDialog } from '@/components/Admin/catalog/DiscardDialog'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Spinner } from '@/components/ui/spinner'
@@ -77,11 +78,12 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
   const [pending, setPending] = useState(false)
 
   const [asking, setAsking] = useState(false)
+  const [commercial, setCommercial] = useState<NonNullable<Product['commercial']>>({})
   const baseline = useMemo(() => {
     const d = product?.dimensions
-    return JSON.stringify([product?.name ?? '', product?.sku ?? '', product?.category ?? 'sofa', product?.categoryId ?? '', product?.collection ?? '', product?.seats ?? '', product?.description ?? '', product?.aiNotes ?? '', d?.width ? toFa(d.width) : '', d?.depth ? toFa(d.depth) : '', d?.height ? toFa(d.height) : '', product?.tags ?? [], product?.status === 'active' ? 'active' : 'draft', !product || product.compatibleFabrics.length === 0, product?.compatibleFabrics ?? [], product?.images ?? [], product?.referenceImages ?? []])
+    return JSON.stringify([product?.name ?? '', product?.sku ?? '', product?.category ?? 'sofa', product?.categoryId ?? '', product?.collection ?? '', product?.seats ?? '', product?.description ?? '', product?.aiNotes ?? '', d?.width ? toFa(d.width) : '', d?.depth ? toFa(d.depth) : '', d?.height ? toFa(d.height) : '', product?.tags ?? [], product?.status === 'active' ? 'active' : 'draft', !product || product.compatibleFabrics.length === 0, product?.compatibleFabrics ?? [], product?.images ?? [], product?.referenceImages ?? [], product?.commercial ?? {}])
   }, [product])
-  const dirty = open && JSON.stringify([name, sku, category, categoryId, collection, seats, description, aiNotes, dims.width, dims.depth, dims.height, tags, published, allFabrics, compatible, images, refs]) !== baseline
+  const dirty = open && JSON.stringify([name, sku, category, categoryId, collection, seats, description, aiNotes, dims.width, dims.depth, dims.height, tags, published, allFabrics, compatible, images, refs, commercial]) !== baseline
   const requestOpen = (next: boolean) => { if (!next && dirty && !pending) setAsking(true); else onOpenChange(next) }
 
   useEffect(() => {
@@ -92,7 +94,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
     setDims({ width: d?.width ? toFa(d.width) : '', depth: d?.depth ? toFa(d.depth) : '', height: d?.height ? toFa(d.height) : '' })
     setTags(product?.tags ?? []); setPublished(product?.status === 'active' ? 'active' : 'draft')
     setAllFabrics(!product || product.compatibleFabrics.length === 0); setCompatible(product?.compatibleFabrics ?? [])
-    setImages(product?.images ?? []); setRefs(product?.referenceImages ?? []); setErrors({})
+    setImages(product?.images ?? []); setRefs(product?.referenceImages ?? []); setCommercial(product?.commercial ?? {}); setErrors({})
   }, [open, product])
 
   const byCollection = useMemo(() => {
@@ -120,7 +122,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
         seats: seats.trim(), description: description.trim(), aiNotes: aiNotes.trim(), tags,
         dimensions: w > 0 ? { width: w, depth: parseNumber(dims.depth), height: parseNumber(dims.height) } : undefined,
         status: product?.status === 'archived' ? 'archived' : published,
-        compatibleFabrics: allFabrics ? [] : compatible, images, referenceImages: refs,
+        compatibleFabrics: allFabrics ? [] : compatible, images, referenceImages: refs, commercial: Object.keys(commercial).length ? commercial : undefined,
       })
       onSaved(saved)
       onOpenChange(false)
@@ -275,6 +277,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
               </Field>
             </div>
           </FieldGroup>
+          <CommercialFields value={commercial} onChange={setCommercial} priceLabel="قیمت پایه‌ی مبل" priceHint="بدون پارچه؛ در پیش‌فاکتور به‌عنوان قیمت واحد پر می‌شود." />
         </form>
 
         <SheetFooter className="flex-row items-center gap-3 border-t border-border-soft p-4">

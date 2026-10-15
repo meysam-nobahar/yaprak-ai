@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import { OpenRouterSettings } from '@/components/Admin/OpenRouterSettings'
+import { PromptHistory } from '@/components/Admin/PromptHistory'
 import { adminSettingsService } from '@/services/adminSettings.service'
 import type { AdminSettings, SettingsPatch } from '@/services/adminSettings.service'
 import { toFa } from '@/utils/format'
@@ -126,6 +127,8 @@ export function ModelSettings() {
           </div>
         </CardContent>
       </Card>
+
+      <PromptHistory onRestored={() => adminSettingsService.load().then((s) => s && hydrate(s))} />
 
       <Dialog open={Boolean(preview)} onOpenChange={(o) => !o && setPreview(null)}>
         <DialogContent dir="rtl" className="max-w-3xl gap-4">

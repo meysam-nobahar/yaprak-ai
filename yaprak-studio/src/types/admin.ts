@@ -42,7 +42,7 @@ export interface CrmCustomer {
   registeredBy?: { id: string; name: string }
 }
 
-export type TimelineKind = 'signup' | 'login' | 'preview' | 'stage' | 'owner' | 'tags' | 'sms' | 'note' | 'lead' | 'chat' | 'quote'
+export type TimelineKind = 'signup' | 'login' | 'preview' | 'stage' | 'owner' | 'tags' | 'sms' | 'note' | 'lead' | 'chat' | 'quote' | 'booking'
 
 export interface TimelineEvent {
   id: string
@@ -85,6 +85,9 @@ export interface NewCustomerInput {
 }
 
 export interface CrmFilter {
+  /** A sales-funnel step (from the dashboard) and the period it was counted over. */
+  funnel?: string
+  days?: number
   query?: string
   stage?: Stage | 'all'
   ownerId?: string | 'all'
@@ -203,6 +206,8 @@ export interface Kpi {
   label: string
   value: number
   suffix?: string
+  /** Shown after the number, e.g. تومان. */
+  unit?: string
   delta: number
   hint: string
 }

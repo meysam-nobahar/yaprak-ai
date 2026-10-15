@@ -10,6 +10,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
+import { CommercialFields } from '@/components/Admin/catalog/CommercialFields'
 import { DiscardDialog } from '@/components/Admin/catalog/DiscardDialog'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Slider } from '@/components/ui/slider'
@@ -60,8 +61,9 @@ export function FabricSheet({ open, fabric, collections, defaultCollectionId, on
   const [picking, setPicking] = useState(false)
 
   const [asking, setAsking] = useState(false)
-  const baseline = JSON.stringify([fabric?.name ?? '', fabric?.code ?? '', fabric?.hex ?? '#B9B58B', fabric ? fabric.collectionId || 'none' : defaultCollectionId || 'none', fabric?.tagline ?? '', fabric?.textures ?? (fabric?.texture ? [fabric.texture] : []), fabric?.properties.durability ?? 3, fabric?.properties.lightness ?? 3, fabric?.properties.warmth ?? 3, Boolean(fabric?.properties.antiStain), Boolean(fabric?.properties.petFriendly), Boolean(fabric?.properties.waterResistant)])
-  const dirty = open && JSON.stringify([name, code, hex, collectionId, tagline, textures, scales.durability, scales.lightness, scales.warmth, flags.antiStain, flags.petFriendly, flags.waterResistant]) !== baseline
+  const [commercial, setCommercial] = useState<NonNullable<Fabric['commercial']>>({})
+  const baseline = JSON.stringify([fabric?.name ?? '', fabric?.code ?? '', fabric?.hex ?? '#B9B58B', fabric ? fabric.collectionId || 'none' : defaultCollectionId || 'none', fabric?.tagline ?? '', fabric?.textures ?? (fabric?.texture ? [fabric.texture] : []), fabric?.properties.durability ?? 3, fabric?.properties.lightness ?? 3, fabric?.properties.warmth ?? 3, Boolean(fabric?.properties.antiStain), Boolean(fabric?.properties.petFriendly), Boolean(fabric?.properties.waterResistant), fabric?.commercial ?? {}])
+  const dirty = open && JSON.stringify([name, code, hex, collectionId, tagline, textures, scales.durability, scales.lightness, scales.warmth, flags.antiStain, flags.petFriendly, flags.waterResistant, commercial]) !== baseline
   const requestOpen = (next: boolean) => { if (!next && dirty && !pending) setAsking(true); else onOpenChange(next) }
 
   useEffect(() => {
@@ -71,6 +73,7 @@ export function FabricSheet({ open, fabric, collections, defaultCollectionId, on
     setTagline(fabric?.tagline ?? ''); setTextures(fabric?.textures ?? (fabric?.texture ? [fabric.texture] : []))
     setScales({ durability: fabric?.properties.durability ?? 3, lightness: fabric?.properties.lightness ?? 3, warmth: fabric?.properties.warmth ?? 3 })
     setFlags({ antiStain: Boolean(fabric?.properties.antiStain), petFriendly: Boolean(fabric?.properties.petFriendly), waterResistant: Boolean(fabric?.properties.waterResistant) })
+    setCommercial(fabric?.commercial ?? {})
     setErrors({})
   }, [open, fabric, defaultCollectionId])
 
@@ -94,7 +97,7 @@ export function FabricSheet({ open, fabric, collections, defaultCollectionId, on
     const saved = await adminCatalogService.saveFabric({
       id: fabric?.id, name: parsed.data.name, code: parsed.data.code || undefined, hex: parsed.data.hex.toUpperCase(),
       collectionId: collectionId === 'none' ? '' : collectionId, tagline: tagline.trim() || undefined, textures,
-      palette: fabric?.palette, properties: { ...scales, ...flags },
+      palette: fabric?.palette, properties: { ...scales, ...flags }, commercial: Object.keys(commercial).length ? commercial : undefined,
     })
     setPending(false)
     onSaved(saved)
@@ -192,6 +195,7 @@ export function FabricSheet({ open, fabric, collections, defaultCollectionId, on
               ))}
             </div>
           </section>
+          <CommercialFields value={commercial} onChange={setCommercial} priceLabel="قیمت هر متر" priceHint="در پیش‌فاکتور برای «قیمت هر متر × متراژ» پر می‌شود." />
         </form>
 
         <SheetFooter className="flex-row items-center gap-3 border-t border-border-soft p-4">

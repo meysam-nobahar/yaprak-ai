@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts'
-import { ArrowDownRight, ArrowUpRight, CircleCheckBig, Flame, MessageSquare, Minus, PenLine, ShoppingBag, TrendingUp, UserPlus, Users } from 'lucide-react'
+import { ArrowDownRight, ArrowLeft, ArrowUpRight, Banknote, CalendarClock, CircleCheckBig, Flame, MessageSquare, Minus, PenLine, ShoppingBag, TrendingUp, UserPlus, Users } from 'lucide-react'
 import { AdminPage } from '@/components/Admin/AdminPage'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import type { ChartConfig } from '@/components/ui/chart'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { OpsInbox } from '@/components/Admin/OpsInbox'
 import { dashboardService } from '@/services/adminOps.service'
-import type { ActivityItem, Kpi } from '@/types/admin'
+import type { DashboardData } from '@/services/adminOps.service'
 import { toFa } from '@/utils/format'
 import { timeAgoFa } from '@/utils/time'
 import { cn } from '@/lib/utils'
 
-const KPI_ICON = { new: UserPlus, hot: Flame, handoff: MessageSquare, done: CircleCheckBig, jobs: PenLine } as const
+const KPI_ICON = { new: UserPlus, hot: Flame, handoff: MessageSquare, done: CircleCheckBig, jobs: PenLine, booking: CalendarClock, sales: Banknote } as const
+const RANGES = [['7', '۷ روز'], ['30', '۳۰ روز'], ['90', '۹۰ روز']] as const
 const ACTIVITY_ICON = { customer: Users, project: PenLine, conversation: MessageSquare, order: ShoppingBag } as const
 
 const weeklyConfig = {
@@ -32,35 +35,45 @@ function Delta({ value }: { value: number }) {
 }
 
 export function DashboardPage() {
-  const [kpis, setKpis] = useState<Kpi[] | null>(null)
-  const [weekly, setWeekly] = useState<{ day: string; projects: number; customers: number }[]>([])
-  const [funnel, setFunnel] = useState<{ stage: string; count: number }[]>([])
-  const [activity, setActivity] = useState<ActivityItem[]>([])
-  const [fabrics, setFabrics] = useState<{ name: string; hex: string; share: number }[]>([])
+  const [days, setDays] = useState('7')
+  const [data, setData] = useState<DashboardData | null>(null)
 
   useEffect(() => {
-    dashboardService.kpis().then(setKpis)
-    dashboardService.weekly().then(setWeekly)
-    dashboardService.funnel().then(setFunnel)
-    dashboardService.activities().then(setActivity)
-    dashboardService.topFabrics().then(setFabrics)
-  }, [])
+    let alive = true
+    dashboardService.load(Number(days)).then((d) => alive && setData(d))
+    return () => { alive = false }
+  }, [days])
+
+  const kpis = data?.kpis ?? null
+  const weekly = data?.weekly ?? []
+  const funnel = data?.funnel ?? []
+  const activity = data?.activities ?? []
+  const fabrics = data?.topFabrics ?? []
+  const label = RANGES.find(([v]) => v === days)?.[1] ?? ''
 
   return (
-    <AdminPage title="داشبورد" description="خلاصه‌ی امروز: چه چیزی منتظر شماست و کسب‌وکار چطور پیش می‌رود.">
-      <section data-anim="block" aria-label="شاخص‌ها" className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+    <AdminPage
+      title="داشبورد"
+      description="خلاصه‌ی امروز: چه چیزی منتظر شماست و کسب‌وکار چطور پیش می‌رود."
+      actions={
+        <ToggleGroup type="single" value={days} onValueChange={(v) => v && setDays(v)} variant="outline" aria-label="بازهٔ گزارش">
+          {RANGES.map(([v, l]) => <ToggleGroupItem key={v} value={v} className="h-10 px-4">{l} اخیر</ToggleGroupItem>)}
+        </ToggleGroup>
+      }
+    >
+      <section data-anim="block" aria-label="شاخص‌ها" className="grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-6">
         {kpis === null
-          ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)
+          ? Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)
           : kpis.map((k) => {
-              const Icon = KPI_ICON[k.id as keyof typeof KPI_ICON]
+              const Icon = KPI_ICON[k.id as keyof typeof KPI_ICON] ?? PenLine
               return (
                 <Card key={k.id} className="gap-3 p-4 sm:p-5">
                   <div className="flex items-center justify-between">
                     <span className="flex size-10 items-center justify-center rounded-sm bg-accent text-brand-green"><Icon className="size-5" aria-hidden /></span>
-                    <Delta value={k.delta} />
+                    {k.delta !== 0 || ['new', 'done', 'booking', 'sales'].includes(k.id) ? <Delta value={k.delta} /> : null}
                   </div>
                   <div className="flex flex-col gap-1">
-                    <span className="text-h1 font-extrabold leading-none">{toFa(k.value)}</span>
+                    <span className="flex items-baseline gap-1.5"><span className="text-h1 font-extrabold leading-none">{k.unit ? k.value.toLocaleString('fa-IR') : toFa(k.value)}</span>{k.unit && <span className="text-caption text-text-muted">{k.unit}</span>}</span>
                     <span className="text-label font-semibold">{k.label}</span>
                     <span className="text-caption text-text-muted">{k.hint}</span>
                   </div>
@@ -72,8 +85,8 @@ export function DashboardPage() {
       <div data-anim="block" className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader className="px-5">
-            <CardTitle>فعالیت هفته‌ی گذشته</CardTitle>
-            <CardDescription>پروژه‌های ساخته‌شده و مشتریان تازه‌وارد</CardDescription>
+            <CardTitle>فعالیت {label}</CardTitle>
+            <CardDescription>پروژه‌های ساخته‌شده و مشتریان تازه‌وارد{days === '90' ? ' (هفتگی)' : ''}</CardDescription>
           </CardHeader>
           <CardContent className="px-3 sm:px-5">
             <ChartContainer config={weeklyConfig} className="aspect-auto h-64 w-full">
@@ -92,23 +105,29 @@ export function DashboardPage() {
         <Card>
           <CardHeader className="px-5">
             <CardTitle>قیف فروش</CardTitle>
-            <CardDescription>تعداد مشتری در هر مرحله</CardDescription>
+            <CardDescription>مشتریانی که در {label} اخیر آمده‌اند و تا کجا پیش رفته‌اند. روی هر مرحله بزنید تا همان افراد را ببینید.</CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-4 px-5">
-            {funnel.map((f) => {
-              const max = Math.max(...funnel.map((x) => x.count), 1)
+          <CardContent className="flex flex-col gap-3 px-5">
+            {data === null && <Skeleton className="h-52" />}
+            {funnel.map((f, i) => {
+              const max = Math.max(funnel[0]?.count ?? 0, 1)
               return (
-                <div key={f.stage} className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between text-label">
-                    <span className="font-semibold">{f.stage}</span>
-                    <span className="text-text-secondary">{toFa(f.count)} مشتری</span>
+                <Link key={f.id} to={f.href} className="group flex flex-col gap-1.5 rounded-lg p-2 -mx-2 transition-colors hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-brand-green">
+                  <div className="flex items-center justify-between gap-2 text-label">
+                    <span className="font-semibold">{f.label}</span>
+                    <span className="flex items-center gap-2 text-text-secondary">
+                      <span className="font-bold text-text-primary">{toFa(f.count)}</span>
+                      {i > 0 && <span className="text-caption">({toFa(f.stepRate)}٪ از مرحلهٔ قبل)</span>}
+                      <ArrowLeft className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
+                    </span>
                   </div>
-                  <div className="h-3 rounded-full bg-border-soft" role="progressbar" aria-valuenow={f.count} aria-valuemin={0} aria-valuemax={max} aria-label={f.stage}>
-                    <div className="h-3 rounded-full bg-chart-2" style={{ width: `${(f.count / max) * 100}%` }} />
+                  <div className="h-3 rounded-full bg-border-soft" role="progressbar" aria-valuenow={f.count} aria-valuemin={0} aria-valuemax={max} aria-label={f.label}>
+                    <div className="h-3 rounded-full bg-chart-2 transition-[width]" style={{ width: `${(f.count / max) * 100}%` }} />
                   </div>
-                </div>
+                </Link>
               )
             })}
+            {funnel.length > 0 && funnel[0]!.count === 0 && <p className="text-caption text-text-muted">در این بازه مشتری تازه‌ای نیامده است.</p>}
           </CardContent>
         </Card>
       </div>

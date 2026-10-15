@@ -26,6 +26,7 @@ const CollectionsPage = page(() => import('./pages/admin/CollectionsPage'), 'Col
 const ProjectsPage = page(() => import('./pages/admin/ProjectsPage'), 'ProjectsPage')
 const AssistantPage = page(() => import('./pages/admin/AssistantPage'), 'AssistantPage')
 const AdminAccountPage = page(() => import('./pages/admin/AdminAccountPage'), 'AdminAccountPage')
+const BookingsPage = page(() => import('./pages/admin/BookingsPage'), 'BookingsPage')
 const QuotesPage = page(() => import('./pages/admin/QuotesPage'), 'QuotesPage')
 const PublicQuotePage = page(() => import('./pages/PublicQuotePage'), 'PublicQuotePage')
 const HealthPage = page(() => import('./pages/admin/HealthPage'), 'HealthPage')
@@ -74,6 +75,7 @@ function App() {
             <Route path="collections" element={<CollectionsPage />} />
             <Route path="projects" element={<ProjectsPage />} />
             <Route path="quotes" element={<QuotesPage />} />
+            <Route path="bookings" element={<BookingsPage />} />
             <Route path="health" element={<HealthPage />} />
             <Route path="assistant" element={<AssistantPage />} />
             <Route path="settings" element={<SettingsPage />} />

@@ -64,6 +64,7 @@ export async function deleteCustomerData(db: Db, storage: Storage, customerId: s
   }
   for (const i of db.identities.filter((x) => x.customerId === customerId)) db.identities.remove(i.id)
   for (const q of db.quotes.filter((x) => x.customerId === customerId)) db.quotes.upsert({ ...q, customer: { name: 'مشتری حذف‌شده', phone: '' } })
+  for (const b of db.bookings.filter((x) => x.customerId === customerId)) db.bookings.remove(b.id)
   db.customers.remove(customerId)
   return true
 }

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { MockChat } from '../chat/mock'
 import type { ChatProvider, ChatRequest } from '../chat/types'
@@ -19,6 +20,7 @@ import { OpenRouterChat } from '../openrouter/chat'
 import { OpenRouterError } from '../openrouter/errors'
 import { OpenRouterImageProvider } from '../openrouter/image-provider'
 import { DEFAULT_PRIVACY, DEFAULT_TERMS } from '../legal/defaults'
+import { ZarinpalGateway } from '../payments/zarinpal'
 import { DEFAULT_OPS, OpsPatchSchema } from '../ops/settings'
 import type { OpsSettings } from '../ops/settings'
 import { MockSms } from '../sms/mock'
@@ -50,6 +52,8 @@ export interface StoredSettings {
   legal?: { terms?: string; privacy?: string }
   sms?: { provider?: 'smsir' | 'mock'; apiKey?: string; lineNumber?: number; templateId?: number; paramName?: string }
   assistant?: AssistantPatch
+  /** Online payment of quotes (Zarinpal). The merchant id is a secret. */
+  payment?: { merchantId?: string; sandbox?: boolean }
   promptTemplate?: string
   updatedAt: string
 }
@@ -89,6 +93,7 @@ export interface EffectiveSettings {
   legal: { terms: string; privacy: string; custom: { terms: boolean; privacy: boolean } }
   sms: { provider: 'smsir' | 'mock'; apiKey?: string; lineNumber?: number; templateId?: number; paramName: string }
   assistant: AssistantSettings
+  payment: { merchantId?: string; sandbox: boolean }
   promptTemplate?: string
 }
 
@@ -133,6 +138,7 @@ export const SettingsPatchSchema = z.object({
     templateId: z.number().int().positive().nullish(),
     paramName: z.string().trim().regex(/^[A-Za-z][A-Za-z0-9_]{0,30}$/, 'نام متغیر قالب فقط حرف و عدد انگلیسی باشد.').nullish(),
   }).partial().optional(),
+  payment: z.object({ merchantId: z.string().trim().regex(/^[0-9a-fA-F-]{30,40}$/, 'کد پذیرندهٔ زرین‌پال (مرچنت) را همان‌طور که در پنل زرین‌پال است وارد کنید.').nullish(), sandbox: z.boolean().nullish() }).partial().optional(),
   promptTemplate: z.string().max(8000).nullish(),
 })
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>
@@ -161,7 +167,9 @@ export class SettingsService {
 
   constructor(
     private readonly db: Db,
-    private readonly config: Config
+    private readonly config: Config,
+    /** Test hook: the network call the payment gateway makes. */
+    private readonly payFetch?: typeof fetch
   ) {
     this.mockSms = new MockSms(config.NODE_ENV !== 'test')
   }
@@ -214,6 +222,7 @@ export class SettingsService {
         paramName: s.sms?.paramName ?? 'Code',
       },
       assistant: { ...DEFAULT_ASSISTANT, ...(s.assistant ?? {}) },
+      payment: { merchantId: s.payment?.merchantId, sandbox: s.payment?.sandbox ?? false },
       promptTemplate: s.promptTemplate,
     }
   }
@@ -247,14 +256,16 @@ export class SettingsService {
         paramName: e.sms.paramName,
         ready: e.sms.provider === 'smsir' && Boolean(e.sms.apiKey && e.sms.templateId),
       },
+      payment: { key: { configured: Boolean(e.payment.merchantId), hint: mask(e.payment.merchantId), source: s.payment?.merchantId ? 'admin' : 'none' }, sandbox: e.payment.sandbox, ready: Boolean(e.payment.merchantId) },
       prompt: { template, isDefault: !e.promptTemplate, version: promptVersionFor(e.promptTemplate), defaultTemplate: DEFAULT_TEMPLATE },
       updatedAt: s.updatedAt,
     }
   }
 
-  update(raw: unknown) {
+  update(raw: unknown, by = 'تیم') {
     const patch = SettingsPatchSchema.parse(raw)
-    const next: StoredSettings = structuredClone(this.stored())
+    const before = this.stored()
+    const next: StoredSettings = structuredClone(before)
     const apply = <T extends object>(current: T | undefined, p: Partial<Record<keyof T, unknown>> | undefined): T | undefined => {
       if (!p) return current
       const out = { ...(current ?? {}) } as Record<string, unknown>
@@ -270,6 +281,7 @@ export class SettingsService {
     next.sms = apply(next.sms, patch.sms)
     next.ops = apply(next.ops, patch.ops)
     next.legal = apply(next.legal, patch.legal)
+    next.payment = apply(next.payment, patch.payment)
     if (patch.assistant === null) delete next.assistant
     else if (patch.assistant) next.assistant = { ...(next.assistant ?? {}), ...patch.assistant }
     const asst = { ...DEFAULT_ASSISTANT, ...(next.assistant ?? {}) }
@@ -291,11 +303,34 @@ export class SettingsService {
     if (next.sms?.provider === 'smsir' && !(next.sms.templateId ?? this.config.SMSIR_OTP_TEMPLATE_ID)) throw badRequest('TEMPLATE_REQUIRED', 'برای ارسال کد تأیید، شناسهٔ قالب sms.ir لازم است.')
     next.updatedAt = new Date().toISOString()
     this.db.settings.upsert(next)
+    if ((before.promptTemplate ?? null) !== (next.promptTemplate ?? null)) this.recordPrompt(next.promptTemplate, by)
     this.image.clear()
     this.chat.clear()
     this.sms.clear()
     this.clientCache = undefined
     return this.view()
+  }
+
+  /** The online payment gateway, or null while no merchant id is set. */
+  paymentGateway(): ZarinpalGateway | null {
+    const p = this.effective().payment
+    return p.merchantId ? new ZarinpalGateway(p.merchantId, p.sandbox, this.payFetch) : null
+  }
+
+  /** Every change of the image prompt is kept (the last 60): who, when, and the whole text. */
+  private recordPrompt(template: string | undefined, by: string) {
+    const text = template ?? DEFAULT_TEMPLATE
+    this.db.promptVersions.upsert({ id: `pv-${randomUUID().slice(0, 8)}`, version: promptVersionFor(template), template: text, at: new Date().toISOString(), by })
+    const all = this.db.promptVersions.list().sort((a, b) => b.at.localeCompare(a.at))
+    for (const old of all.slice(60)) this.db.promptVersions.remove(old.id)
+  }
+
+  /** Newest first; the first entry equal to the live prompt is marked current. */
+  promptHistory() {
+    const live = this.effective().promptTemplate ?? DEFAULT_TEMPLATE
+    const rows = this.db.promptVersions.list().sort((a, b) => b.at.localeCompare(a.at))
+    const currentId = rows.find((r) => r.template.trim() === live.trim())?.id
+    return rows.map((r) => ({ id: r.id, version: r.version, at: r.at, by: r.by, characters: r.template.length, current: r.id === currentId }))
   }
 
   /* ---------- OpenRouter: one client for everything ---------- */

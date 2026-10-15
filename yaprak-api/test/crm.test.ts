@@ -128,12 +128,15 @@ describe('admin projects, notifications and dashboard', () => {
     expect((await call('GET', '/api/admin/projects')).json()).toHaveLength(1)
 
     const dash = (await call('GET', '/api/admin/dashboard')).json()
-    expect(dash.kpis.map((k: { id: string }) => k.id)).toEqual(['new', 'hot', 'handoff', 'done'])
+    expect(dash.kpis.map((k: { id: string }) => k.id)).toEqual(['new', 'done', 'booking', 'sales', 'hot', 'handoff'])
     expect(dash.kpis.find((k: { id: string }) => k.id === 'new').value).toBe(1)
     expect(dash.kpis.find((k: { id: string }) => k.id === 'done').value).toBe(2)
     expect(dash.weekly).toHaveLength(7)
     expect(dash.weekly.at(-1)).toMatchObject({ projects: 2, customers: 1 })
-    expect(dash.funnel.find((f: { stage: string }) => f.stage === 'جدید').count).toBe(1)
+    // the funnel counts the people who joined in the period: one customer, who made previews
+    expect(dash.funnel.map((f: { id: string }) => f.id)).toEqual(['signup', 'preview', 'contact', 'quote', 'won'])
+    expect(dash.funnel[0].count).toBe(1)
+    expect(dash.funnel[1].count).toBe(1)
     expect(dash.topFabrics.length).toBeGreaterThan(0)
     expect(dash.activities.length).toBeGreaterThan(0)
 

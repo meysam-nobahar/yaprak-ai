@@ -30,6 +30,7 @@ import { registerCustomers } from './routes/customers'
 import type { Ctx } from './routes/context'
 import { purgeGuestData } from './ops/retention'
 import { registerPublic } from './routes/public'
+import { registerBookingsPublic } from './routes/bookings'
 import { registerQuotesPublic } from './routes/quotes'
 import type { Storage } from './storage'
 
@@ -46,6 +47,8 @@ export interface AppDeps {
   backoffScale?: number
   /** Test hook: replaces the real messenger client. */
   messagingAdapter?: AdapterFactory
+  /** Test hook: replaces the network call the payment gateway makes. */
+  payFetch?: typeof fetch
 }
 
 export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; jobs: JobService; conversations: ConversationService; messaging: MessagingService }> {
@@ -97,7 +100,7 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
   const base = owner ?? { id: 'adm-1', name: 'مدیر یاپراک', email: config.ADMIN_EMAIL, passwordHash: '', createdAt: new Date().toISOString() }
   db.users.upsert({ ...base, role: 'admin', active: true, passwordHash: useEnvPassword ? hashPassword(config.ADMIN_PASSWORD) : base.passwordHash })
 
-  const settings = new SettingsService(db, config)
+  const settings = new SettingsService(db, config, deps.payFetch)
   const provider = deps.provider ?? new DynamicImageProvider(settings)
   const messaging = new MessagingService({ db, config, storage, adapterFactory: deps.messagingAdapter })
   const jobs = new JobService({ db, storage, provider, config, settings: deps.provider ? undefined : settings, freeGenerations: () => settings.effective().auth.freeGenerations, backoffScale: deps.backoffScale, onSucceeded: (job) => void messaging.deliverResult(job) })
@@ -108,6 +111,7 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
   const ctx: Ctx = { config, db, storage, jobs, chat, settings, sms, otp, conversations, messaging }
   registerPublic(app, ctx)
   registerQuotesPublic(app, ctx)
+  registerBookingsPublic(app, ctx)
   registerAdmin(app, ctx)
   registerCustomers(app, ctx)
   registerChat(app, ctx)

@@ -1,3 +1,4 @@
+import { instantOf } from '../bookings/slots'
 import type { Db } from '../db/store'
 import { isHot } from '../routes/crm'
 import { effectiveStatus } from '../quotes/service'
@@ -10,7 +11,7 @@ export type OpsSeverity = 'critical' | 'high' | 'normal' | 'info'
 /** One thing that needs a person today, with the page that fixes it. Built from real records only. */
 export interface OpsItem {
   id: string
-  kind: 'sla' | 'hot' | 'unowned' | 'failed' | 'quote' | 'data'
+  kind: 'sla' | 'hot' | 'unowned' | 'failed' | 'quote' | 'data' | 'booking'
   severity: OpsSeverity
   title: string
   detail: string
@@ -90,6 +91,19 @@ export function buildInbox(db: Db, settings: EffectiveSettings, now = Date.now()
       items.push({ id: `quote-${q.id}`, kind: 'quote', severity: left < 12 * HOUR ? 'high' : 'normal', title: `پیش‌فاکتور ${q.number} به‌زودی منقضی می‌شود`, detail: `${q.customer.name} · ${st === 'viewed' ? 'مشتری دیده است' : 'هنوز دیده نشده'}`, href: `/admin/quotes?q=${q.id}`, at: q.validUntil })
     } else if (st === 'expired' && now - Date.parse(q.validUntil) < 7 * 24 * HOUR) {
       items.push({ id: `quote-${q.id}`, kind: 'quote', severity: 'normal', title: `پیش‌فاکتور ${q.number} منقضی شد`, detail: `${q.customer.name} · برای تمدید یا پیگیری، آن را باز کنید.`, href: `/admin/quotes?q=${q.id}`, at: q.validUntil })
+    }
+  }
+
+  // consultations: a request nobody confirmed yet, and a confirmed one that is about to start without anyone in charge
+  for (const b of db.bookings.filter((x) => x.status === 'requested' || x.status === 'confirmed')) {
+    const starts = instantOf(b.date, b.time)
+    if (starts < now - HOUR) continue
+    const soon = starts - now < 24 * HOUR
+    const owner = b.assigneeId ? db.users.get(b.assigneeId)?.name : undefined
+    if (b.status === 'requested') {
+      items.push({ id: `booking-${b.id}`, kind: 'booking', severity: soon ? 'high' : 'normal', title: `${b.name} مشاوره خواسته و منتظر تأیید است`, detail: `${b.date} ساعت ${b.time}${b.topic ? ` · ${b.topic}` : ''} · ${owner ? `مسئول: ${owner}` : 'بدون مسئول'}`, href: `/admin/bookings?b=${b.id}`, at: b.createdAt })
+    } else if (!owner && soon) {
+      items.push({ id: `booking-${b.id}`, kind: 'booking', severity: 'high', title: `مشاوره ${b.name} مسئول ندارد`, detail: `${b.date} ساعت ${b.time} · کمتر از ۲۴ ساعت مانده است.`, href: `/admin/bookings?b=${b.id}`, at: b.createdAt })
     }
   }
 

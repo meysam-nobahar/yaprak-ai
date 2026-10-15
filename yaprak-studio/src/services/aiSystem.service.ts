@@ -18,13 +18,24 @@ export interface AiJobRow {
   attempts: number
   roomPhotoUrl: string
   snapshot: { product: { name: string }; fabric: { name: string } }
-  result: { imageUrl: string; durationMs: number; model: string } | null
+  result: { imageUrl: string; durationMs: number; model: string; costUsd?: number } | null
+  rerunOf?: string
   error: { code: string; message: string; detail?: string } | null
+}
+
+export interface AiStats {
+  days: number
+  totals: { jobs: number; succeeded: number; failed: number; successRate: number; p50Seconds: number; p95Seconds: number; costUsd: number; avgCostUsd: number; withoutCost: number }
+  models: { model: string; jobs: number; succeeded: number; failed: number; successRate: number; p50Seconds: number; p95Seconds: number; costUsd: number; avgCostUsd: number }[]
+  failures: { code: string; count: number }[]
+  daily: { day: string; jobs: number; costUsd: number }[]
 }
 
 export interface IAiSystemService {
   info(): Promise<AiSystemInfo | null>
   jobs(): Promise<AiJobRow[]>
+  stats(days: number): Promise<AiStats | null>
+  rerun(id: string): Promise<void>
 }
 
 const withUrls = (j: AiJobRow): AiJobRow => ({ ...j, roomPhotoUrl: apiUrl(j.roomPhotoUrl), result: j.result ? { ...j.result, imageUrl: apiUrl(j.result.imageUrl) } : null })
@@ -35,5 +46,11 @@ export const aiSystemService: IAiSystemService = {
   },
   async jobs() {
     return API_ENABLED ? (await apiFetch<AiJobRow[]>('/api/admin/generations')).map(withUrls) : []
+  },
+  async stats(days) {
+    return API_ENABLED ? apiFetch<AiStats>(`/api/admin/ops/ai-stats?days=${days}`) : null
+  },
+  async rerun(id) {
+    await apiFetch<unknown>(`/api/admin/generations/${id}/rerun`, { method: 'POST' })
   },
 }

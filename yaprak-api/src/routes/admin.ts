@@ -3,18 +3,22 @@ import type { FastifyInstance } from 'fastify'
 import { CollectionInputSchema, FabricInputSchema, LoginSchema, ProductInputSchema } from '../contracts'
 import type { Collection, Fabric, Product, Upload } from '../contracts'
 import { verifyPassword } from '../db/seed'
-import { badRequest, conflict, notFound, unauthorized } from '../lib/errors'
+import { AppError, badRequest, conflict, notFound, unauthorized } from '../lib/errors'
 import { normalizeUpload } from '../lib/image'
 import { readUpload } from './public'
 import { z } from 'zod'
-import { buildPrompt, TEMPLATE_VARS, validateTemplate } from '../generation/prompts'
+import { buildPrompt, DEFAULT_TEMPLATE, TEMPLATE_VARS, validateTemplate } from '../generation/prompts'
 import { registerConversationsAdmin } from './conversations'
 import { registerMessagingAdmin } from './messaging'
 import { makeAdminGuard } from './auth-guard'
 import { registerTeamAdmin } from './team'
+import { registerBookingsAdmin } from './bookings'
 import { registerQuotesAdmin } from './quotes'
 import { registerStaffPreview } from './staff-preview'
 import { registerOpsAdmin } from './ops'
+import { auditHook, recordAudit } from '../audit'
+import { maskMobile } from '../sms/mobile'
+import { permissionMatrix } from './permissions'
 import { registerCategoriesAdmin } from './categories'
 import { resolveGuidance } from '../catalog/categories'
 import { registerCrmAdmin } from './crm'
@@ -38,17 +42,70 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
   const guard = makeAdminGuard(db)
   const noStore = { 'cache-control': 'no-store' }
 
+  const who = (u: { id: string; name: string; role: string }) => ({ id: u.id, name: u.name, role: u.role })
+  const userView = (u: { id: string; name: string; email: string; role: string }) => ({ id: u.id, name: u.name, email: u.email, role: u.role })
+  const logLogin = (u: { id: string; name: string; role: string } | undefined, email: string, ok: boolean, summary: string) => {
+    try {
+      recordAudit(db, { by: u ? who(u) : { id: '-', name: email.slice(0, 80), role: '-' }, method: 'POST', path: '/api/auth/login', status: ok ? 200 : 401, summary })
+    } catch {
+      /* the log must never break sign-in */
+    }
+  }
+  const showCode = ctx.sms.name === 'mock' && config.NODE_ENV !== 'production'
+
   app.post('/api/auth/login', { config: { rateLimit: { max: 8, timeWindow: '1 minute' } } }, async (req, reply) => {
     const { email, password } = LoginSchema.parse(req.body)
     const user = db.users.find((u) => u.email.toLowerCase() === email.toLowerCase())
     // Same message for unknown user and wrong password.
-    if (!user || user.active === false || !verifyPassword(password, user.passwordHash)) throw unauthorized('ایمیل یا رمز عبور درست نیست.')
+    if (!user || user.active === false || !verifyPassword(password, user.passwordHash)) {
+      logLogin(user, email, false, 'ورود ناموفق (ایمیل یا رمز اشتباه)')
+      throw unauthorized('ایمیل یا رمز عبور درست نیست.')
+    }
+    if (user.twoFactor && user.mobile) {
+      // password is right: now the person must prove they hold the phone. The short token below opens nothing else.
+      let sent: { length: number; resendSeconds: number; code?: string }
+      try {
+        sent = await ctx.otp.request(user.mobile)
+      } catch (e) {
+        // tried again within the resend wait (closed the tab, mistyped the password): the code already sent still works
+        const policy = settings.effective().auth
+        if (e instanceof AppError && e.code === 'OTP_COOLDOWN' && ctx.otp.hasLiveCode(user.mobile)) sent = { length: policy.otpLength, resendSeconds: policy.resendSeconds }
+        else throw e
+      }
+      const challenge = app.jwt.sign({ sub: user.id, role: '2fa' }, { expiresIn: '5m' })
+      return reply.headers(noStore).send({ twoFactor: true, challenge, mobileHint: maskMobile(user.mobile), length: sent.length, resendSeconds: sent.resendSeconds, ...(showCode && sent.code ? { devCode: sent.code } : {}) })
+    }
+    logLogin(user, email, true, 'وارد پنل شد')
     const token = app.jwt.sign({ sub: user.id, role: user.role }, { expiresIn: '12h' })
-    return reply.headers(noStore).send({ token, user: { id: user.id, name: user.name, email: user.email, role: user.role } })
+    return reply.headers(noStore).send({ token, user: userView(user) })
+  })
+
+  app.post('/api/auth/login/verify', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const { challenge, code } = z.object({ challenge: z.string().min(10), code: z.string().min(4).max(8) }).parse(req.body)
+    let sub: string | undefined
+    try {
+      const claims = app.jwt.verify<{ sub?: string; role?: string }>(challenge)
+      if (claims.role !== '2fa') throw new Error('wrong token')
+      sub = claims.sub
+    } catch {
+      throw unauthorized('مهلت ورود تمام شده است. دوباره با رمز وارد شوید.')
+    }
+    const user = sub ? db.users.get(sub) : undefined
+    if (!user || user.active === false || !user.twoFactor || !user.mobile) throw unauthorized('مهلت ورود تمام شده است. دوباره با رمز وارد شوید.')
+    try {
+      ctx.otp.verify(user.mobile, code.replace(/\D/g, ''))
+    } catch (e) {
+      logLogin(user, user.email, false, 'ورود ناموفق (کد پیامکی اشتباه)')
+      throw e
+    }
+    logLogin(user, user.email, true, 'وارد پنل شد (با کد پیامکی)')
+    const token = app.jwt.sign({ sub: user.id, role: user.role }, { expiresIn: '12h' })
+    return reply.headers(noStore).send({ token, user: userView(user) })
   })
 
   app.register(async (admin) => {
     admin.addHook('onRequest', guard)
+    admin.addHook('onResponse', auditHook(db))
     registerSmsAdmin(admin, ctx)
     registerCrmAdmin(admin, ctx)
     registerConversationsAdmin(admin, ctx)
@@ -56,6 +113,7 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
     registerCategoriesAdmin(admin, ctx)
     registerTeamAdmin(admin, ctx)
     registerQuotesAdmin(admin, ctx)
+    registerBookingsAdmin(admin, ctx)
     registerStaffPreview(admin, ctx)
     registerOpsAdmin(admin, ctx)
 
@@ -138,13 +196,26 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
     /* monitoring + system settings (read-only: secrets stay in the server environment) */
     /* runtime settings: models, keys, prompt */
     admin.get('/api/admin/settings', async () => ({ ...settings.view(), templateVars: TEMPLATE_VARS, products: db.products.filter((p) => p.status === 'active').map((p) => ({ id: p.id, name: p.name })), fabrics: db.fabrics.list().map((f) => ({ id: f.id, name: f.name })) }))
-    admin.put('/api/admin/settings', async (req) => settings.update(req.body))
+    admin.put('/api/admin/settings', async (req) => settings.update(req.body, req.adminUser?.name))
     admin.post('/api/admin/settings/test', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
       const { target } = z.object({ target: z.enum(['image', 'chat']) }).parse(req.body)
       return settings.test(target)
     })
     /* the models the admin may choose from, with what OpenRouter says about them right now */
     admin.get('/api/admin/openrouter/models', async () => settings.modelCatalog())
+    /* the prompt's history: compare any two versions, restore an old one */
+    admin.get('/api/admin/prompt/history', async () => ({ items: settings.promptHistory(), live: settings.effective().promptTemplate ?? DEFAULT_TEMPLATE }))
+    admin.get<{ Params: { id: string } }>('/api/admin/prompt/history/:id', async (req) => {
+      const v = db.promptVersions.get(req.params.id)
+      if (!v) throw notFound('این نسخه پیدا نشد.')
+      return v
+    })
+    admin.post<{ Params: { id: string } }>('/api/admin/prompt/history/:id/restore', async (req) => {
+      const v = db.promptVersions.get(req.params.id)
+      if (!v) throw notFound('این نسخه پیدا نشد.')
+      settings.update({ promptTemplate: v.template }, `${req.adminUser?.name ?? 'تیم'} (بازگردانی)`)
+      return { items: settings.promptHistory() }
+    })
     admin.post('/api/admin/prompt/preview', async (req) => {
       const body = z.object({ template: z.string().max(8000).optional(), productId: z.string(), fabricId: z.string(), categoryId: z.string().nullish(), notes: z.string().max(500).optional() }).parse(req.body)
       const product = db.products.get(body.productId)
@@ -193,6 +264,17 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
         },
         server: { environment: config.NODE_ENV },
       }
+    })
+
+    /* who may do what, and who did what */
+    admin.get('/api/admin/permissions', async () => permissionMatrix())
+    admin.get<{ Querystring: { limit?: string; query?: string; by?: string } }>('/api/admin/audit', async (req) => {
+      const q = req.query.query?.trim().toLowerCase()
+      const limit = Math.min(500, Math.max(1, Number(req.query.limit) || 100))
+      return db.auditLog
+        .filter((e) => (!req.query.by || e.by.id === req.query.by) && (!q || [e.summary, e.path, e.by.name].some((v) => v.toLowerCase().includes(q))))
+        .sort((a, b) => b.at.localeCompare(a.at))
+        .slice(0, limit)
     })
 
     /* monitoring */

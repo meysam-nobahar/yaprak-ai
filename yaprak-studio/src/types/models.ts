@@ -3,6 +3,15 @@
  * All interfaces for products, customers, conversations, projects, etc.
  */
 
+/** What the team knows about selling an item; stripped from everything customers receive. Rial; per metre for a fabric. */
+export interface Commercial {
+  price?: number
+  leadTimeDays?: number
+  stock?: 'in-stock' | 'limited' | 'out' | 'order'
+  supplier?: string
+  note?: string
+}
+
 // Product
 export interface Product {
   id: string;
@@ -27,6 +36,7 @@ export interface Product {
   status: 'active' | 'draft' | 'archived';
   images?: string[];
   referenceImages?: string[];
+  commercial?: Commercial;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -44,6 +54,7 @@ export interface Fabric {
   textures?: string[];
   tagline?: string;
   palette?: string[];
+  commercial?: Commercial;
   properties: {
     antiStain?: boolean;
     petFriendly?: boolean;

@@ -11,6 +11,7 @@ import { CustomerPanel } from '@/components/Admin/crm/CustomerPanel'
 import { NewCustomerDialog } from '@/components/Admin/crm/NewCustomerDialog'
 import { Card } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -26,12 +27,17 @@ import type { CrmCustomer, Stage, TeamMember } from '@/types/admin'
 import { toFa } from '@/utils/format'
 import { cn } from '@/lib/utils'
 
+const FUNNEL_LABEL: Record<string, string> = { signup: 'ثبت‌نام / ورود به فهرست', preview: 'پیش‌نمایش ساخت', contact: 'با تیم صحبت کرد یا مشاوره خواست', quote: 'پیش‌فاکتور برایش ارسال شد', won: 'پذیرفت یا پرداخت کرد' }
+
 export function CustomersPage() {
   const user = useAuthStore((s) => s.user) as TeamMember
   const { query, stage, ownerId, view, setQuery, setView, setOwner } = useAdminUi()
   const [params, setParams] = useSearchParams()
   const selectedId = params.get('c')
   const ownerParam = params.get('owner')
+  // a dashboard funnel step: /admin/customers?funnel=preview&days=30 lists exactly those people
+  const funnelParam = params.get('funnel')
+  const funnelDays = Number(params.get('days')) || 30
   const wide = useMediaQuery('(min-width: 1536px)')
 
   const [customers, setCustomers] = useState<CrmCustomer[] | null>(null)
@@ -39,7 +45,7 @@ export function CustomersPage() {
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<Stage | null>(null)
 
-  const load = useCallback(() => crmService.list({ query, stage, ownerId }).then(setCustomers).catch((e) => toast.error('فهرست مشتریان دریافت نشد', { description: e instanceof Error ? e.message : undefined })), [query, stage, ownerId])
+  const load = useCallback(() => crmService.list({ query, stage, ownerId, ...(funnelParam ? { funnel: funnelParam, days: funnelDays } : {}) }).then(setCustomers).catch((e) => toast.error('فهرست مشتریان دریافت نشد', { description: e instanceof Error ? e.message : undefined })), [query, stage, ownerId, funnelParam, funnelDays])
 
   useEffect(() => { void load() }, [load])
   // a link such as /admin/customers?owner=none (from the operations inbox) opens the page already filtered
@@ -92,6 +98,12 @@ export function CustomersPage() {
       }
     >
       <div className="flex flex-col gap-5">
+        {funnelParam && (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-brand-green/30 bg-brand-sage/30 px-4 py-3 text-label">
+            <span>فقط مشتریانی که در {toFa(funnelDays)} روز اخیر آمده‌اند و به مرحلهٔ «{FUNNEL_LABEL[funnelParam] ?? funnelParam}» رسیده‌اند.</span>
+            <Button type="button" variant="outline" size="sm" onClick={() => setParams({}, { replace: true })}>برداشتن فیلتر</Button>
+          </div>
+        )}
         <CrmStats customers={customers} />
 
         <div className={cn('grid items-start gap-6', wide && selected && '2xl:grid-cols-[minmax(0,1fr)_430px]')}>

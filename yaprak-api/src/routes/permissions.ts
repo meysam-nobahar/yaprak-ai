@@ -27,7 +27,7 @@ const under = (...prefixes: string[]) => (_m: string, path: string) => prefixes.
 const RULES: Rule[] = [
   {
     roles: ['admin'],
-    match: under('/api/admin/settings', '/api/admin/messaging', '/api/admin/openrouter', '/api/admin/prompt', '/api/admin/system', '/api/admin/assistant/prompt', '/api/admin/assistant/preview'),
+    match: under('/api/admin/settings', '/api/admin/messaging', '/api/admin/openrouter', '/api/admin/prompt', '/api/admin/audit', '/api/admin/system', '/api/admin/assistant/prompt', '/api/admin/assistant/preview'),
   },
   { roles: ['admin'], match: (m, p) => WRITE.has(m) && p.startsWith('/api/admin/team') },
   {
@@ -42,4 +42,28 @@ const RULES: Rule[] = [
 
 export function canAccess(role: AdminRole, method: string, path: string): boolean {
   return RULES.every((r) => !r.match(method.toUpperCase(), path) || r.roles.includes(role))
+}
+
+/** The screens and actions the permission table is shown for. The roles per row are asked from canAccess, so the table can never disagree with the server. */
+const AREAS: { label: string; method: string; path: string }[] = [
+  { label: 'مشتریان، گفتگوها و ساخت پیش‌نمایش', method: 'PATCH', path: '/api/admin/crm/customers/x' },
+  { label: 'نوشتن و فرستادن پیش‌فاکتور، ثبت دریافتی', method: 'POST', path: '/api/admin/quotes' },
+  { label: 'رزرو مشاوره (تأیید، جابه‌جایی)', method: 'PATCH', path: '/api/admin/bookings/x' },
+  { label: 'دیدن کاتالوگ (محصول، پارچه)', method: 'GET', path: '/api/admin/products' },
+  { label: 'ویرایش محصول، پارچه و دسته‌بندی', method: 'PUT', path: '/api/admin/products/x' },
+  { label: 'پیامک انبوه', method: 'POST', path: '/api/admin/sms/send' },
+  { label: 'بایگانی پروژه', method: 'POST', path: '/api/admin/projects/x/archive' },
+  { label: 'تنظیمات برگه‌ی پیش‌فاکتور', method: 'PUT', path: '/api/admin/quotes/settings' },
+  { label: 'مدیریت تیم (افزودن، نقش، رمز)', method: 'POST', path: '/api/admin/team' },
+  { label: 'تنظیمات سیستم، کلید OpenRouter، مدل‌ها و پرامپت', method: 'PUT', path: '/api/admin/settings' },
+  { label: 'ربات‌ها', method: 'GET', path: '/api/admin/messaging' },
+  { label: 'گزارش تغییرات', method: 'GET', path: '/api/admin/audit' },
+]
+
+export function permissionMatrix() {
+  const roles = Object.keys(ROLE_LABEL) as AdminRole[]
+  return {
+    roles: roles.map((r) => ({ id: r, label: ROLE_LABEL[r] })),
+    rows: AREAS.map((a) => ({ label: a.label, allowed: roles.filter((r) => canAccess(r, a.method, a.path)) })),
+  }
 }

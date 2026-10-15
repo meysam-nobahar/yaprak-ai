@@ -46,6 +46,26 @@ export interface QuoteTotals {
   total: number
 }
 
+/** Money received against a quote. Amounts are rial. */
+export interface QuotePayment {
+  id: string
+  amount: number
+  method: 'cash' | 'card' | 'transfer' | 'cheque' | 'gateway'
+  /** pending: sent to the bank page, not confirmed yet. paid: money arrived. failed: the customer did not complete it. void: cancelled by the team. */
+  status: 'pending' | 'paid' | 'failed' | 'void'
+  at: string
+  /** Team member who recorded it, or "درگاه" for an online payment. */
+  by: string
+  /** Receipt, tracking or cheque number. */
+  ref?: string
+  note?: string
+  /** Gateway: the bank-page id and the masked card. */
+  authority?: string
+  cardPan?: string
+  voidReason?: string
+  voidedBy?: string
+}
+
 export interface Quote {
   id: string
   /** PF-1405-0001 */
@@ -74,6 +94,9 @@ export interface Quote {
   decidedAt?: string
   /** How many times the lines or prices were changed after the first save. */
   revision: number
+  /** Share of the total asked up front (1–100). */
+  depositPercent?: number
+  payments?: QuotePayment[]
 }
 
 /** How the A5 sheet looks. Versioned so an old saved template can be upgraded when the layout grows. */

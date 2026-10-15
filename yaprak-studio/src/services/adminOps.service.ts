@@ -5,45 +5,54 @@ import { activities, adminNotifications, adminProjects, adminUsers } from '@/dat
 import { crmService } from './crm.service'
 import { delay } from './delay'
 
-export interface IDashboardService {
-  kpis(): Promise<Kpi[]>
-  weekly(): Promise<{ day: string; projects: number; customers: number }[]>
-  funnel(): Promise<{ stage: string; count: number }[]>
-  activities(): Promise<ActivityItem[]>
-  topFabrics(): Promise<{ name: string; hex: string; share: number }[]>
+export interface FunnelStepRow {
+  id: string
+  label: string
+  count: number
+  /** Share of those who reached the step before. */
+  stepRate: number
+  /** Share of everyone who joined. */
+  overallRate: number
+  /** The customer list for exactly these people. */
+  href: string
 }
 
+export interface DashboardData {
+  kpis: Kpi[]
+  weekly: { day: string; projects: number; customers: number }[]
+  funnel: FunnelStepRow[]
+  activities: ActivityItem[]
+  topFabrics: { name: string; hex: string; share: number }[]
+}
+
+export interface IDashboardService {
+  load(days: number): Promise<DashboardData>
+}
+
+/** Offline demo only; with a server every number is computed from real records. */
 const mockDashboard: IDashboardService = {
-  async kpis() {
+  async load(days) {
     const customers = await crmService.list()
     const hot = customers.filter((c) => c.badge?.tone === 'red').length
-    const handoff = 0
-    return delay<Kpi[]>([
-      { id: 'new', label: 'مشتری جدید امروز', value: customers.filter((c) => c.stage === 'new').length, delta: 12, hint: 'نسبت به دیروز' },
-      { id: 'hot', label: 'سرنخ داغ', value: hot, delta: 25, hint: 'آماده‌ی پیگیری' },
-      { id: 'handoff', label: 'نیازمند پاسخ انسانی', value: handoff, delta: -8, hint: 'گفتگوهای منتظر' },
-      { id: 'jobs', label: 'پیش‌نمایش در حال ساخت', value: 3, delta: 0, hint: 'در صف پردازش' },
-    ], 200)
+    const base = [['signup', 'ثبت‌نام / ورود به فهرست', 40], ['preview', 'پیش‌نمایش ساخت', 28], ['contact', 'با تیم صحبت کرد یا مشاوره خواست', 12], ['quote', 'پیش‌فاکتور برایش ارسال شد', 6], ['won', 'پذیرفت یا پرداخت کرد', 3]] as const
+    return delay(
+      {
+        kpis: [
+          { id: 'new', label: 'مشتری جدید', value: customers.length, delta: 12, hint: 'نمونه' },
+          { id: 'done', label: 'پیش‌نمایش ساخته‌شده', value: 28, delta: 8, hint: 'نمونه' },
+          { id: 'booking', label: 'درخواست مشاوره', value: 5, delta: 0, hint: 'نمونه' },
+          { id: 'sales', label: 'فروش پذیرفته‌شده', value: 0, unit: 'تومان', delta: 0, hint: 'نمونه' },
+          { id: 'hot', label: 'سرنخ داغ', value: hot, delta: 0, hint: 'نمونه' },
+          { id: 'handoff', label: 'نیازمند پاسخ انسانی', value: 0, delta: 0, hint: 'نمونه' },
+        ],
+        weekly: ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'].map((day, i) => ({ day, projects: 8 + i * 2, customers: 5 + i })),
+        funnel: base.map(([id, label, count], i) => ({ id, label, count, stepRate: i === 0 ? 100 : Math.round((count / base[i - 1]![2]) * 100), overallRate: Math.round((count / base[0][2]) * 100), href: `/admin/customers?funnel=${id}&days=${days}` })),
+        activities: [...activities],
+        topFabrics: [{ name: 'سبز زیتونی', hex: '#556B3F', share: 38 }, { name: 'کتان بستانی', hex: '#B9B58B', share: 26 }, { name: 'آبی نفتی', hex: '#2F4A5A', share: 19 }, { name: 'زغالی', hex: '#34363A', share: 17 }],
+      },
+      200
+    )
   },
-  weekly: () =>
-    delay([
-      { day: 'شنبه', projects: 8, customers: 5 }, { day: 'یکشنبه', projects: 12, customers: 7 }, { day: 'دوشنبه', projects: 9, customers: 6 },
-      { day: 'سه‌شنبه', projects: 15, customers: 9 }, { day: 'چهارشنبه', projects: 18, customers: 11 }, { day: 'پنجشنبه', projects: 14, customers: 8 },
-      { day: 'جمعه', projects: 20, customers: 12 },
-    ], 200),
-  async funnel() {
-    const customers = await crmService.list()
-    const base = [
-      ['جدید', 'new'], ['علاقه‌مند', 'interested'], ['مشاوره', 'consultation'], ['پیشنهاد قیمت', 'quotation'], ['خرید', 'purchase'],
-    ] as const
-    return base.map(([stage, key]) => ({ stage, count: customers.filter((c) => c.stage === key).length + (key === 'new' ? 4 : key === 'interested' ? 3 : 1) }))
-  },
-  activities: () => delay([...activities], 150),
-  topFabrics: () =>
-    delay([
-      { name: 'سبز زیتونی', hex: '#556B3F', share: 38 }, { name: 'کتان بستانی', hex: '#B9B58B', share: 26 },
-      { name: 'آبی نفتی', hex: '#2F4A5A', share: 19 }, { name: 'زغالی', hex: '#34363A', share: 17 },
-    ], 150),
 }
 
 export interface IProjectAdminService {
@@ -62,30 +71,7 @@ const mockProjects: IProjectAdminService = {
   },
 }
 
-interface DashboardPayload {
-  kpis: Kpi[]
-  weekly: { day: string; projects: number; customers: number }[]
-  funnel: { stage: string; count: number }[]
-  activities: ActivityItem[]
-  topFabrics: { name: string; hex: string; share: number }[]
-}
-
-/** One request feeds the whole dashboard; the five calls below share it for a few seconds. */
-let dash: { at: number; p: Promise<DashboardPayload> } | null = null
-const dashboardPayload = () => {
-  if (!dash || Date.now() - dash.at > 4000) dash = { at: Date.now(), p: apiFetch<DashboardPayload>('/api/admin/dashboard') }
-  return dash.p
-}
-
-export const dashboardService: IDashboardService = API_ENABLED
-  ? {
-      kpis: () => dashboardPayload().then((d) => d.kpis),
-      weekly: () => dashboardPayload().then((d) => d.weekly),
-      funnel: () => dashboardPayload().then((d) => d.funnel),
-      activities: () => dashboardPayload().then((d) => d.activities),
-      topFabrics: () => dashboardPayload().then((d) => d.topFabrics),
-    }
-  : mockDashboard
+export const dashboardService: IDashboardService = API_ENABLED ? { load: (days) => apiFetch<DashboardData>(`/api/admin/dashboard?days=${days}`) } : mockDashboard
 
 export const projectAdminService: IProjectAdminService = API_ENABLED
   ? {

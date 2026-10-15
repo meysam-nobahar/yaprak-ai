@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Bell, ChevronDown, FileText, HeartPulse, Home, Layers, Leaf, LogOut, MessageSquare, Package, PenLine, Search, Settings, Sparkles, UserRound, SwatchBook, Users,
+  Bell, CalendarClock, ChevronDown, FileText, HeartPulse, Home, Layers, Leaf, LogOut, MessageSquare, Package, PenLine, Search, Settings, Sparkles, UserRound, SwatchBook, Users,
 } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -30,6 +30,7 @@ const NAV = [
   { to: '/admin/customers', label: 'مشتریان', icon: Users },
   { to: '/admin/conversations', label: 'گفتگوها', icon: MessageSquare },
   { to: '/admin/quotes', label: 'پیش‌فاکتورها', icon: FileText },
+  { to: '/admin/bookings', label: 'رزرو مشاوره', icon: CalendarClock },
   { to: '/admin/products', label: 'محصولات', icon: Package },
   { to: '/admin/fabrics', label: 'پارچه‌ها', icon: SwatchBook },
   { to: '/admin/collections', label: 'کلکسیون پارچه', icon: Layers },

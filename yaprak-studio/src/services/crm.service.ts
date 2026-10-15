@@ -84,6 +84,10 @@ const qs = (filter: CrmFilter) => {
   if (filter.query?.trim()) p.set('query', filter.query.trim())
   if (filter.stage && filter.stage !== 'all') p.set('stage', filter.stage)
   if (filter.ownerId && filter.ownerId !== 'all') p.set('ownerId', filter.ownerId)
+  if (filter.funnel) {
+    p.set('funnel', filter.funnel)
+    p.set('days', String(filter.days ?? 30))
+  }
   const s = p.toString()
   return s ? `?${s}` : ''
 }

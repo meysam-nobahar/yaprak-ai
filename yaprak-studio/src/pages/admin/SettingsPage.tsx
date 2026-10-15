@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { Bell, Bot, FileText, Gauge, MessageSquareText, Plug, SlidersHorizontal, Sparkles, Users } from 'lucide-react'
+import { Bell, Bot, CalendarClock, ClipboardList, FileText, Gauge, MessageSquareText, Plug, SlidersHorizontal, Sparkles, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { AdminPage } from '@/components/Admin/AdminPage'
 import { AiSettings } from '@/components/Admin/AiSettings'
+import { AuditPanel } from '@/components/Admin/AuditPanel'
 import { AssistantSettings } from '@/components/Admin/AssistantSettings'
 import { AuthSmsSettings } from '@/components/Admin/AuthSmsSettings'
+import { BookingPaymentSettings } from '@/components/Admin/BookingPaymentSettings'
 import { BotSettings } from '@/components/Admin/BotSettings'
 import { ModelSettings } from '@/components/Admin/ModelSettings'
 import { LegalSettings } from '@/components/Admin/LegalSettings'
@@ -26,22 +28,26 @@ export function SettingsPage() {
 
   return (
     <AdminPage title="تنظیمات" description="تیم، هوش مصنوعی، ربات‌ها و اعلان‌ها. (پروفایل و رمز شما: «حساب من».)">
-      <Tabs defaultValue="team" dir="rtl" className="gap-5">
-        <TabsList variant="line" className="w-full justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-border-soft p-0 group-data-horizontal/tabs:h-12 sm:w-fit">
+      <Tabs defaultValue="team" dir="rtl" className="min-w-0 gap-5">
+        <TabsList variant="line" className="w-full justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-border-soft p-0 group-data-horizontal/tabs:h-12 sm:w-fit sm:max-w-full">
           <TabsTrigger value="team" className="h-12 gap-2 px-5"><Users className="size-4" aria-hidden /> تیم</TabsTrigger>
           <TabsTrigger value="ops" className="h-12 gap-2 px-5"><Gauge className="size-4" aria-hidden /> پاسخ‌گویی</TabsTrigger>
+          <TabsTrigger value="booking" className="h-12 gap-2 px-5"><CalendarClock className="size-4" aria-hidden /> رزرو و پرداخت</TabsTrigger>
           <TabsTrigger value="legal" className="h-12 gap-2 px-5"><FileText className="size-4" aria-hidden /> قوانین</TabsTrigger>
           <TabsTrigger value="ai" className="h-12 gap-2 px-5"><Sparkles className="size-4" aria-hidden /> هوش مصنوعی</TabsTrigger>
           <TabsTrigger value="assistant" className="h-12 gap-2 px-5"><Bot className="size-4" aria-hidden /> دستیار پاسخگو</TabsTrigger>
           <TabsTrigger value="bots" className="h-12 gap-2 px-5"><Plug className="size-4" aria-hidden /> ربات‌ها</TabsTrigger>
           <TabsTrigger value="models" className="h-12 gap-2 px-5"><SlidersHorizontal className="size-4" aria-hidden /> مدل‌ها و پرامپت</TabsTrigger>
           <TabsTrigger value="auth" className="h-12 gap-2 px-5"><MessageSquareText className="size-4" aria-hidden /> ورود و پیامک</TabsTrigger>
+          <TabsTrigger value="audit" className="h-12 gap-2 px-5"><ClipboardList className="size-4" aria-hidden /> دسترسی و گزارش</TabsTrigger>
           <TabsTrigger value="notifications" className="h-12 gap-2 px-5"><Bell className="size-4" aria-hidden /> اعلان‌ها</TabsTrigger>
         </TabsList>
 
         <TabsContent value="team"><TeamSettings /></TabsContent>
 
         <TabsContent value="ops"><OpsSettingsCard /></TabsContent>
+
+        <TabsContent value="booking"><BookingPaymentSettings /></TabsContent>
 
         <TabsContent value="legal"><LegalSettings /></TabsContent>
 
@@ -54,6 +60,8 @@ export function SettingsPage() {
         <TabsContent value="models"><ModelSettings /></TabsContent>
 
         <TabsContent value="auth"><AuthSmsSettings /></TabsContent>
+
+        <TabsContent value="audit"><AuditPanel /></TabsContent>
 
         <TabsContent value="notifications">
           <Card data-anim="block" className="max-w-2xl">

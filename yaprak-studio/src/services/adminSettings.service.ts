@@ -65,6 +65,11 @@ export interface OpsSettings {
   autoAssignCustomers: boolean
   requireCompleteCatalog: boolean
   guestRetentionDays: number
+  bookingEnabled: boolean
+  bookingSlotMinutes: number
+  bookingDaysAhead: number
+  bookingParallel: number
+  bookingLeadHours: number
 }
 
 export interface SmsView {
@@ -144,6 +149,7 @@ export interface AdminSettings {
   auth: AuthSettings
   sms: SmsView
   assistant: AssistantView
+  payment: { key: KeyState; sandbox: boolean; ready: boolean }
   prompt: { template: string; isDefault: boolean; version: string; defaultTemplate: string }
   updatedAt: string
   templateVars: { name: string; description: string; required?: boolean }[]
@@ -171,6 +177,7 @@ export interface SettingsPatch {
   /** `null` puts every assistant setting back to the defaults. */
   assistant?: Partial<AssistantConfig> | null
   sms?: { provider?: 'smsir' | 'mock' | null; apiKey?: string | null; lineNumber?: number | null; templateId?: number | null; paramName?: string | null }
+  payment?: { merchantId?: string | null; sandbox?: boolean | null }
   promptTemplate?: string | null
 }
 

@@ -121,3 +121,17 @@ describe('deleting an account', () => {
     expect(await deleteCustomerData(ctx.db, ctx.storage, customer.id)).toBe(false)
   })
 })
+
+describe('guest projects join the account at sign-up', () => {
+  it('moves the previews built on this browser to the new customer', async () => {
+    const ctx = await makeApp()
+    const before = await guestJob(ctx, 0)
+    expect(ctx.db.generations.get(before.jobId)!.customerId).toBeUndefined()
+    await signUp(ctx.app, ctx.sms as MockSms, '09123450000', 'سارا', 24, GUEST)
+    const customer = ctx.db.customers.find((c) => c.mobile === '09123450000')!
+    expect(ctx.db.generations.get(before.jobId)!.customerId).toBe(customer.id)
+    // a preview built later without signing in stays a guest's
+    const later = await guestJob(ctx, 0)
+    expect(ctx.db.generations.get(later.jobId)!.customerId).toBeUndefined()
+  })
+})

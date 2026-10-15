@@ -3,6 +3,8 @@ import path from 'node:path'
 import type { StoredSettings } from '../settings'
 import type { Category } from '../catalog/categories'
 import type { ChannelConfig, ChannelIdentity, LinkToken } from '../messaging/types'
+import type { AuditEntry, PromptVersion } from '../audit/types'
+import type { Booking } from '../bookings/types'
 import type { Quote, QuoteSettings } from '../quotes/types'
 import type { AdminUser, ChatMessageRecord, Collection, Conversation, Customer, Fabric, GenerationJob, OtpRecord, Product, SmsLogEntry, Upload } from '../contracts'
 
@@ -25,9 +27,12 @@ interface Data {
   linkTokens: LinkToken[]
   quotes: Quote[]
   quoteSettings: QuoteSettings[]
+  promptVersions: PromptVersion[]
+  auditLog: AuditEntry[]
+  bookings: Booking[]
 }
 
-const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [], otps: [], smsLog: [], conversations: [], messages: [], categories: [], channels: [], identities: [], linkTokens: [], quotes: [], quoteSettings: [] })
+const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [], otps: [], smsLog: [], conversations: [], messages: [], categories: [], channels: [], identities: [], linkTokens: [], quotes: [], quoteSettings: [], promptVersions: [], auditLog: [], bookings: [] })
 
 export class Table<T extends { id: string }> {
   constructor(
@@ -86,6 +91,9 @@ export interface Db {
   linkTokens: Table<LinkToken>
   quotes: Table<Quote>
   quoteSettings: Table<QuoteSettings>
+  promptVersions: Table<PromptVersion>
+  auditLog: Table<AuditEntry>
+  bookings: Table<Booking>
   flush(): Promise<void>
 }
 
@@ -174,6 +182,9 @@ export async function createDb(file?: string): Promise<Db> {
     linkTokens: new Table(data.linkTokens, schedule),
     quotes: new Table(data.quotes, schedule),
     quoteSettings: new Table(data.quoteSettings, schedule),
+    promptVersions: new Table(data.promptVersions, schedule),
+    auditLog: new Table(data.auditLog, schedule),
+    bookings: new Table(data.bookings, schedule),
     async flush() {
       clearTimeout(timer)
       await write()

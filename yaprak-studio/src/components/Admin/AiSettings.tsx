@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { AlertTriangle, CheckCircle2, Cpu, KeyRound, MessageCircle, Timer } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Cpu, KeyRound, MessageCircle, RotateCw, Timer } from 'lucide-react'
+import { toast } from 'sonner'
+import { AiStatsCard } from '@/components/Admin/AiStatsCard'
+import { FAIL_LABEL } from '@/lib/aiFailures'
+import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
@@ -31,6 +35,7 @@ export function AiSettings() {
   const [info, setInfo] = useState<AiSystemInfo | null | undefined>(undefined)
   const [jobs, setJobs] = useState<AiJobRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [rerunning, setRerunning] = useState<string | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -39,6 +44,19 @@ export function AiSettings() {
       .catch((e: unknown) => { if (alive) setError(e instanceof Error ? e.message : 'اطلاعات خوانده نشد.') })
     return () => { alive = false }
   }, [])
+
+  const rerun = async (id: string) => {
+    setRerunning(id)
+    try {
+      await aiSystemService.rerun(id)
+      toast.success('ساخت دوباره در صف قرار گرفت', { description: 'چند لحظه بعد در همین فهرست دیده می‌شود.' })
+      setTimeout(() => void aiSystemService.jobs().then(setJobs), 1500)
+    } catch (e) {
+      toast.error('اجرا نشد', { description: e instanceof Error ? e.message : undefined })
+    } finally {
+      setRerunning(null)
+    }
+  }
 
   if (error) return <Card><CardContent className="flex items-center gap-3 px-6 text-error"><AlertTriangle className="size-5" aria-hidden />{error}</CardContent></Card>
   if (info === undefined) return <div className="grid gap-4 xl:grid-cols-2"><Skeleton className="h-64" /><Skeleton className="h-64" /></div>
@@ -111,6 +129,8 @@ export function AiSettings() {
         </CardContent>
       </Card>
 
+      <AiStatsCard />
+
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
         {cards.map(([l, v]) => (
           <Card key={l} data-anim="block" className="py-4"><CardContent className="flex flex-col gap-1 px-4"><span className="text-caption text-text-muted">{l}</span><span className="text-h3 font-bold">{v}</span></CardContent></Card>
@@ -129,7 +149,9 @@ export function AiSettings() {
                 <TableHead>مبل و پارچه</TableHead>
                 <TableHead>وضعیت</TableHead>
                 <TableHead className="hidden sm:table-cell">زمان</TableHead>
+                <TableHead className="hidden lg:table-cell">هزینه</TableHead>
                 <TableHead className="hidden md:table-cell">تاریخ</TableHead>
+                <TableHead className="w-12"><span className="sr-only">اجرای دوباره</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -145,10 +167,16 @@ export function AiSettings() {
                   </TableCell>
                   <TableCell>
                     <Badge className={STATUS[j.status].tone}>{j.status === 'succeeded' && <CheckCircle2 className="size-3.5" aria-hidden />}{STATUS[j.status].label}</Badge>
-                    {j.error && <p className="mt-1 max-w-56 text-caption text-error">{j.error.message}{j.error.detail && <bdi dir="ltr" className="mt-1 block text-[11px] opacity-80">{j.error.detail}</bdi>}</p>}
+                    {j.error && <p className="mt-1 max-w-56 text-caption text-error">{FAIL_LABEL[j.error.code] ?? j.error.message}{j.error.detail && <bdi dir="ltr" className="mt-1 block text-[11px] opacity-80">{j.error.detail}</bdi>}</p>}
                   </TableCell>
                   <TableCell className="hidden text-label text-text-secondary sm:table-cell">{j.result ? `${toFa(Math.max(1, Math.round(j.result.durationMs / 1000)))} ثانیه` : '—'}</TableCell>
-                  <TableCell className="hidden text-label text-text-secondary md:table-cell">{new Date(j.createdAt).toLocaleString('fa-IR', { dateStyle: 'medium', timeStyle: 'short' })}</TableCell>
+                  <TableCell className="hidden text-label text-text-secondary lg:table-cell">{j.result?.costUsd !== undefined ? <bdi dir="ltr">${j.result.costUsd.toFixed(3)}</bdi> : '—'}</TableCell>
+                  <TableCell className="hidden text-label text-text-secondary md:table-cell">{new Date(j.createdAt).toLocaleString('fa-IR', { dateStyle: 'medium', timeStyle: 'short' })}{j.rerunOf && <span className="block text-caption text-text-muted">اجرای دوباره</span>}</TableCell>
+                  <TableCell className="pe-3">
+                    {(j.status === 'failed' || j.status === 'succeeded') && (
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label="ساخت دوباره با همین ورودی" title="ساخت دوباره با همین عکس، مبل و پارچه" disabled={rerunning === j.id} onClick={() => rerun(j.id)}><RotateCw aria-hidden /></Button>
+                    )}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

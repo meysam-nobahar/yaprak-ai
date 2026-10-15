@@ -1,9 +1,19 @@
 import { API_ENABLED, apiFetch } from '@/lib/api'
-import type { Quote, QuoteInput, QuoteSettings, QuoteSheetData, QuoteStatus, QuoteSummary, QuoteTemplate } from '@/types/quotes'
+import type { PaymentInfo, PaymentMethod, Quote, QuoteInput, QuoteSettings, QuoteSheetData, QuoteStatus, QuoteSummary, QuoteTemplate } from '@/types/quotes'
 
 export type ShareChannel = 'sms' | 'bale' | 'whatsapp' | 'rubika' | 'link'
 export interface ShareResult { url: string; text: string; delivered: boolean; quote: Quote }
-export interface PublicQuote extends QuoteSheetData { validDays: number; preparedBy: string; template: QuoteTemplate }
+export interface PublicQuote extends QuoteSheetData {
+  validDays: number
+  preparedBy: string
+  template: QuoteTemplate
+  depositPercent?: number
+  payment: PaymentInfo
+  /** Payments that arrived (no staff names or card details). */
+  payments: { id: string; amount: number; method: PaymentMethod; at: string }[]
+  /** True when the shop has connected the online gateway. */
+  payOnline: boolean
+}
 
 export interface IQuotesService {
   list(filter?: { customerId?: string; status?: string; query?: string }): Promise<QuoteSummary[]>
@@ -17,6 +27,10 @@ export interface IQuotesService {
   /** The customer's page (no sign-in; the token is the key). */
   publicView(token: string): Promise<PublicQuote>
   remove(id: string): Promise<void>
+  addPayment(id: string, input: { amount: number; method: Exclude<PaymentMethod, 'gateway'>; ref?: string; note?: string }): Promise<Quote>
+  voidPayment(id: string, paymentId: string, reason: string): Promise<Quote>
+  /** The customer pays the deposit or the rest online; returns the bank page to open. */
+  payOnline(token: string, kind: 'deposit' | 'rest'): Promise<{ url: string }>
   settings(): Promise<QuoteSettings>
   saveSettings(s: QuoteSettings): Promise<QuoteSettings>
 }
@@ -38,6 +52,9 @@ const http: IQuotesService = {
   share: (id, channel) => apiFetch<ShareResult>(`/api/admin/quotes/${id}/share`, { method: 'POST', json: { channel } }),
   publicView: (token) => apiFetch<PublicQuote>(`/api/public/quotes/${encodeURIComponent(token)}`),
   remove: (id) => apiFetch<unknown>(`/api/admin/quotes/${id}`, { method: 'DELETE' }).then(() => undefined),
+  addPayment: (id, input) => apiFetch<Quote>(`/api/admin/quotes/${id}/payments`, { method: 'POST', json: input }),
+  voidPayment: (id, paymentId, reason) => apiFetch<Quote>(`/api/admin/quotes/${id}/payments/${paymentId}`, { method: 'DELETE', json: { reason } }),
+  payOnline: (token, kind) => apiFetch<{ url: string }>(`/api/public/quotes/${encodeURIComponent(token)}/pay`, { method: 'POST', json: { kind } }),
   settings: () => apiFetch<QuoteSettings>('/api/admin/quotes/settings'),
   saveSettings: (s) => apiFetch<QuoteSettings>('/api/admin/quotes/settings', { method: 'PUT', json: s }),
 }
@@ -54,6 +71,9 @@ const offline: IQuotesService = {
   share: needsServer,
   publicView: needsServer,
   remove: needsServer,
+  addPayment: needsServer,
+  voidPayment: needsServer,
+  payOnline: needsServer,
   settings: needsServer,
   saveSettings: needsServer,
 }

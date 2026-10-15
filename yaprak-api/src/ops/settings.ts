@@ -16,6 +16,16 @@ export interface OpsSettings {
   requireCompleteCatalog: boolean
   /** Photos and previews of visitors who never signed up are erased after this many days (0 = keep forever). */
   guestRetentionDays: number
+  /** Customers may book a consultation from the result page. */
+  bookingEnabled: boolean
+  /** Length of one consultation, in minutes. */
+  bookingSlotMinutes: number
+  /** How many days ahead a customer can book. */
+  bookingDaysAhead: number
+  /** How many consultations can run at the same time (team members who take them). */
+  bookingParallel: number
+  /** The earliest bookable time is this many hours from now. */
+  bookingLeadHours: number
 }
 
 export const DEFAULT_OPS: OpsSettings = {
@@ -26,6 +36,11 @@ export const DEFAULT_OPS: OpsSettings = {
   autoAssignCustomers: true,
   requireCompleteCatalog: true,
   guestRetentionDays: 30,
+  bookingEnabled: true,
+  bookingSlotMinutes: 30,
+  bookingDaysAhead: 14,
+  bookingParallel: 1,
+  bookingLeadHours: 2,
 }
 
 export const OpsPatchSchema = z
@@ -37,5 +52,10 @@ export const OpsPatchSchema = z
     autoAssignCustomers: z.boolean().nullish(),
     requireCompleteCatalog: z.boolean().nullish(),
     guestRetentionDays: z.number().int().min(0).max(3650).nullish(),
+    bookingEnabled: z.boolean().nullish(),
+    bookingSlotMinutes: z.number().int().min(10).max(180).nullish(),
+    bookingDaysAhead: z.number().int().min(1).max(60).nullish(),
+    bookingParallel: z.number().int().min(1).max(20).nullish(),
+    bookingLeadHours: z.number().int().min(0).max(168).nullish(),
   })
   .partial()

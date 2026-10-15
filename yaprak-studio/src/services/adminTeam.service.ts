@@ -4,6 +4,8 @@ import type { TeamMember } from '@/types/admin'
 export interface TeamAccount extends TeamMember {
   roleLabel: string
   createdAt: string | null
+  twoFactor?: boolean
+  mobileHint?: string | null
 }
 
 export interface NewMember {
@@ -20,6 +22,9 @@ export interface IAdminTeamService {
   me(): Promise<TeamAccount>
   updateMe(patch: { name?: string; email?: string }): Promise<TeamAccount>
   changePassword(current: string, next: string): Promise<void>
+  twoFactorStart(mobile: string): Promise<{ devCode?: string; resendSeconds: number }>
+  twoFactorEnable(mobile: string, code: string): Promise<TeamAccount>
+  twoFactorDisable(password: string): Promise<TeamAccount>
 }
 
 const http: IAdminTeamService = {
@@ -30,6 +35,9 @@ const http: IAdminTeamService = {
   me: () => apiFetch<TeamAccount>('/api/admin/me'),
   updateMe: (patch) => apiFetch<TeamAccount>('/api/admin/me', { method: 'PATCH', json: patch }),
   changePassword: (current, next) => apiFetch<unknown>('/api/admin/me/password', { method: 'POST', json: { current, next } }).then(() => undefined),
+  twoFactorStart: (mobile) => apiFetch('/api/admin/me/two-factor/start', { method: 'POST', json: { mobile } }),
+  twoFactorEnable: (mobile, code) => apiFetch<TeamAccount>('/api/admin/me/two-factor/enable', { method: 'POST', json: { mobile, code } }),
+  twoFactorDisable: (password) => apiFetch<TeamAccount>('/api/admin/me/two-factor/disable', { method: 'POST', json: { password } }),
 }
 
 const needsServer = () => Promise.reject(new Error('برای مدیریت تیم، برنامه باید به سرور وصل باشد.'))
@@ -42,6 +50,9 @@ const offline: IAdminTeamService = {
   me: needsServer,
   updateMe: needsServer,
   changePassword: needsServer,
+  twoFactorStart: needsServer,
+  twoFactorEnable: needsServer,
+  twoFactorDisable: needsServer,
 }
 
 export const adminTeamService: IAdminTeamService = API_ENABLED ? http : offline

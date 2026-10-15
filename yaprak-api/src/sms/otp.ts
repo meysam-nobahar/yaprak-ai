@@ -79,6 +79,12 @@ export class OtpService {
     return { ttlSeconds: policy.otpTtlSeconds, resendSeconds: policy.resendSeconds, length: policy.otpLength, code }
   }
 
+  /** True while a code that was sent is still unused and not expired (it can still be typed in). */
+  hasLiveCode(mobile: string): boolean {
+    const rec = this.deps.db.otps.get(mobile)
+    return Boolean(rec && !rec.used && rec.expiresAt >= this.now() && rec.attempts < this.deps.policy().maxAttempts)
+  }
+
   /** Checks a code. Returns the sign-up details that were held for it (if any). */
   verify(mobile: string, code: string): { profile?: OtpRecord['profile'] } {
     const policy = this.deps.policy()

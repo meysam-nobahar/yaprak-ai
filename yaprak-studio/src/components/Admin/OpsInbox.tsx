@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertOctagon, ArrowLeft, Database, Flame, ImageOff, MessageSquare, ReceiptText, RefreshCw, UserX } from 'lucide-react'
+import { ArrowLeft, CalendarClock, Database, Flame, ImageOff, MessageSquare, ReceiptText, RefreshCw, UserX } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,7 +12,7 @@ import { toFa } from '@/utils/format'
 import { timeAgoFa } from '@/utils/time'
 import { cn } from '@/lib/utils'
 
-const ICON: Record<OpsKind, LucideIcon> = { sla: MessageSquare, hot: Flame, unowned: UserX, failed: ImageOff, quote: ReceiptText, data: Database, booking: AlertOctagon }
+const ICON: Record<OpsKind, LucideIcon> = { sla: MessageSquare, hot: Flame, unowned: UserX, failed: ImageOff, quote: ReceiptText, data: Database, booking: CalendarClock }
 const TONE: Record<OpsSeverity, { bar: string; chip: string; label: string }> = {
   critical: { bar: 'bg-error', chip: 'bg-error text-white', label: 'بحرانی' },
   high: { bar: 'bg-warning', chip: 'bg-warning/15 text-warning', label: 'مهم' },

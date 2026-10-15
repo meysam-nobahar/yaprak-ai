@@ -3,6 +3,7 @@ import { BadgeCheck, ChevronDown, Copy, FilePenLine, Link2, MessageCircle, Messa
 import { toast } from 'sonner'
 import { ToneBadge } from '@/components/Admin/ToneBadge'
 import { QuoteEditor } from '@/components/Quotes/QuoteEditor'
+import { QuotePayments } from '@/components/Quotes/QuotePayments'
 import { QuotePrintCopy, QuoteSheet, printQuote } from '@/components/Quotes/QuoteSheet'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
@@ -115,6 +116,8 @@ export function QuoteViewer({ quoteId, onClose, onChanged, onOpen }: Props) {
             {!quote && !failed && <Skeleton className="mx-auto h-[420px] w-full max-w-[148mm] rounded-lg" />}
             {quote && settings && <QuoteSheet quote={quote} template={settings.template} />}
           </div>
+
+          {quote && <QuotePayments quote={quote} onChange={(q) => { setQuote(q); onChanged() }} />}
 
           {quote && settings && (
             <div className="flex flex-wrap gap-2 border-t border-border-soft bg-surface px-6 py-4">

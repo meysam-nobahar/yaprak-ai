@@ -20,7 +20,8 @@ export function makeAdminGuard(db: Db) {
     let sub: string | undefined
     try {
       const claims = await req.jwtVerify<{ sub?: string; role?: string }>()
-      if (claims.role === 'customer') throw unauthorized()
+      // only a real team token: not a customer's, and not the short-lived one that waits for the SMS code
+      if (claims.role !== 'admin' && claims.role !== 'manager' && claims.role !== 'support') throw unauthorized()
       sub = claims.sub
     } catch {
       throw unauthorized()

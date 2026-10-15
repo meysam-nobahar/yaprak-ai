@@ -211,3 +211,64 @@ describe('quality gate', () => {
     expect(asDraft.statusCode).toBe(201)
   })
 })
+
+describe('commercial data', () => {
+  it('is saved by the team and never shown to customers', async () => {
+    const { app, db, call } = await setup()
+    const product = db.products.filter((p) => p.status === 'active')[0]!
+    const fabric = db.fabrics.list()[0]!
+    const saved = await call('PUT', `/api/admin/products/${product.id}`, { ...product, commercial: { price: 1_200_000_000, leadTimeDays: 30, stock: 'order', supplier: 'کارگاه الف' } })
+    expect(saved.statusCode).toBe(200)
+    expect(saved.json().commercial).toMatchObject({ price: 1_200_000_000, leadTimeDays: 30, stock: 'order' })
+    await call('PUT', `/api/admin/fabrics/${fabric.id}`, { ...fabric, commercial: { price: 20_000_000, stock: 'in-stock' } })
+
+    const publicProducts = (await app.inject('/api/catalog/products')).json() as Record<string, unknown>[]
+    const publicFabrics = (await app.inject('/api/catalog/fabrics')).json() as Record<string, unknown>[]
+    expect(JSON.stringify([publicProducts, publicFabrics])).not.toContain('commercial')
+    expect(JSON.stringify([publicProducts, publicFabrics])).not.toContain('کارگاه الف')
+    expect((await call('GET', '/api/admin/products')).json().find((p: { id: string }) => p.id === product.id).commercial.price).toBe(1_200_000_000)
+    expect((await call('PUT', `/api/admin/products/${product.id}`, { ...product, commercial: { price: -5 } })).statusCode).toBe(400)
+  })
+})
+
+describe('AI operations', () => {
+  const job = (over: Record<string, unknown>) => ({
+    id: `gen_${Math.random().toString(16).slice(2, 10)}`, clientId: 'c-aaaaaaaa', status: 'succeeded', stage: 'done', progress: 100, input: { roomPhotoId: 'up_x', productId: 'p', fabricId: 'f' }, roomPhotoUrl: '/files/rooms/x.jpg',
+    snapshot: { product: { id: 'p', name: 'مبل', category: 'sofa', seats: '', images: [] }, fabric: { id: 'f', name: 'پارچه', hex: '#111111', properties: { durability: 3, lightness: 3, warmth: 3 }, images: [] } },
+    result: null, error: null, attempts: 1, createdAt: new Date().toISOString(), ...over,
+  }) as never
+
+  it('reports percentiles, cost per model and failure reasons', async () => {
+    const { db, call } = await setup()
+    const ok = (sec: number, cost: number | undefined, model = 'google/gemini-3-pro-image') => job({ result: { imageUrl: '/files/g.jpg', width: 1, height: 1, model, promptVersion: 'v', durationMs: sec * 1000, ...(cost === undefined ? {} : { costUsd: cost }) }, finishedAt: new Date().toISOString() })
+    for (const s of [10, 20, 30, 40, 100]) db.generations.upsert(ok(s, 0.1))
+    db.generations.upsert(ok(15, undefined, 'google/gemini-nano-banana-2.1'))
+    db.generations.upsert(job({ status: 'failed', error: { code: 'QUOTA', message: 'x' }, requestedModel: 'google/gemini-3-pro-image' }))
+    db.generations.upsert(job({ status: 'failed', error: { code: 'QUOTA', message: 'x' }, createdAt: new Date(Date.now() - 90 * 86_400_000).toISOString() })) // outside the 30 days
+    const s = (await call('GET', '/api/admin/ops/ai-stats?days=30')).json()
+    expect(s.totals).toMatchObject({ jobs: 7, succeeded: 6, failed: 1, p50Seconds: 20, p95Seconds: 100, costUsd: 0.5, avgCostUsd: 0.083, withoutCost: 1 })
+    const pro = s.models.find((m: { model: string }) => m.model === 'google/gemini-3-pro-image')
+    expect(pro).toMatchObject({ jobs: 6, succeeded: 5, failed: 1, successRate: 83, costUsd: 0.5, avgCostUsd: 0.1 })
+    expect(s.failures).toEqual([{ code: 'QUOTA', count: 1 }])
+    expect(s.daily).toHaveLength(30)
+    expect(s.daily.at(-1)).toMatchObject({ jobs: 6 })
+  })
+
+  it('runs a past picture again with the same inputs, and says when the photo is gone', async () => {
+    const { app, db, call, jobs } = await setup()
+    const m = multipart(await roomJpeg())
+    const up = (await app.inject({ method: 'POST', url: '/api/uploads', payload: m.payload, headers: { ...m.headers, ...CLIENT } })).json()
+    const product = db.products.filter((p) => p.status === 'active')[0]!
+    const first = (await app.inject({ method: 'POST', url: '/api/generations', headers: CLIENT, payload: { roomPhotoId: up.id, productId: product.id, fabricId: db.fabrics.list()[0]!.id } })).json()
+    await jobs.idle()
+    const again = await call('POST', `/api/admin/generations/${first.id}/rerun`)
+    expect(again.statusCode).toBe(202)
+    await jobs.idle()
+    const row = db.generations.get(again.json().id)!
+    expect(row).toMatchObject({ rerunOf: first.id, status: 'succeeded' })
+    expect(row.input).toEqual(db.generations.get(first.id)!.input)
+    db.uploads.remove(up.id)
+    expect((await call('POST', `/api/admin/generations/${first.id}/rerun`)).json().error.code).toBe('PHOTO_GONE')
+    expect((await call('POST', '/api/admin/generations/gen_missing/rerun')).statusCode).toBe(404)
+  })
+})

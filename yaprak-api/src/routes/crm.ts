@@ -6,6 +6,7 @@ import type { CrmStage, Customer, CustomerEvent, GenerationJob } from '../contra
 import type { Db } from '../db/store'
 import { badRequest, conflict, notFound } from '../lib/errors'
 import { pickOwner } from '../ops/assignment'
+import { funnelMembers, funnelSummary, isFunnelStep } from '../ops/funnel'
 import { durationText, slaOf } from '../ops/sla'
 import { normalizeMobile } from '../sms/mobile'
 import type { Ctx } from './context'
@@ -15,7 +16,6 @@ const ROOM_LABEL: Record<string, string> = { 'living-room': 'اتاق نشیمن
 const DAY = 24 * 3600 * 1000
 
 const tehran = { timeZone: 'Asia/Tehran' } as const
-const dayKey = (d: string | number | Date) => new Intl.DateTimeFormat('en-CA', tehran).format(new Date(d))
 const weekday = (d: Date) => new Intl.DateTimeFormat('fa-IR', { ...tehran, weekday: 'long' }).format(d)
 const pct = (cur: number, prev: number) => (prev > 0 ? Math.round(((cur - prev) / prev) * 100) : cur > 0 ? 100 : 0)
 
@@ -77,7 +77,7 @@ function crmView(db: Db, c: Customer) {
   }
 }
 
-type Kind = 'signup' | 'login' | 'preview' | 'stage' | 'owner' | 'tags' | 'sms' | 'note' | 'lead' | 'chat' | 'quote'
+type Kind = 'signup' | 'login' | 'preview' | 'stage' | 'owner' | 'tags' | 'sms' | 'note' | 'lead' | 'chat' | 'quote' | 'booking'
 
 /** Everything known about one customer, in time order, for the profile's history tab. */
 function detailView(db: Db, c: Customer) {
@@ -121,10 +121,12 @@ export function registerCrmAdmin(admin: FastifyInstance, { db, settings }: Ctx) 
     return c
   }
 
-  admin.get<{ Querystring: { query?: string; stage?: string; ownerId?: string } }>('/api/admin/crm/customers', async (req) => {
+  admin.get<{ Querystring: { query?: string; stage?: string; ownerId?: string; funnel?: string; days?: string } }>('/api/admin/crm/customers', async (req) => {
     const q = req.query.query?.trim().toLowerCase()
+    const days = z.coerce.number().int().min(1).max(365).catch(30).parse(req.query.days)
+    const inFunnel = isFunnelStep(req.query.funnel) ? new Set(funnelMembers(db, days)[req.query.funnel].map((c) => c.id)) : undefined
     return db.customers
-      .filter((c) => Boolean(c.mobile))
+      .filter((c) => Boolean(c.mobile) && (!inFunnel || inFunnel.has(c.id)))
       .map((c) => crmView(db, c))
       .filter((c) => (!req.query.stage || req.query.stage === 'all' || c.stage === req.query.stage) && (!req.query.ownerId || req.query.ownerId === 'all' || (req.query.ownerId === 'none' ? !c.ownerId : c.ownerId === req.query.ownerId)))
       .filter((c) => !q || [c.name, c.phone, c.product, c.fabric?.name, ...c.tags].some((v) => v?.toLowerCase().includes(q)))
@@ -236,32 +238,51 @@ export function registerCrmAdmin(admin: FastifyInstance, { db, settings }: Ctx) 
   })
 
   /* dashboard numbers, all computed from the database */
-  admin.get('/api/admin/dashboard', async () => {
+  admin.get<{ Querystring: { days?: string } }>('/api/admin/dashboard', async (req) => {
     const now = Date.now()
-    const today = dayKey(now)
-    const yesterday = dayKey(now - DAY)
+    const days = z.coerce.number().int().min(1).max(365).catch(7).parse(req.query.days)
+    const since = now - days * DAY
+    const prevSince = since - days * DAY
     const customers = db.customers.list()
     const jobs = db.generations.list()
     const ok = jobs.filter((j) => j.status === 'succeeded' && j.result)
+    const within = (iso: string | undefined, from: number, to: number) => {
+      const ts = iso ? Date.parse(iso) : NaN
+      return ts >= from && ts < to
+    }
+    const cur = (iso?: string) => within(iso, since, now + 1)
+    const prev = (iso?: string) => within(iso, prevSince, since)
 
-    const newToday = customers.filter((c) => dayKey(c.createdAt) === today).length
-    const newYesterday = customers.filter((c) => dayKey(c.createdAt) === yesterday).length
-    const doneToday = ok.filter((j) => dayKey(j.createdAt) === today).length
-    const doneYesterday = ok.filter((j) => dayKey(j.createdAt) === yesterday).length
+    const newNow = customers.filter((c) => cur(c.createdAt)).length
+    const newPrev = customers.filter((c) => prev(c.createdAt)).length
+    const doneNow = ok.filter((j) => cur(j.createdAt)).length
+    const donePrev = ok.filter((j) => prev(j.createdAt)).length
+    const wonRial = (from: (iso?: string) => boolean) => db.quotes.filter((q) => q.status === 'accepted' && from(q.decidedAt)).reduce((a, q) => a + q.totals.total, 0)
+    const salesNow = Math.round(wonRial(cur) / 10)
+    const salesPrev = Math.round(wonRial(prev) / 10)
+    const bookNow = db.bookings.filter((b) => cur(b.createdAt)).length
+    const bookPrev = db.bookings.filter((b) => prev(b.createdAt)).length
+    const note = days === 1 ? 'نسبت به روز قبل' : `نسبت به ${new Intl.NumberFormat('fa-IR').format(days)} روز قبل`
     const kpis = [
-      { id: 'new', label: 'مشتری جدید امروز', value: newToday, delta: pct(newToday, newYesterday), hint: 'نسبت به دیروز' },
-      { id: 'hot', label: 'سرنخ داغ', value: customers.filter((c) => isHot(db, c)).length, delta: 0, hint: 'آماده‌ی پیگیری' },
-      { id: 'handoff', label: 'نیازمند پاسخ انسانی', value: db.conversations.filter((c) => c.status === 'waiting_human').length, delta: 0, hint: 'گفتگوهای منتظر کارشناس' },
-      { id: 'done', label: 'پیش‌نمایش ساخته‌شده امروز', value: doneToday, delta: pct(doneToday, doneYesterday), hint: 'نسبت به دیروز' },
+      { id: 'new', label: 'مشتری جدید', value: newNow, delta: pct(newNow, newPrev), hint: note },
+      { id: 'done', label: 'پیش‌نمایش ساخته‌شده', value: doneNow, delta: pct(doneNow, donePrev), hint: note },
+      { id: 'booking', label: 'درخواست مشاوره', value: bookNow, delta: pct(bookNow, bookPrev), hint: note },
+      { id: 'sales', label: 'فروش پذیرفته‌شده', value: salesNow, unit: 'تومان', delta: pct(salesNow, salesPrev), hint: note },
+      { id: 'hot', label: 'سرنخ داغ', value: customers.filter((c) => isHot(db, c)).length, delta: 0, hint: 'آماده‌ی پیگیری (هم‌اکنون)' },
+      { id: 'handoff', label: 'نیازمند پاسخ انسانی', value: db.conversations.filter((c) => c.status === 'waiting_human').length, delta: 0, hint: 'منتظر کارشناس (هم‌اکنون)' },
     ]
 
-    const weekly = Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(now - (6 - i) * DAY)
-      const key = dayKey(d)
-      return { day: weekday(d), projects: jobs.filter((j) => dayKey(j.createdAt) === key).length, customers: customers.filter((c) => dayKey(c.createdAt) === key).length }
+    // up to a month: one point a day; beyond that: one point a week
+    const step = days <= 31 ? 1 : 7
+    const points = Math.ceil(days / step)
+    const label = (ms: number) => (days <= 7 ? weekday(new Date(ms)) : new Intl.DateTimeFormat('fa-IR', { ...tehran, day: 'numeric', month: 'short' }).format(new Date(ms)))
+    const weekly = Array.from({ length: points }, (_, i) => {
+      const from = now - (points - i) * step * DAY
+      const to = from + step * DAY
+      return { day: label(to - DAY), projects: jobs.filter((j) => within(j.createdAt, from, to)).length, customers: customers.filter((c) => within(c.createdAt, from, to)).length }
     })
 
-    const funnel = CRM_STAGES.map((s) => ({ stage: STAGE_LABEL[s], count: customers.filter((c) => stageOf(c) === s).length }))
+    const funnel = funnelSummary(db, days, now)
 
     const activities = [
       ...customers.map((c) => ({ id: `a-c-${c.id}`, text: c.lead ? `${c.name} به فهرست مشتریان اضافه شد` : `${c.name} ثبت‌نام کرد`, at: c.createdAt, kind: 'customer' as const })),
@@ -274,12 +295,13 @@ export function registerCrmAdmin(admin: FastifyInstance, { db, settings }: Ctx) 
     ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12)
 
     const share = new Map<string, { name: string; hex: string; n: number }>()
-    for (const j of ok) {
-      const cur = share.get(j.snapshot.fabric.id) ?? { name: j.snapshot.fabric.name, hex: j.snapshot.fabric.hex, n: 0 }
-      cur.n++
-      share.set(j.snapshot.fabric.id, cur)
+    const okNow = ok.filter((x) => cur(x.createdAt))
+    for (const j of okNow) {
+      const entry = share.get(j.snapshot.fabric.id) ?? { name: j.snapshot.fabric.name, hex: j.snapshot.fabric.hex, n: 0 }
+      entry.n++
+      share.set(j.snapshot.fabric.id, entry)
     }
-    const topFabrics = [...share.values()].sort((a, b) => b.n - a.n).slice(0, 4).map((f) => ({ name: f.name, hex: f.hex, share: Math.round((f.n / Math.max(1, ok.length)) * 100) }))
+    const topFabrics = [...share.values()].sort((a, b) => b.n - a.n).slice(0, 4).map((f) => ({ name: f.name, hex: f.hex, share: Math.round((f.n / Math.max(1, okNow.length)) * 100) }))
 
     return { kpis, weekly, funnel, activities, topFabrics }
   })

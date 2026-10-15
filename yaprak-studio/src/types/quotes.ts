@@ -75,6 +75,31 @@ export interface QuoteSheetData {
   terms: string[]
 }
 
+export type PaymentMethod = 'cash' | 'card' | 'transfer' | 'cheque' | 'gateway'
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = { cash: 'نقد', card: 'کارت‌خوان', transfer: 'کارت به کارت / حواله', cheque: 'چک', gateway: 'درگاه آنلاین' }
+
+export interface QuotePayment {
+  id: string
+  amount: number
+  method: PaymentMethod
+  status: 'pending' | 'paid' | 'failed' | 'void'
+  at: string
+  by: string
+  ref?: string
+  note?: string
+  cardPan?: string
+  voidReason?: string
+}
+
+/** Computed by the server from the payments. Rial. */
+export interface PaymentInfo {
+  paid: number
+  remaining: number
+  deposit: number
+  depositRemaining: number
+  state: 'none' | 'partial' | 'paid'
+}
+
 export interface Quote extends QuoteSheetData {
   id: string
   customerId: string
@@ -87,6 +112,9 @@ export interface Quote extends QuoteSheetData {
   viewedAt?: string
   decidedAt?: string
   revision: number
+  depositPercent?: number
+  payments?: QuotePayment[]
+  payment?: PaymentInfo
 }
 
 export interface QuoteSummary {
@@ -101,6 +129,7 @@ export interface QuoteSummary {
   validUntil: string
   createdBy: string
   updatedAt: string
+  paid?: number
 }
 
 /** The body the editor sends (the server computes every total again). */
@@ -121,4 +150,6 @@ export interface QuoteInput {
   delivery: { date?: string; note?: string }
   note?: string
   terms?: string[]
+  /** Share of the total asked up front (1–100). */
+  depositPercent?: number
 }
