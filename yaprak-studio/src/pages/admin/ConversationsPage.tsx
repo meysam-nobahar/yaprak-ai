@@ -30,13 +30,12 @@ export function ConversationsPage() {
   const wide = useMediaQuery('(min-width: 1280px)')
   const split = useMediaQuery('(min-width: 1024px)')
 
-  const [filter, setFilter] = useState<Required<InboxFilter>>({ status: 'all', assigned: 'all', query: '' })
+  const [filter, setFilter] = useState<Required<InboxFilter>>({ status: 'all', assigned: 'all', query: '', risk: false })
   const [list, setList] = useState<{ items: InboxItem[]; counts: InboxCounts } | null>(null)
   const [detail, setDetail] = useState<InboxDetail | null>(null)
   const [team, setTeam] = useState<TeamMember[]>([])
   const [canned, setCanned] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
-  const [now, setNow] = useState(() => Date.now())
   const [ctxOpen, setCtxOpen] = useState(false)
   const lastSeq = useRef(0)
   const listLoaded = useRef(false)
@@ -55,7 +54,7 @@ export function ConversationsPage() {
   useEffect(() => {
     if (!API_ENABLED) return
     const first = setTimeout(() => void loadList(), filter.query ? 250 : 0)
-    const tick = setInterval(() => { if (!document.hidden) { void loadList(); setNow(Date.now()) } }, LIST_EVERY)
+    const tick = setInterval(() => { if (!document.hidden) { void loadList() } }, LIST_EVERY)
     return () => { clearTimeout(first); clearInterval(tick) }
   }, [loadList, filter.query])
 
@@ -143,7 +142,7 @@ export function ConversationsPage() {
     )
   }
 
-  const listPane = <InboxList items={list?.items ?? null} counts={list?.counts ?? null} filter={filter} onFilter={onFilter} selectedId={selectedId} onSelect={select} now={now} />
+  const listPane = <InboxList items={list?.items ?? null} counts={list?.counts ?? null} filter={filter} onFilter={onFilter} selectedId={selectedId} onSelect={select} />
 
   const threadPane = detail ? (
     <ThreadView

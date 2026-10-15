@@ -1,7 +1,6 @@
 import type {
-  ActivityItem, AdminNotification, AdminProject, AssistantSettings, CrmCustomer, TeamMember,
+  ActivityItem, AdminNotification, AdminProject, CrmCustomer, TeamMember,
 } from '@/types/admin'
-import type { AdminAiSuggestion } from '@/types/models'
 import { ago } from '@/utils/time'
 
 export const adminUsers: TeamMember[] = [
@@ -73,11 +72,3 @@ export const activities: ActivityItem[] = [
   { id: 'a5', text: 'نگار رضایی دو پارچه را مقایسه کرد.', at: ago(60 * 26), kind: 'project' },
 ]
 
-export const aiSuggestions: AdminAiSuggestion[] = [
-  { id: 'sg-1', type: 'hotlead', title: 'سارا احمدی آماده‌ی خرید است', description: 'سه بار نسخه ساخته و درباره‌ی تحویل پرسیده. پیشنهاد می‌شود امروز تماس بگیرید.', actionText: 'باز کردن مشتری', targetId: 'cus-4', confidence: 0.91, createdAt: new Date() },
-  { id: 'sg-2', type: 'conversation_draft', title: 'پیش‌نویس پاسخ برای نگار رضایی', description: 'درباره‌ی پارچه‌ی ضد خراش برای حیوان خانگی پیش‌نویس آماده است.', actionText: 'مشاهده‌ی پیش‌نویس', targetId: 'con-2', confidence: 0.78, createdAt: new Date() },
-  { id: 'sg-3', type: 'customer_outreach', title: 'مهدی کریمی هنوز پروژه‌اش را کامل نکرده', description: 'سه روز است عکس اتاق را آپلود کرده. یک پیام یادآوری مناسب است.', actionText: 'ارسال پیش‌نویس', targetId: 'cus-1', confidence: 0.66, createdAt: new Date() },
-  { id: 'sg-4', type: 'analytics', title: 'پارچه‌ی سبز زیتونی محبوب‌ترین است', description: 'در هفته‌ی گذشته ۳۸٪ پروژه‌ها آن را انتخاب کرده‌اند.', confidence: 0.84, createdAt: new Date() },
-]
-
-export const defaultAssistantSettings: AssistantSettings = { tone: 'friendly', draftsOnly: true, dailyLimit: 200, suggestHandoff: true }

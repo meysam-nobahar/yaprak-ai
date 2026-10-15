@@ -12,6 +12,8 @@ export interface ICrmService {
   addNote(id: string, author: string, text: string): Promise<CrmCustomer>
   /** The full profile: history and the previews this customer built. */
   detail(id: string): Promise<CrmDetail>
+  /** Gives every customer without an owner to the least-busy team members. */
+  assignUnowned(): Promise<{ assigned: number }>
 }
 
 const db: CrmCustomer[] = crmCustomers.map((c) => ({ ...c, tags: [...c.tags], notes: [...c.notes], images: [...c.images] }))
@@ -23,6 +25,7 @@ const find = (id: string) => {
 }
 
 const mock: ICrmService = {
+  assignUnowned: async () => ({ assigned: 0 }),
   list: (filter = {}) => {
     const q = filter.query?.trim().toLowerCase()
     const rows = db.filter(
@@ -93,6 +96,7 @@ const http: ICrmService = {
   moveStage: (id, stage) => apiFetch<CrmDetail>(`/api/admin/crm/customers/${id}`, { method: 'PATCH', json: { stage } }),
   update: (id, patch) => apiFetch<CrmDetail>(`/api/admin/crm/customers/${id}`, { method: 'PATCH', json: { stage: patch.stage, ...('ownerId' in patch ? { ownerId: patch.ownerId ?? null } : {}), tags: patch.tags } }),
   addNote: (id, _author, text) => apiFetch<CrmDetail>(`/api/admin/crm/customers/${id}/notes`, { method: 'POST', json: { text } }),
+  assignUnowned: () => apiFetch<{ assigned: number }>('/api/admin/crm/assign-unowned', { method: 'POST' }),
 }
 
 export const crmService: ICrmService = API_ENABLED ? http : mock

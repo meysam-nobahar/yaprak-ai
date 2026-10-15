@@ -5,6 +5,7 @@ import type { AssistantMemory, ChatMessageRecord, ChatSender, Conversation, Conv
 import type { Db } from '../db/store'
 import { AppError, notFound } from '../lib/errors'
 import type { SettingsService } from '../settings'
+import { pickOwner } from '../ops/assignment'
 import { MarkerFilter, matchHandoffKeyword, withinHours } from './handoff'
 import { updateMemory } from './memory'
 import { buildAssistantPrompt } from './prompt'
@@ -124,6 +125,7 @@ export class ConversationService {
   private handoff(id: string, reason: HandoffReason): ChatMessageRecord {
     const s = this.s()
     this.patch(id, { status: 'waiting_human', handoffReason: reason, handoffAt: iso() })
+    this.ensureOwner(id)
     return this.add(id, 'system', withinHours(s) ? s.handoffMessage : s.handoffOffHoursMessage)
   }
 
@@ -298,7 +300,16 @@ export class ConversationService {
       this.add(id, 'system', 'یکی از کارشناسان یاپراک وارد گفتگو شد.')
     } else {
       this.patch(id, { status: 'waiting_human', handoffAt: c.handoffAt ?? iso() })
+      this.ensureOwner(id)
     }
+  }
+
+  /** A customer waiting for a person never waits without an owner: the least-busy team member is picked (when the team turned that on). */
+  private ensureOwner(id: string): void {
+    if (!this.settings.effective().ops.autoAssignHandoffs) return
+    if (this.get(id).assignedAdminId) return
+    const owner = pickOwner(this.db)
+    if (owner) this.patch(id, { assignedAdminId: owner.id })
   }
 
   assign(id: string, adminId: string | null): void {

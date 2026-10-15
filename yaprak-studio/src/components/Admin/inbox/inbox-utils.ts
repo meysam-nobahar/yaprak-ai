@@ -18,12 +18,21 @@ export const REASON: Record<NonNullable<InboxItem['handoffReason']>, string> = {
 /** The name to show for a conversation: the customer's, or "guest" when they have not signed up. */
 export const displayName = (c: Pick<InboxItem, 'customer' | 'ticketNo'>) => c.customer?.name ?? `مهمان ${toFa(c.ticketNo)}`
 
-/** How long someone has been waiting for a person, in a few words ("۱۲ دقیقه"); null when nobody is waiting. */
-export function waitingFor(c: Pick<InboxItem, 'status' | 'handoffAt'>, now = Date.now()): { text: string; late: boolean } | null {
-  if (c.status !== 'waiting_human' || !c.handoffAt) return null
-  const min = Math.max(0, Math.floor((now - Date.parse(c.handoffAt)) / 60_000))
-  const text = min < 1 ? 'کمتر از ۱ دقیقه' : min < 60 ? `${toFa(min)} دقیقه` : min < 1440 ? `${toFa(Math.floor(min / 60))} ساعت` : `${toFa(Math.floor(min / 1440))} روز`
-  return { text, late: min >= 15 }
+const minutesText = (min: number) => (min < 1 ? 'کمتر از ۱ دقیقه' : min < 60 ? `${toFa(min)} دقیقه` : min < 1440 ? `${toFa(Math.floor(min / 60))} ساعت` : `${toFa(Math.floor(min / 1440))} روز`)
+
+/**
+ * What to show next to a customer waiting for a person: how long, and whether the team's answer-time target is missed.
+ * The numbers come from the server (it knows the working hours and the targets); null when nobody is waiting.
+ */
+export function waitingFor(c: Pick<InboxItem, 'sla'>): { text: string; late: boolean; critical: boolean; hint: string } | null {
+  const sla = c.sla
+  if (!sla) return null
+  return {
+    text: minutesText(sla.waitingMinutes),
+    late: sla.state !== 'ok',
+    critical: sla.state === 'critical',
+    hint: sla.state === 'ok' ? `تا ${minutesText(sla.minutesLeft)} دیگر مهلت دارید` : sla.state === 'late' ? 'از مهلت پاسخ گذشته' : 'بحرانی: خیلی دیر شده',
+  }
 }
 
 const tehran = { timeZone: 'Asia/Tehran' } as const

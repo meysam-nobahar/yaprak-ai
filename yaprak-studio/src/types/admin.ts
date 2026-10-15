@@ -108,12 +108,26 @@ export interface InboxItem {
   resolvedAt: string | null
   assignedAdminId: string | null
   assignedName: string | null
+  /** Answer-time status of a customer waiting for a person; null for every other conversation. */
+  sla: ConversationSla | null
   /** null = a visitor who has not signed up. */
   customer: { id: string; name: string; mobile: string; age: number | null } | null
 }
 
+export interface ConversationSla {
+  state: 'ok' | 'late' | 'critical'
+  waitingMinutes: number
+  elapsedMinutes: number
+  slaMinutes: number
+  criticalMinutes: number
+  minutesLeft: number
+}
+
 export interface InboxCounts {
   all: number
+  /** Waiting longer than the answer-time target. */
+  atRisk: number
+  unassigned: number
   waiting_human: number
   human: number
   ai: number
@@ -148,6 +162,8 @@ export interface InboxFilter {
   status?: ChatStatus | 'all' | 'open'
   assigned?: 'all' | 'me' | 'none'
   query?: string
+  /** Only conversations that are late or critical. */
+  risk?: boolean
 }
 
 export interface AdminProject {
@@ -205,11 +221,5 @@ export interface AssistantMessage {
   at: string
 }
 
-export interface AssistantSettings {
-  tone: 'formal' | 'friendly'
-  draftsOnly: boolean
-  dailyLimit: number
-  suggestHandoff: boolean
-}
 
 export type { Product, Fabric }

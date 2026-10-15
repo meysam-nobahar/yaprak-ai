@@ -176,7 +176,8 @@ export function ChatPanel({
       </div>
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:flex-wrap sm:px-0">
-        {!person && quick.map((q) => (
+        {/* the handoff has its own button: do not offer it twice as a quick reply */}
+        {!person && quick.filter((q) => !canRequestHuman || !/کارشناس|مشاور|اپراتور/.test(q)).map((q) => (
           <Button key={q} type="button" variant="outline" size="sm" className="shrink-0 rounded-full" onClick={() => onSend(q)} disabled={typing}>{q}</Button>
         ))}
         {canRequestHuman && !person && (

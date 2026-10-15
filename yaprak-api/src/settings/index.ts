@@ -18,6 +18,8 @@ import type { Quality, Resolution } from '../openrouter/catalog'
 import { OpenRouterChat } from '../openrouter/chat'
 import { OpenRouterError } from '../openrouter/errors'
 import { OpenRouterImageProvider } from '../openrouter/image-provider'
+import { DEFAULT_OPS, OpsPatchSchema } from '../ops/settings'
+import type { OpsSettings } from '../ops/settings'
 import { MockSms } from '../sms/mock'
 import { SmsIrProvider } from '../sms/smsir'
 import type { BulkResult, SmsProvider } from '../sms/types'
@@ -43,6 +45,7 @@ export interface StoredSettings {
   chat?: unknown
   analysis?: { enabled?: boolean; model?: string }
   auth?: Partial<AuthSettings>
+  ops?: Partial<OpsSettings>
   sms?: { provider?: 'smsir' | 'mock'; apiKey?: string; lineNumber?: number; templateId?: number; paramName?: string }
   assistant?: AssistantPatch
   promptTemplate?: string
@@ -80,6 +83,7 @@ export interface EffectiveOpenRouter {
 export interface EffectiveSettings {
   openrouter: EffectiveOpenRouter
   auth: AuthSettings
+  ops: OpsSettings
   sms: { provider: 'smsir' | 'mock'; apiKey?: string; lineNumber?: number; templateId?: number; paramName: string }
   assistant: AssistantSettings
   promptTemplate?: string
@@ -114,6 +118,7 @@ export const SettingsPatchSchema = z.object({
     maxSendsPerDay: z.number().int().min(3).max(50).nullish(),
     signupMessage: z.string().trim().min(5).max(200).nullish(),
   }).partial().optional(),
+  ops: OpsPatchSchema.optional(),
   /** `null` puts every assistant setting back to the built-in defaults. */
   assistant: AssistantPatchSchema.nullable().optional(),
   sms: z.object({
@@ -194,6 +199,7 @@ export class SettingsService {
         maxSendsPerDay: s.auth?.maxSendsPerDay ?? 8,
         signupMessage: s.auth?.signupMessage ?? DEFAULT_SIGNUP_MESSAGE,
       },
+      ops: { ...DEFAULT_OPS, ...(c.REQUIRE_COMPLETE_CATALOG ? { requireCompleteCatalog: c.REQUIRE_COMPLETE_CATALOG === 'true' } : {}), ...(s.ops ?? {}) },
       sms: {
         provider: s.sms?.provider ?? (s.sms?.apiKey ?? c.SMSIR_API_KEY ? 'smsir' : 'mock'),
         apiKey: s.sms?.apiKey ?? c.SMSIR_API_KEY,
@@ -223,6 +229,7 @@ export class SettingsService {
         catalog: { image: IMAGE_MODELS, chat: CHAT_MODELS, qualities: QUALITIES, resolutions: RESOLUTIONS },
       },
       auth: e.auth,
+      ops: e.ops,
       assistant: { ...e.assistant, presets: Object.entries(PERSONA_PRESETS).map(([key, v]) => ({ key, label: v.label, text: v.text })), isDefault: !s.assistant, defaults: DEFAULT_ASSISTANT },
       sms: {
         provider: e.sms.provider,
@@ -254,6 +261,7 @@ export class SettingsService {
     next.openrouter = apply(next.openrouter, patch.openrouter)
     next.auth = apply(next.auth, patch.auth)
     next.sms = apply(next.sms, patch.sms)
+    next.ops = apply(next.ops, patch.ops)
     if (patch.assistant === null) delete next.assistant
     else if (patch.assistant) next.assistant = { ...(next.assistant ?? {}), ...patch.assistant }
     const asst = { ...DEFAULT_ASSISTANT, ...(next.assistant ?? {}) }
@@ -266,6 +274,8 @@ export class SettingsService {
         next.promptTemplate = patch.promptTemplate
       }
     }
+    const ops = { ...DEFAULT_OPS, ...(next.ops ?? {}) }
+    if (ops.slaCriticalMinutes <= ops.slaMinutes) throw badRequest('BAD_SLA', 'زمان «بحرانی» باید از زمان هدف پاسخ‌گویی بیشتر باشد.')
     const or = next.openrouter
     if (or?.imageFallbackModel && or.imageFallbackModel === (or.imageModel ?? this.effective().openrouter.imageModel)) throw badRequest('SAME_MODEL', 'مدل جایگزین نباید با مدل اصلی یکی باشد.')
     if (or?.chatFallbackModel && or.chatFallbackModel === (or.chatModel ?? this.effective().openrouter.chatModel)) throw badRequest('SAME_MODEL', 'مدل جایگزین گفتگو نباید با مدل اصلی یکی باشد.')

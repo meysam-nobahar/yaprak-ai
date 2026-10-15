@@ -36,6 +36,9 @@ const schema = z.object({
   /** Encrypts saved bot tokens; falls back to JWT_SECRET (changing either one means re-entering the tokens). */
   MESSAGING_SECRET_KEY: z.string().min(16).optional(),
 
+  /** Default of the catalog quality gate (customers see only items the AI can reproduce); the admin panel overrides it. */
+  REQUIRE_COMPLETE_CATALOG: z.enum(['true', 'false']).optional(),
+
   /** Images a visitor may create on one device before signing up (editable in the admin panel). */
   FREE_GENERATIONS: z.coerce.number().int().min(0).max(1000).default(2),
 

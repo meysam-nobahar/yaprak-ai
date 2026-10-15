@@ -91,6 +91,9 @@ export interface ChannelIdentity {
   newsletter: boolean
   consentAt?: string
   consentWording?: string
+  /** Where the customer said yes: the website's switch or the bot's menu. */
+  consentSource?: 'site' | 'bot'
+  consentRevokedAt?: string
   linkedAt: string
   lastSeenAt: string
   lastSentAt?: string

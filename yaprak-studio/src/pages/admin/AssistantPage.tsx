@@ -1,23 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Leaf, Send, ShieldCheck, Sparkles } from 'lucide-react'
-import { toast } from 'sonner'
+import { Leaf, Send } from 'lucide-react'
 import { AdminPage } from '@/components/Admin/AdminPage'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Slider } from '@/components/ui/slider'
 import { Spinner } from '@/components/ui/spinner'
-import { Switch } from '@/components/ui/switch'
+import { OpsInbox } from '@/components/Admin/OpsInbox'
 import { adminAiService } from '@/services/adminOps.service'
 import { gsap, prefersReducedMotion, useGSAP } from '@/lib/motion'
-import type { AssistantMessage, AssistantSettings } from '@/types/admin'
-import type { AdminAiSuggestion } from '@/types/models'
-import { toFa } from '@/utils/format'
+import type { AssistantMessage } from '@/types/admin'
 import { clockFa } from '@/utils/time'
 import { cn } from '@/lib/utils'
 
@@ -30,15 +22,7 @@ export function AssistantPage() {
   ])
   const [draft, setDraft] = useState('')
   const [typing, setTyping] = useState(false)
-  const [suggestions, setSuggestions] = useState<AdminAiSuggestion[] | null>(null)
-  const [settings, setSettings] = useState<AssistantSettings | null>(null)
-  const [saving, setSaving] = useState(false)
   const log = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    adminAiService.suggestions().then(setSuggestions)
-    adminAiService.getSettings().then(setSettings)
-  }, [])
 
   useGSAP(() => {
     const el = log.current
@@ -65,19 +49,6 @@ export function AssistantPage() {
   }
 
   const submit = (e: FormEvent) => { e.preventDefault(); void ask(draft) }
-
-  const save = async () => {
-    if (!settings) return
-    setSaving(true)
-    await adminAiService.saveSettings(settings)
-    setSaving(false)
-    toast.success('تنظیمات دستیار ذخیره شد')
-  }
-
-  const open = (s: AdminAiSuggestion) => {
-    if (!s.targetId) return
-    navigate(s.targetId.startsWith('con-') ? `/admin/conversations?c=${s.targetId}` : `/admin/customers?c=${s.targetId}`)
-  }
 
   return (
     <AdminPage title="دستیار هوشمند" description="از داده‌های خودتان بپرسید و پیشنهاد بگیرید.">
@@ -107,53 +78,14 @@ export function AssistantPage() {
         </Card>
 
         <div data-anim="aside" className="flex flex-col gap-4">
-          <Card>
-            <CardHeader className="px-5">
-              <CardTitle className="flex items-center gap-2"><Sparkles className="size-5 text-brand-green" aria-hidden /> پیشنهادهای امروز</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3 px-5">
-              {suggestions === null && Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-20 rounded-lg" />)}
-              {suggestions?.map((s) => (
-                <div key={s.id} className="flex flex-col gap-2 rounded-lg border border-border-soft bg-surface-soft p-3">
-                  <div className="flex items-start justify-between gap-2"><h3 className="text-label font-bold">{s.title}</h3><Badge variant="outline" className="shrink-0">{toFa(Math.round(s.confidence * 100))}٪</Badge></div>
-                  <p className="text-caption leading-relaxed text-text-secondary">{s.description}</p>
-                  {s.actionText && s.targetId && <Button variant="outline" size="xs" className="w-fit" onClick={() => open(s)}>{s.actionText}</Button>}
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-
+          <OpsInbox />
           <Card>
             <CardHeader className="px-5">
               <CardTitle>تنظیمات دستیار</CardTitle>
-              <CardDescription>رفتار پاسخ‌ها و محدودیت‌ها</CardDescription>
+              <CardDescription>لحن، دانش، ساعت کاری، تحویل به انسان و حافظه در بخش تنظیمات تغییر می‌کند و برای دستیار مشتری هم اعمال می‌شود.</CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-col gap-5 px-5">
-              {settings === null ? <Skeleton className="h-48 rounded-lg" /> : (
-                <>
-                  <Field>
-                    <FieldLabel>لحن پاسخ‌ها</FieldLabel>
-                    <Select value={settings.tone} onValueChange={(v) => setSettings({ ...settings, tone: v as AssistantSettings['tone'] })} dir="rtl">
-                      <SelectTrigger className="h-12 w-full"><SelectValue /></SelectTrigger>
-                      <SelectContent dir="rtl"><SelectItem value="friendly">صمیمی</SelectItem><SelectItem value="formal">رسمی</SelectItem></SelectContent>
-                    </Select>
-                  </Field>
-                  <Field>
-                    <div className="flex items-center justify-between"><FieldLabel>سقف روزانه‌ی پیام</FieldLabel><span className="text-label font-bold">{toFa(settings.dailyLimit)}</span></div>
-                    <Slider min={50} max={500} step={50} dir="rtl" value={[settings.dailyLimit]} onValueChange={([v]) => setSettings({ ...settings, dailyLimit: v })} aria-label="سقف روزانه‌ی پیام" />
-                  </Field>
-                  <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-sm border border-border-soft px-4">
-                    <span className="flex flex-col"><span className="text-label font-semibold">پیشنهاد تحویل به انسان</span><span className="text-caption text-text-muted">وقتی مشتری مشاور خواست</span></span>
-                    <Switch checked={settings.suggestHandoff} onCheckedChange={(v) => setSettings({ ...settings, suggestHandoff: v })} />
-                  </label>
-                  <Field orientation="horizontal" className="items-center rounded-sm border border-border-soft bg-surface-soft px-4 py-3">
-                    <ShieldCheck className="size-5 shrink-0 text-success" aria-hidden />
-                    <div className="flex flex-1 flex-col"><FieldLabel>فقط پیش‌نویس</FieldLabel><FieldDescription>پیام‌ها بدون تأیید شما برای مشتری ارسال نمی‌شوند.</FieldDescription></div>
-                    <Switch checked disabled aria-label="فقط پیش‌نویس (همیشه فعال)" />
-                  </Field>
-                  <Button size="lg" onClick={save} disabled={saving}>{saving && <Spinner data-icon="inline-start" />} ذخیره‌ی تنظیمات</Button>
-                </>
-              )}
+            <CardContent className="px-5">
+              <Button variant="outline" onClick={() => navigate('/admin/settings')}>باز کردن تنظیمات دستیار</Button>
             </CardContent>
           </Card>
         </div>

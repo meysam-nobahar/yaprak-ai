@@ -18,6 +18,7 @@ const RESTRICTED: { prefix: string; roles: AdminRole[] }[] = [
   { prefix: '/admin/products', roles: ['admin', 'manager'] },
   { prefix: '/admin/fabrics', roles: ['admin', 'manager'] },
   { prefix: '/admin/collections', roles: ['admin', 'manager'] },
+  { prefix: '/admin/health', roles: ['admin', 'manager'] },
 ]
 
 export function canOpenAdminPath(role: AdminRole, path: string): boolean {

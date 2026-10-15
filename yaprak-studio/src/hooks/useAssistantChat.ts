@@ -21,7 +21,7 @@ const GREETING = 'greeting'
  */
 export function useAssistantChat(context: ChatContext) {
   const token = useCustomerStore((s) => s.token)
-  const [messages, setMessages] = useState<ChatMessage[]>(API_ENABLED ? [] : initialChat)
+  const [messages, setMessages] = useState<ChatMessage[]>(API_ENABLED ? [{ id: GREETING, role: 'assistant', text: DEFAULT_CHAT_CONFIG.greeting, time: '' }] : initialChat)
   const [config, setConfig] = useState<ChatConfig>(DEFAULT_CHAT_CONFIG)
   const [conversation, setConversation] = useState<ConversationState | null>(null)
   const [ready, setReady] = useState(!API_ENABLED)
@@ -126,7 +126,8 @@ export function useAssistantChat(context: ChatContext) {
         onMessage: (m) => {
           lastSeq.current = Math.max(lastSeq.current, m.seq)
           setMessages((list) => {
-            if (m.sender === 'customer') return list.map((x) => (x.id === pendingId ? { ...x, id: m.id, seq: m.seq } : x))
+            // the stored message carries the server's time: the customer's line and the answer then share one clock
+            if (m.sender === 'customer') return list.map((x) => (x.id === pendingId ? { ...x, id: m.id, seq: m.seq, time: clockFa(m.at) } : x))
             return list.some((x) => x.seq === m.seq) ? list : [...list, fromRemote(m)]
           })
         },

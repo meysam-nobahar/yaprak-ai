@@ -1,29 +1,25 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Bell, ChevronDown, FileText, Filter, Home, Layers, Leaf, LogOut, MessageSquare, Package, PenLine, Search, Settings, Sparkles, UserRound, SwatchBook, Users,
+  Bell, ChevronDown, FileText, HeartPulse, Home, Layers, Leaf, LogOut, MessageSquare, Package, PenLine, Search, Settings, Sparkles, UserRound, SwatchBook, Users,
 } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Field, FieldLabel } from '@/components/ui/field'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarInset, SidebarMenu, SidebarMenuButton,
   SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar,
 } from '@/components/ui/sidebar'
+import { ErrorBoundary } from '@/components/Common/ErrorBoundary'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { crmService } from '@/services/crm.service'
 import { adminMiscService, markNotificationsRead } from '@/services/adminOps.service'
 import { adminTeamService } from '@/services/adminTeam.service'
 import { canOpenAdminPath, ROLE_LABEL } from '@/lib/adminAccess'
 import { useAuthStore } from '@/store/auth.store'
-import { useAdminUi } from '@/store/adminUi.store'
 import { usePageEnter } from '@/lib/motion'
-import { STAGES } from '@/types/admin'
 import type { AdminNotification, CrmCustomer, TeamMember } from '@/types/admin'
 import { timeAgoFa } from '@/utils/time'
 import { toFa } from '@/utils/format'
@@ -39,6 +35,7 @@ const NAV = [
   { to: '/admin/collections', label: 'کلکسیون پارچه', icon: Layers },
   { to: '/admin/projects', label: 'پروژه‌های طراحی', icon: PenLine },
   { to: '/admin/assistant', label: 'دستیار هوشمند', icon: Sparkles },
+  { to: '/admin/health', label: 'سلامت کاتالوگ', icon: HeartPulse },
   { to: '/admin/settings', label: 'تنظیمات', icon: Settings },
 ]
 
@@ -64,7 +61,7 @@ function SearchPalette({ open, onOpenChange, role }: { open: boolean; onOpenChan
   const [customers, setCustomers] = useState<CrmCustomer[]>([])
 
   useEffect(() => {
-    if (open) crmService.list().then(setCustomers)
+    if (open) crmService.list().then(setCustomers).catch(() => setCustomers([]))
   }, [open])
 
   useEffect(() => {
@@ -108,56 +105,12 @@ function SearchPalette({ open, onOpenChange, role }: { open: boolean; onOpenChan
   )
 }
 
-function FiltersPopover() {
-  const { stage, ownerId, setStage, setOwner, reset } = useAdminUi()
-  const [team, setTeam] = useState<TeamMember[]>([])
-  const active = Number(stage !== 'all') + Number(ownerId !== 'all')
-
-  useEffect(() => {
-    adminMiscService.team().then(setTeam)
-  }, [])
-
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="outline" className="relative" aria-label="فیلترها">
-          <Filter aria-hidden /> <span className="hidden sm:inline">فیلترها</span>
-          {active > 0 && <Badge className="size-5 rounded-full p-0 text-[10px]">{toFa(active)}</Badge>}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" dir="rtl" className="w-72 gap-4">
-        <Field>
-          <FieldLabel>مرحله‌ی فروش</FieldLabel>
-          <Select value={stage} onValueChange={(v) => setStage(v as typeof stage)} dir="rtl">
-            <SelectTrigger className="h-11 w-full"><SelectValue /></SelectTrigger>
-            <SelectContent dir="rtl">
-              <SelectItem value="all">همه‌ی مراحل</SelectItem>
-              {STAGES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field>
-          <FieldLabel>مسئول</FieldLabel>
-          <Select value={ownerId} onValueChange={setOwner} dir="rtl">
-            <SelectTrigger className="h-11 w-full"><SelectValue /></SelectTrigger>
-            <SelectContent dir="rtl">
-              <SelectItem value="all">همه‌ی مسئولان</SelectItem>
-              {team.filter((t) => t.active).map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </Field>
-        <Button variant="ghost" onClick={reset} disabled={active === 0}>حذف فیلترها</Button>
-      </PopoverContent>
-    </Popover>
-  )
-}
-
 function NotificationsPopover() {
   const navigate = useNavigate()
   const [items, setItems] = useState<AdminNotification[]>([])
 
   useEffect(() => {
-    adminMiscService.notifications().then(setItems)
+    adminMiscService.notifications().then(setItems).catch(() => setItems([]))
   }, [])
 
   const unread = items.filter((i) => !i.read).length
@@ -285,7 +238,6 @@ function Topbar({ user, onLogout, openSearch }: { user: TeamMember; onLogout: ()
       </button>
       <Button variant="outline" size="icon" className="rounded-full md:hidden" aria-label="جستجو" onClick={openSearch}><Search aria-hidden /></Button>
       <div dir="rtl" className="flex items-center gap-2">
-        <FiltersPopover />
         <NotificationsPopover />
       </div>
       <div dir="rtl"><UserMenu user={user} onLogout={onLogout} /></div>
@@ -329,11 +281,11 @@ function AdminLayout({ user }: { user: TeamMember }) {
           <AppSidebar user={user} onLogout={onLogout} />
           <SidebarInset className="min-w-0 bg-canvas">
             <main key={pathname} ref={scope} className="min-w-0 p-4 sm:p-6 xl:p-8">
-              <Outlet />
+              <ErrorBoundary resetKey={pathname}><Outlet /></ErrorBoundary>
             </main>
           </SidebarInset>
         </div>
-        <SearchPalette open={searchOpen} onOpenChange={setSearchOpen} role={user.role} />
+        <ErrorBoundary resetKey={String(searchOpen)} fallback={null} onError={() => setSearchOpen(false)}><SearchPalette open={searchOpen} onOpenChange={setSearchOpen} role={user.role} /></ErrorBoundary>
       </SidebarProvider>
     </TooltipProvider>
   )

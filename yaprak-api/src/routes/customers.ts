@@ -4,6 +4,8 @@ import { z } from 'zod'
 import type { Customer } from '../contracts'
 import { AppError, badRequest, conflict, notFound, unauthorized } from '../lib/errors'
 import { normalizeMobile, toAsciiDigits } from '../sms/mobile'
+import { pickOwner } from '../ops/assignment'
+import { pushHistory } from './crm'
 import type { Ctx } from './context'
 
 const MobileField = z
@@ -118,6 +120,14 @@ export function registerCustomers(app: FastifyInstance, { db, config, settings, 
       isNew = true
     }
     customer = db.customers.upsert({ ...customer, lastLoginAt: now })
+    // a new account gets an owner at once (the least-busy team member), so no customer sits in the list unowned
+    if (isNew && !customer.ownerId && settings.effective().ops.autoAssignCustomers) {
+      const owner = pickOwner(db)
+      if (owner) {
+        customer = db.customers.upsert({ ...customer, ownerId: owner.id })
+        pushHistory(db, customer.id, { kind: 'owner', text: `مسئول پیگیری (خودکار): ${owner.name}`, by: 'سیستم' })
+      }
+    }
     // a chat started on this browser before signing up now belongs to the account
     const raw = req.headers['x-client-id']
     const clientId = Array.isArray(raw) ? raw[0] : raw

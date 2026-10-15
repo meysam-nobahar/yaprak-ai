@@ -220,13 +220,14 @@ export class MessagingService {
 
   setNewsletter(identityId: string, clientId: string, customerId: string | undefined, enabled: boolean): ChannelIdentity | undefined {
     const mine = this.identitiesOf(clientId, customerId).find((i) => i.id === identityId)
-    return mine ? this.applyNewsletter(mine, enabled) : undefined
+    return mine ? this.applyNewsletter(mine, enabled, 'site') : undefined
   }
 
-  private applyNewsletter(identity: ChannelIdentity, enabled: boolean): ChannelIdentity {
+  /** Saves the choice with when, where and under which wording it was made (the proof of consent). */
+  private applyNewsletter(identity: ChannelIdentity, enabled: boolean, source: 'site' | 'bot'): ChannelIdentity {
     const next: ChannelIdentity = enabled
-      ? { ...identity, newsletter: true, consentAt: iso(), consentWording: this.config().consentText }
-      : { ...identity, newsletter: false }
+      ? { ...identity, newsletter: true, consentAt: iso(), consentWording: this.config().consentText, consentSource: source, consentRevokedAt: undefined }
+      : { ...identity, newsletter: false, ...(identity.newsletter ? { consentRevokedAt: iso() } : {}) }
     return this.deps.db.identities.upsert(next)
   }
 
@@ -285,10 +286,10 @@ export class MessagingService {
       if (!identity) return void (await this.replyTo(chatId, 'برای استفاده از ربات، ابتدا از سایت یاپراک روی دکمهٔ «دریافت در بله» بزنید.'))
 
       if (command === '/stop') {
-        const next = this.applyNewsletter(identity, false)
+        const next = this.applyNewsletter(identity, false, 'bot')
         await this.say(next, 'خبرنامه قطع شد. پیش‌نمایش‌های شما همچنان فرستاده می‌شود؛ برای قطع کامل پیام‌ها /leave را بفرستید.', this.menu(next))
       } else if (command === '/leave') {
-        const next = this.deps.db.identities.upsert({ ...this.applyNewsletter(identity, false), status: 'stopped' })
+        const next = this.deps.db.identities.upsert({ ...this.applyNewsletter(identity, false, 'bot'), status: 'stopped' })
         await this.say(next, 'ارتباط قطع شد و دیگر پیامی برایتان نمی‌فرستیم. هر زمان خواستید از سایت دوباره وصل شوید.')
       } else if (command === '/results') {
         await this.sendLatestFor(identity, true)
@@ -315,7 +316,7 @@ export class MessagingService {
     if (cb.id) await adapter?.answerCallback(cb.id).catch(() => undefined)
     if (!identity || identity.status === 'stopped') return
     if (cb.data === 'news:on' || cb.data === 'news:off') {
-      const next = this.applyNewsletter(identity, cb.data === 'news:on')
+      const next = this.applyNewsletter(identity, cb.data === 'news:on', 'bot')
       await this.say(next, next.newsletter ? 'خبرنامه فعال شد.' : 'خبرنامه قطع شد.', this.menu(next))
     } else if (cb.data === 'results') {
       await this.sendLatestFor(identity, true)
@@ -326,7 +327,6 @@ export class MessagingService {
   private async bind(token: string, chatId: string, who: { username?: string; displayName?: string }, id: ChannelId): Promise<ChannelIdentity | undefined> {
     const row = this.deps.db.linkTokens.get(sha(token))
     if (!row || row.channel !== id || row.usedAt || Date.parse(row.expiresAt) < Date.now()) return undefined
-    const c = this.config(id)
     const existing = this.deps.db.identities.find((i) => i.channel === id && i.chatId === chatId)
     const now = iso()
     const identity: ChannelIdentity = this.deps.db.identities.upsert({
@@ -338,9 +338,12 @@ export class MessagingService {
       clientId: row.clientId,
       customerId: row.customerId ?? existing?.customerId,
       status: 'active',
-      newsletter: existing?.newsletter ?? c.newsletterDefault,
-      consentAt: existing?.consentAt ?? (c.newsletterDefault ? now : undefined),
-      consentWording: existing?.consentWording ?? (c.newsletterDefault ? c.consentText : undefined),
+      // marketing messages are opt-in only: linking the bot never subscribes anyone, whatever the old "on by default" setting says
+      newsletter: existing?.newsletter ?? false,
+      consentAt: existing?.consentAt,
+      consentWording: existing?.consentWording,
+      consentSource: existing?.consentSource,
+      consentRevokedAt: existing?.consentRevokedAt,
       linkedAt: existing?.linkedAt ?? now,
       lastSeenAt: now,
       lastSentAt: existing?.lastSentAt,

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bell, Bot, MessageSquareText, Plug, SlidersHorizontal, Sparkles, Users } from 'lucide-react'
+import { Bell, Bot, Gauge, MessageSquareText, Plug, SlidersHorizontal, Sparkles, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { AdminPage } from '@/components/Admin/AdminPage'
 import { AiSettings } from '@/components/Admin/AiSettings'
@@ -7,6 +7,7 @@ import { AssistantSettings } from '@/components/Admin/AssistantSettings'
 import { AuthSmsSettings } from '@/components/Admin/AuthSmsSettings'
 import { BotSettings } from '@/components/Admin/BotSettings'
 import { ModelSettings } from '@/components/Admin/ModelSettings'
+import { OpsSettingsCard } from '@/components/Admin/OpsSettings'
 import { TeamSettings } from '@/components/Admin/TeamSettings'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
@@ -27,6 +28,7 @@ export function SettingsPage() {
       <Tabs defaultValue="team" dir="rtl" className="gap-5">
         <TabsList variant="line" className="w-full justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-border-soft p-0 group-data-horizontal/tabs:h-12 sm:w-fit">
           <TabsTrigger value="team" className="h-12 gap-2 px-5"><Users className="size-4" aria-hidden /> تیم</TabsTrigger>
+          <TabsTrigger value="ops" className="h-12 gap-2 px-5"><Gauge className="size-4" aria-hidden /> پاسخ‌گویی</TabsTrigger>
           <TabsTrigger value="ai" className="h-12 gap-2 px-5"><Sparkles className="size-4" aria-hidden /> هوش مصنوعی</TabsTrigger>
           <TabsTrigger value="assistant" className="h-12 gap-2 px-5"><Bot className="size-4" aria-hidden /> دستیار پاسخگو</TabsTrigger>
           <TabsTrigger value="bots" className="h-12 gap-2 px-5"><Plug className="size-4" aria-hidden /> ربات‌ها</TabsTrigger>
@@ -36,6 +38,8 @@ export function SettingsPage() {
         </TabsList>
 
         <TabsContent value="team"><TeamSettings /></TabsContent>
+
+        <TabsContent value="ops"><OpsSettingsCard /></TabsContent>
 
         <TabsContent value="ai"><AiSettings /></TabsContent>
 

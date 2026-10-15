@@ -1,8 +1,7 @@
-import type { ActivityItem, AdminNotification, AdminProject, AssistantMessage, AssistantSettings, Kpi, TeamMember } from '@/types/admin'
-import type { AdminAiSuggestion } from '@/types/models'
+import type { ActivityItem, AdminNotification, AdminProject, AssistantMessage, Kpi, TeamMember } from '@/types/admin'
 import { API_ENABLED, apiFetch } from '@/lib/api'
 import { askAdminAssistant } from './chat.service'
-import { activities, adminNotifications, adminProjects, adminUsers, aiSuggestions, defaultAssistantSettings } from '@/data/admin'
+import { activities, adminNotifications, adminProjects, adminUsers } from '@/data/admin'
 import { crmService } from './crm.service'
 import { delay } from './delay'
 
@@ -96,16 +95,10 @@ export const projectAdminService: IProjectAdminService = API_ENABLED
   : mockProjects
 
 export interface IAdminAiService {
-  suggestions(): Promise<AdminAiSuggestion[]>
   ask(question: string): Promise<AssistantMessage>
-  getSettings(): Promise<AssistantSettings>
-  saveSettings(settings: AssistantSettings): Promise<AssistantSettings>
 }
 
-let settings: AssistantSettings = { ...defaultAssistantSettings }
-
 export const adminAiService: IAdminAiService = {
-  suggestions: () => delay([...aiSuggestions], 250),
   ask: async (question) => {
     if (API_ENABLED) {
       // Real model, grounded only in what the server knows (catalog, generation stats, customer count).
@@ -125,11 +118,6 @@ export const adminAiService: IAdminAiService = {
       text = 'در هفته‌ی گذشته ۹۶ پروژه ساخته شد و ۵۸ مشتری جدید ثبت شد. بیشترین فعالیت در روزهای جمعه و چهارشنبه بود.'
     }
     return delay({ id: `as-${Date.now()}`, role: 'assistant' as const, text, at: new Date().toISOString() }, 800)
-  },
-  getSettings: () => delay({ ...settings }, 100),
-  saveSettings: (next) => {
-    settings = { ...next }
-    return delay({ ...settings }, 300)
   },
 }
 

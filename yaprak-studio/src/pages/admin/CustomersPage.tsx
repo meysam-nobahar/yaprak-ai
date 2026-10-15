@@ -4,6 +4,7 @@ import { LayoutList, Columns3, Search, UsersRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { AdminPage } from '@/components/Admin/AdminPage'
 import { CrmStats } from '@/components/Admin/crm/CrmStats'
+import { CrmFilters } from '@/components/Admin/crm/CrmFilters'
 import { CustomerCard } from '@/components/Admin/crm/CustomerCard'
 import { CustomerList } from '@/components/Admin/crm/CustomerList'
 import { CustomerPanel } from '@/components/Admin/crm/CustomerPanel'
@@ -27,9 +28,10 @@ import { cn } from '@/lib/utils'
 
 export function CustomersPage() {
   const user = useAuthStore((s) => s.user) as TeamMember
-  const { query, stage, ownerId, view, setQuery, setView } = useAdminUi()
+  const { query, stage, ownerId, view, setQuery, setView, setOwner } = useAdminUi()
   const [params, setParams] = useSearchParams()
   const selectedId = params.get('c')
+  const ownerParam = params.get('owner')
   const wide = useMediaQuery('(min-width: 1536px)')
 
   const [customers, setCustomers] = useState<CrmCustomer[] | null>(null)
@@ -40,6 +42,8 @@ export function CustomersPage() {
   const load = useCallback(() => crmService.list({ query, stage, ownerId }).then(setCustomers).catch((e) => toast.error('فهرست مشتریان دریافت نشد', { description: e instanceof Error ? e.message : undefined })), [query, stage, ownerId])
 
   useEffect(() => { void load() }, [load])
+  // a link such as /admin/customers?owner=none (from the operations inbox) opens the page already filtered
+  useEffect(() => { if (ownerParam) setOwner(ownerParam) }, [ownerParam, setOwner])
   useEffect(() => { adminMiscService.team().then(setTeam) }, [])
 
   const selected = customers?.find((c) => c.id === selectedId)
@@ -82,6 +86,7 @@ export function CustomersPage() {
             <ToggleGroupItem value="board" aria-label="مسیر فروش" className="h-10 gap-2 px-3"><Columns3 className="size-4" aria-hidden /><span className="hidden sm:inline">مسیر فروش</span></ToggleGroupItem>
             <ToggleGroupItem value="list" aria-label="فهرست" className="h-10 gap-2 px-3"><LayoutList className="size-4" aria-hidden /><span className="hidden sm:inline">فهرست</span></ToggleGroupItem>
           </ToggleGroup>
+          <CrmFilters />
           <NewCustomerDialog ownerId={user.id} onCreated={(c) => { setCustomers((l) => [c, ...(l ?? [])]); select(c.id) }} />
         </>
       }

@@ -1,3 +1,4 @@
+import { QuotaNote } from '@/components/Customer/QuotaNote'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -74,7 +75,7 @@ export function RecommendationsPage() {
 
   useGSAP(
     () => {
-      if (!picks || prefersReducedMotion()) return
+      if (!picks || prefersReducedMotion() || !listRef.current?.querySelector('[data-rec-card]')) return
       gsap.from('[data-rec-card]', { autoAlpha: 0, y: 16, duration: 0.45, stagger: 0.08, ease: 'power3.out', clearProps: 'opacity,visibility,transform' })
     },
     { scope: listRef, dependencies: [picks === null] }
@@ -287,6 +288,7 @@ export function RecommendationsPage() {
             <Button variant="primary" size="lg" className="w-full" onClick={() => focus && choose(focus.product, true)} disabled={!focus}>
               <Wand2 aria-hidden /> ببین در اتاق من
             </Button>
+            <QuotaNote />
           </Card>
 
           <div className="relative overflow-hidden rounded-xl">
@@ -313,9 +315,12 @@ export function RecommendationsPage() {
       </div>
 
       <ActionBar className="xl:hidden">
-        <Button variant="primary" size="lg" className="w-full" onClick={() => focus && choose(focus.product, true)} disabled={!focus}>
-          <Wand2 aria-hidden /> ببین {focus?.product.name ?? 'مبل'} در اتاق من
-        </Button>
+        <div className="flex w-full flex-col gap-1.5">
+          <Button variant="primary" size="lg" className="w-full" onClick={() => focus && choose(focus.product, true)} disabled={!focus}>
+            <Wand2 aria-hidden /> ببین {focus?.product.name ?? 'مبل'} در اتاق من
+          </Button>
+          <QuotaNote />
+        </div>
       </ActionBar>
 
       {compare.length === 2 && (

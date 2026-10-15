@@ -142,7 +142,6 @@ export function BotSettings() {
             <Toggle label="ارسال خودکار پیش‌نمایش" hint="هر تصویر تمام‌شده با کیفیت کامل برای مشتریِ وصل‌شده فرستاده می‌شود." checked={view.autoSendResults} onChange={(autoSendResults) => run('auto', async () => apply(await adminMessagingService.save({ autoSendResults })))} />
             <Toggle label="دکمهٔ «آخرین پیش‌نمایش من»" checked={view.modules.results} onChange={(results) => run('mod-r', async () => apply(await adminMessagingService.save({ modules: { results } })))} />
             <Toggle label="خبرنامه" hint="کلید عضویت و /stop در ربات فعال باشد." checked={view.modules.newsletter} onChange={(newsletter) => run('mod-n', async () => apply(await adminMessagingService.save({ modules: { newsletter } })))} />
-            <Toggle label="خبرنامه از ابتدا روشن باشد" hint="خاموش بماند تا مشتری خودش آگاهانه فعالش کند (پیشنهاد می‌شود)." checked={view.newsletterDefault} onChange={(newsletterDefault) => run('nl-def', async () => apply(await adminMessagingService.save({ newsletterDefault })))} />
           </div>
 
           <Field>

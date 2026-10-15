@@ -20,8 +20,7 @@ export function parseNumber(input: string): number {
 }
 
 export function nowFa(): string {
-  const d = new Date()
-  return toFa(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)
+  return toFa(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()))
 }
 
 export function formatPhoneFa(phone: string): string {

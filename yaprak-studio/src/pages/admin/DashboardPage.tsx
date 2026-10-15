@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts'
-import { ArrowDownRight, ArrowUpRight, CircleCheckBig, Flame, MessageSquare, Minus, PenLine, ShoppingBag, Sparkles, TrendingUp, UserPlus, Users } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, CircleCheckBig, Flame, MessageSquare, Minus, PenLine, ShoppingBag, TrendingUp, UserPlus, Users } from 'lucide-react'
 import { AdminPage } from '@/components/Admin/AdminPage'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import type { ChartConfig } from '@/components/ui/chart'
 import { Skeleton } from '@/components/ui/skeleton'
-import { adminAiService, dashboardService } from '@/services/adminOps.service'
+import { OpsInbox } from '@/components/Admin/OpsInbox'
+import { dashboardService } from '@/services/adminOps.service'
 import type { ActivityItem, Kpi } from '@/types/admin'
-import type { AdminAiSuggestion } from '@/types/models'
 import { toFa } from '@/utils/format'
 import { timeAgoFa } from '@/utils/time'
 import { cn } from '@/lib/utils'
@@ -34,13 +32,11 @@ function Delta({ value }: { value: number }) {
 }
 
 export function DashboardPage() {
-  const navigate = useNavigate()
   const [kpis, setKpis] = useState<Kpi[] | null>(null)
   const [weekly, setWeekly] = useState<{ day: string; projects: number; customers: number }[]>([])
   const [funnel, setFunnel] = useState<{ stage: string; count: number }[]>([])
   const [activity, setActivity] = useState<ActivityItem[]>([])
   const [fabrics, setFabrics] = useState<{ name: string; hex: string; share: number }[]>([])
-  const [suggestions, setSuggestions] = useState<AdminAiSuggestion[]>([])
 
   useEffect(() => {
     dashboardService.kpis().then(setKpis)
@@ -48,13 +44,7 @@ export function DashboardPage() {
     dashboardService.funnel().then(setFunnel)
     dashboardService.activities().then(setActivity)
     dashboardService.topFabrics().then(setFabrics)
-    adminAiService.suggestions().then(setSuggestions)
   }, [])
-
-  const open = (s: AdminAiSuggestion) => {
-    if (!s.targetId) return
-    navigate(s.targetId.startsWith('con-') ? `/admin/conversations?c=${s.targetId}` : `/admin/customers?c=${s.targetId}`)
-  }
 
   return (
     <AdminPage title="داشبورد" description="خلاصه‌ی امروز: چه چیزی منتظر شماست و کسب‌وکار چطور پیش می‌رود.">
@@ -124,27 +114,7 @@ export function DashboardPage() {
       </div>
 
       <div data-anim="block" className="grid gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
-          <CardHeader className="px-5">
-            <CardTitle className="flex items-center gap-2"><Sparkles className="size-5 text-brand-green" aria-hidden /> پیشنهادهای دستیار</CardTitle>
-            <CardDescription>فقط پیشنهاد و پیش‌نویس؛ هیچ پیامی خودکار ارسال نمی‌شود.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3 px-5">
-            {suggestions.length === 0 && Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-20 rounded-lg" />)}
-            {suggestions.map((s) => (
-              <div key={s.id} className="flex flex-col gap-3 rounded-lg border border-border-soft bg-surface-soft p-4 sm:flex-row sm:items-center">
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-body font-bold">{s.title}</h3>
-                    <Badge variant="outline" className="shrink-0">{toFa(Math.round(s.confidence * 100))}٪ اطمینان</Badge>
-                  </div>
-                  <p className="text-label text-text-secondary">{s.description}</p>
-                </div>
-                {s.actionText && s.targetId && <Button variant="outline" size="sm" onClick={() => open(s)}>{s.actionText}</Button>}
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+        <OpsInbox limit={6} className="xl:col-span-2" />
 
         <div className="flex flex-col gap-4">
           <Card>

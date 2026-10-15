@@ -22,12 +22,21 @@ export function usePageEnter(): RefObject<HTMLDivElement | null> {
     () => {
       const mm = gsap.matchMedia()
       mm.add('(prefers-reduced-motion: no-preference)', () => {
+        // only animate what this page actually has: GSAP warns (and wastes a tween) for every selector that matches nothing
+        const root = scope.current
+        // a page opened in a background tab gets no animation frames: the content would stay invisible, so skip the entrance there
+        if (document.visibilityState !== 'visible') return
+        const has = (sel: string) => (root ? root.querySelector(sel) !== null : false)
         const tl = gsap.timeline({ defaults: { ease: EASE_OUT } })
-        tl.from('[data-anim="head"]', { autoAlpha: 0, y: 14, duration: 0.5, stagger: 0.08, clearProps: 'opacity,visibility,transform' })
-          .from('[data-anim="block"]', { autoAlpha: 0, y: 18, duration: 0.55, stagger: 0.07, clearProps: 'opacity,visibility,transform' }, '-=0.25')
-          .from('[data-anim="aside"]', { autoAlpha: 0, x: -16, duration: 0.55, clearProps: 'opacity,visibility,transform' }, '<0.05')
+        if (has('[data-anim="head"]')) tl.from('[data-anim="head"]', { autoAlpha: 0, y: 14, duration: 0.5, stagger: 0.08, clearProps: 'opacity,visibility,transform' })
+        if (has('[data-anim="block"]')) tl.from('[data-anim="block"]', { autoAlpha: 0, y: 18, duration: 0.55, stagger: 0.07, clearProps: 'opacity,visibility,transform' }, '-=0.25')
+        if (has('[data-anim="aside"]')) tl.from('[data-anim="aside"]', { autoAlpha: 0, x: -16, duration: 0.55, clearProps: 'opacity,visibility,transform' }, '<0.05')
       })
-      return () => mm.revert()
+      // safety net: whatever happens to the animation, nothing stays hidden for more than 2.5 seconds
+      const failsafe = window.setTimeout(() => {
+        scope.current?.querySelectorAll<HTMLElement>('[data-anim]').forEach((el) => { gsap.killTweensOf(el); gsap.set(el, { clearProps: 'opacity,visibility,transform' }) })
+      }, 2500)
+      return () => { window.clearTimeout(failsafe); mm.revert() }
     },
     { scope }
   )

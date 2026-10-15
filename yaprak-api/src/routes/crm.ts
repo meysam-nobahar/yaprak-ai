@@ -5,6 +5,8 @@ import { CRM_STAGES } from '../contracts'
 import type { CrmStage, Customer, CustomerEvent, GenerationJob } from '../contracts'
 import type { Db } from '../db/store'
 import { badRequest, conflict, notFound } from '../lib/errors'
+import { pickOwner } from '../ops/assignment'
+import { durationText, slaOf } from '../ops/sla'
 import { normalizeMobile } from '../sms/mobile'
 import type { Ctx } from './context'
 
@@ -19,7 +21,7 @@ const pct = (cur: number, prev: number) => (prev > 0 ? Math.round(((cur - prev) 
 
 const jobsOf = (db: Db, c: Customer) => db.generations.filter((j) => j.customerId === c.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 const stageOf = (c: Customer): CrmStage => c.stage ?? 'new'
-const isHot = (db: Db, c: Customer) => {
+export const isHot = (db: Db, c: Customer) => {
   const since = Date.now() - 7 * DAY
   const recent = jobsOf(db, c).filter((j) => Date.parse(j.createdAt) >= since && j.status !== 'failed').length
   return recent >= 3 || stageOf(c) === 'consultation' || stageOf(c) === 'quotation'
@@ -111,7 +113,7 @@ function detailView(db: Db, c: Customer) {
 
 const TagsSchema = z.array(z.string().trim().min(1).max(24)).max(12)
 
-export function registerCrmAdmin(admin: FastifyInstance, { db }: Ctx) {
+export function registerCrmAdmin(admin: FastifyInstance, { db, settings }: Ctx) {
   const who = (req: { adminUser?: { name: string } }): string => req.adminUser?.name || 'تیم'
   const find = (id: string) => {
     const c = db.customers.get(id)
@@ -124,7 +126,7 @@ export function registerCrmAdmin(admin: FastifyInstance, { db }: Ctx) {
     return db.customers
       .filter((c) => Boolean(c.mobile))
       .map((c) => crmView(db, c))
-      .filter((c) => (!req.query.stage || req.query.stage === 'all' || c.stage === req.query.stage) && (!req.query.ownerId || req.query.ownerId === 'all' || c.ownerId === req.query.ownerId))
+      .filter((c) => (!req.query.stage || req.query.stage === 'all' || c.stage === req.query.stage) && (!req.query.ownerId || req.query.ownerId === 'all' || (req.query.ownerId === 'none' ? !c.ownerId : c.ownerId === req.query.ownerId)))
       .filter((c) => !q || [c.name, c.phone, c.product, c.fabric?.name, ...c.tags].some((v) => v?.toLowerCase().includes(q)))
       .sort((a, b) => b.lastActivityAt.localeCompare(a.lastActivityAt))
   })
@@ -136,8 +138,22 @@ export function registerCrmAdmin(admin: FastifyInstance, { db }: Ctx) {
     const mobile = normalizeMobile(body.phone)
     if (!mobile) throw badRequest('INVALID_MOBILE', 'شمارهٔ موبایل را درست وارد کنید.')
     if (db.customers.find((c) => c.mobile === mobile)) throw conflict('CUSTOMER_EXISTS', 'مشتری با این شماره قبلاً ثبت شده است.')
-    const c = db.customers.upsert({ id: `cus-${randomUUID().slice(0, 8)}`, mobile, name: body.name, createdAt: new Date().toISOString(), stage: body.stage ?? 'new', source: body.source || 'ثبت دستی', lead: true, registeredBy: req.adminUser ? { id: req.adminUser.id, name: req.adminUser.name } : undefined })
+    const c = db.customers.upsert({ id: `cus-${randomUUID().slice(0, 8)}`, mobile, name: body.name, createdAt: new Date().toISOString(), stage: body.stage ?? 'new', source: body.source || 'ثبت دستی', lead: true, registeredBy: req.adminUser ? { id: req.adminUser.id, name: req.adminUser.name } : undefined, ...(req.adminUser ? { ownerId: req.adminUser.id } : {}) })
+    if (c.ownerId) pushHistory(db, c.id, { kind: 'owner', text: `مسئول پیگیری: ${req.adminUser?.name ?? 'تیم'} (ثبت‌کننده)`, by: who(req) })
     return reply.code(201).send(crmView(db, c))
+  })
+
+  /** Gives every customer that has no owner to the least-busy team members, one by one. */
+  admin.post('/api/admin/crm/assign-unowned', async (req) => {
+    let assigned = 0
+    for (const c of db.customers.filter((x) => Boolean(x.mobile) && !x.ownerId)) {
+      const owner = pickOwner(db)
+      if (!owner) break
+      db.customers.upsert({ ...c, ownerId: owner.id })
+      pushHistory(db, c.id, { kind: 'owner', text: `مسئول پیگیری (تقسیم خودکار): ${owner.name}`, by: who(req) })
+      assigned += 1
+    }
+    return { assigned }
   })
 
   admin.patch<{ Params: { id: string } }>('/api/admin/crm/customers/:id', async (req) => {
@@ -174,7 +190,21 @@ export function registerCrmAdmin(admin: FastifyInstance, { db }: Ctx) {
     const since = Date.now() - 3 * DAY
     const signups = db.customers.filter((c) => !c.lead && Date.parse(c.createdAt) >= since).map((c) => ({ id: `n-cus-${c.id}`, title: 'مشتری جدید', body: `${c.name} ثبت‌نام کرد.`, at: c.createdAt, read: false, href: `/admin/customers?c=${c.id}` }))
     const failed = db.generations.filter((j) => j.status === 'failed' && Date.parse(j.createdAt) >= since).map((j) => ({ id: `n-gen-${j.id}`, title: 'ساخت تصویر ناموفق', body: `${j.snapshot.product.name} · ${j.snapshot.fabric.name}: ${j.error?.message ?? 'خطا'}`, at: j.createdAt, read: false, href: '/admin/projects' }))
-    const waiting = db.conversations.filter((c) => c.status === 'waiting_human').map((c) => ({ id: `n-chat-${c.id}-${c.handoffAt ?? c.createdAt}`, title: 'درخواست پاسخ انسانی', body: `${(c.customerId ? db.customers.get(c.customerId)?.name : undefined) ?? 'مهمان'} (تیکت ${c.ticketNo}): ${c.lastMessagePreview}`, at: c.handoffAt ?? c.lastMessageAt, read: false, href: `/admin/conversations?c=${c.id}` }))
+    const { ops, assistant } = settings.effective()
+    // a waiting customer shows up again (unread) each time the wait crosses a threshold: late, then critical
+    const waiting = db.conversations.filter((c) => c.status === 'waiting_human').map((c) => {
+      const sla = slaOf(c, ops, assistant)
+      const late = sla && sla.state !== 'ok'
+      const who = (c.customerId ? db.customers.get(c.customerId)?.name : undefined) ?? 'مهمان'
+      return {
+        id: `n-chat-${c.id}-${c.handoffAt ?? c.createdAt}-${sla?.state ?? 'ok'}`,
+        title: sla?.state === 'critical' ? 'پاسخ به مشتری بحرانی شد' : late ? 'پاسخ به مشتری دیر شده' : 'درخواست پاسخ انسانی',
+        body: `${who} (تیکت ${c.ticketNo})${sla ? ' · ' + durationText(sla.waitingMinutes) + ' منتظر' : ''}: ${c.lastMessagePreview}`,
+        at: c.handoffAt ?? c.lastMessageAt,
+        read: false,
+        href: `/admin/conversations?c=${c.id}`,
+      }
+    })
     return [...waiting, ...signups, ...failed].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20)
   })
 

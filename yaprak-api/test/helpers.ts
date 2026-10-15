@@ -18,7 +18,7 @@ export const ADMIN_PASSWORD = 'test-password-123'
 export function testConfig(over: Record<string, string> = {}): Config {
   return loadConfig({
     NODE_ENV: 'test', ADMIN_EMAIL, ADMIN_PASSWORD, JWT_SECRET: 'j'.repeat(40), ASSETS_DIR: '../yaprak-studio/public',
-    FREE_GENERATIONS: '1000', GENERATION_CONCURRENCY: '2', GENERATION_MAX_ATTEMPTS: '2', MOCK_DELAY_MS: '0', ...over,
+    FREE_GENERATIONS: '1000', REQUIRE_COMPLETE_CATALOG: 'false', GENERATION_CONCURRENCY: '2', GENERATION_MAX_ATTEMPTS: '2', MOCK_DELAY_MS: '0', ...over,
   } as NodeJS.ProcessEnv)
 }
 

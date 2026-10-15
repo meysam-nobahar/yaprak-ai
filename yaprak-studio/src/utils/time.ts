@@ -14,7 +14,10 @@ export function timeAgoFa(iso: string): string {
   return `${toFa(days)} روز پیش`
 }
 
+/** The shop's clock: Tehran time, whatever the device's own time zone (or wrong clock) says. */
+const tehranClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit', hour12: false })
+
 export function clockFa(iso: string): string {
   const d = new Date(iso)
-  return toFa(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)
+  return Number.isNaN(d.getTime()) ? '' : toFa(tehranClock.format(d))
 }

@@ -20,7 +20,7 @@ export interface IConversationService {
 const noServer = () => Promise.reject(new ApiError('برای مدیریت گفتگوها، برنامه باید به سرور وصل باشد.', 'NETWORK', 0))
 
 const offline: IConversationService = {
-  list: async () => ({ items: [], counts: { all: 0, waiting_human: 0, human: 0, ai: 0, resolved: 0 } }),
+  list: async () => ({ items: [], counts: { all: 0, waiting_human: 0, human: 0, ai: 0, resolved: 0, atRisk: 0, unassigned: 0 } }),
   detail: noServer,
   poll: noServer,
   reply: noServer,
@@ -38,6 +38,7 @@ const qs = (f: InboxFilter) => {
   if (f.status && f.status !== 'all') p.set('status', f.status)
   if (f.assigned && f.assigned !== 'all') p.set('assigned', f.assigned)
   if (f.query?.trim()) p.set('query', f.query.trim())
+  if (f.risk) p.set('risk', '1')
   const s = p.toString()
   return s ? `?${s}` : ''
 }

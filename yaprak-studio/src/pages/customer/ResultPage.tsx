@@ -71,6 +71,9 @@ export function ResultPage() {
 
   const productOf = (r?: GenerationResult) => products?.find((p) => p.id === r?.productId)
   const fabricOf = (r?: GenerationResult) => fabrics?.find((f) => f.id === r?.fabricId)
+  // The name saved with the version wins; the catalog fills in when an older saved version has none; never a bare dash.
+  const productName = (r?: GenerationResult) => r?.productName ?? productOf(r)?.name ?? (products ? 'مبل' : '…')
+  const fabricName = (r?: GenerationResult) => r?.fabricName ?? fabricOf(r)?.name ?? (fabrics ? 'پارچه' : '…')
   const product = productOf(current)
   const fabric = fabricOf(current)
 
@@ -100,8 +103,13 @@ export function ResultPage() {
   // The result is revealed with a wipe when the picture changes, then labels land.
   useGSAP(
     () => {
-      if (prefersReducedMotion()) return
-      gsap.fromTo('[data-reveal="img"]', { clipPath: 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0 0 0%)', duration: 1, ease: 'power4.inOut', clearProps: 'clipPath', delay: 0.1 })
+      if (prefersReducedMotion() || !stage.current?.querySelector('[data-reveal="img"]')) return
+      const img = stage.current.querySelector<HTMLElement>('[data-reveal="img"]')
+      // a page opened in a background tab never gets animation frames: skip the wipe there, and always uncover after 1.6 s
+      if (document.visibilityState !== 'visible') return
+      gsap.fromTo(img, { clipPath: 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0 0 0%)', duration: 1, ease: 'power4.inOut', clearProps: 'clipPath', delay: 0.1 })
+      const failsafe = window.setTimeout(() => { gsap.killTweensOf(img); gsap.set(img, { clearProps: 'clipPath' }) }, 1600)
+      return () => window.clearTimeout(failsafe)
     },
     { scope: stage, dependencies: [current?.versionNumber] }
   )
@@ -189,7 +197,7 @@ ${link}`)}`, '_blank', 'noopener')
                 <Sparkles className="size-3.5" aria-hidden /> پیش‌نمایش اتاق شما
               </span>
               <h1 className="text-h2 font-bold">
-                {product?.name ?? '—'} <span className="font-medium text-text-secondary">با پارچه‌ی {fabric?.name ?? '—'}</span>
+                {productName(current)} <span className="font-medium text-text-secondary">با پارچه‌ی {fabricName(current)}</span>
               </h1>
               <p className="text-caption text-text-muted">
                 {product && <bdi dir="ltr">{product.sku}</bdi>}
@@ -245,7 +253,7 @@ ${link}`)}`, '_blank', 'noopener')
                     <img src={r.imageUrl} alt="" className="h-20 w-full object-cover" loading="lazy" />
                     <span className="flex flex-col px-3 py-2 leading-tight">
                       <span className="text-caption font-bold">نسخه‌ی {toFa(r.versionNumber)}</span>
-                      <span className="truncate text-[11px] text-text-muted">{productOf(r)?.name ?? '—'} · {fabricOf(r)?.name ?? '—'}</span>
+                      <span className="truncate text-[11px] text-text-muted">{productName(r)} · {fabricName(r)}</span>
                     </span>
                   </button>
                 )
@@ -289,10 +297,10 @@ ${link}`)}`, '_blank', 'noopener')
         <aside data-anim="aside" className="hidden xl:block">
           <Card className="sticky top-4 flex flex-col gap-5 rounded-2xl p-5">
             <div className="flex items-center gap-3">
-              <span className="size-12 shrink-0 rounded-lg border border-border-soft" style={{ backgroundColor: fabric?.hex }} aria-hidden />
+              <span className="size-12 shrink-0 rounded-lg border border-border-soft" style={{ backgroundColor: current.fabricHex ?? fabric?.hex }} aria-hidden />
               <div className="flex min-w-0 flex-col">
-                <h2 className="truncate text-body-lg font-bold">{product?.name ?? '—'}</h2>
-                <p className="truncate text-label text-text-secondary">پارچه‌ی {fabric?.name ?? '—'}</p>
+                <h2 className="truncate text-body-lg font-bold">{productName(current)}</h2>
+                <p className="truncate text-label text-text-secondary">پارچه‌ی {fabricName(current)}</p>
               </div>
             </div>
             <Button size="lg" onClick={() => setRefineOpen(true)} disabled={building}><SlidersHorizontal aria-hidden /> ویرایش پیش‌نمایش</Button>

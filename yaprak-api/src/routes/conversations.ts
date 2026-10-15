@@ -6,6 +6,7 @@ import { publicMessage } from '../assistant/service'
 import type { ChatMessageRecord, Conversation, ConversationStatus } from '../contracts'
 import { badRequest, notFound } from '../lib/errors'
 import { openSse } from '../lib/sse'
+import { slaOf } from '../ops/sla'
 import { clientIdOf } from './context'
 import type { Ctx } from './context'
 import { customerIdOf } from './customers'
@@ -111,13 +112,14 @@ export function registerConversationsAdmin(admin: FastifyInstance, ctx: Ctx) {
       lastMessageAt: c.lastMessageAt, lastMessagePreview: c.lastMessagePreview, lastSender: c.lastSender, messageCount: c.messageCount,
       createdAt: c.createdAt, handoffReason: c.handoffReason ?? null, handoffAt: c.handoffAt ?? null, resolvedAt: c.resolvedAt ?? null,
       assignedAdminId: c.assignedAdminId ?? null, assignedName: assigned?.name ?? null,
+      sla: slaOf(c, settings.effective().ops, settings.effective().assistant),
       customer: cu ? { id: cu.id, name: cu.name, mobile: cu.mobile, age: cu.age ?? null } : null,
     }
   }
 
   const row = (m: ChatMessageRecord) => ({ id: m.id, seq: m.seq, sender: m.sender, text: m.text, at: m.at, adminName: m.adminName ?? null })
 
-  admin.get<{ Querystring: { status?: string; assigned?: string; query?: string } }>('/api/admin/conversations', async (req) => {
+  admin.get<{ Querystring: { status?: string; assigned?: string; query?: string; risk?: string } }>('/api/admin/conversations', async (req) => {
     const me = who(req).id
     const q = req.query.query?.trim().toLowerCase()
     const all = db.conversations.list()
@@ -128,16 +130,20 @@ export function registerConversationsAdmin(admin: FastifyInstance, ctx: Ctx) {
       return [String(c.ticketNo), cu?.name, cu?.mobile, c.lastMessagePreview, c.customerId ? '' : 'مهمان'].some((v) => v?.toLowerCase().includes(q))
     }
     const found = scoped.filter(matches)
+    const { ops, assistant } = settings.effective()
     const counts = {
       all: found.length,
       waiting_human: found.filter((c) => c.status === 'waiting_human').length,
       human: found.filter((c) => c.status === 'human').length,
       ai: found.filter((c) => c.status === 'ai').length,
       resolved: found.filter((c) => c.status === 'resolved').length,
+      atRisk: found.filter((c) => { const x = slaOf(c, ops, assistant); return x !== null && x.state !== 'ok' }).length,
+      unassigned: found.filter((c) => c.status !== 'resolved' && !c.assignedAdminId).length,
     }
     const status = req.query.status
     const items = found
       .filter((c) => !status || status === 'all' || (status === 'open' ? c.status !== 'resolved' : c.status === status))
+      .filter((c) => req.query.risk !== '1' || (slaOf(c, ops, assistant)?.state ?? 'ok') !== 'ok')
       // people waiting for a person come first, longest waiting at the top; the rest by latest activity
       .sort((a, b) => (a.status === 'waiting_human' ? 0 : 1) - (b.status === 'waiting_human' ? 0 : 1) || (a.status === 'waiting_human' && b.status === 'waiting_human' ? (a.handoffAt ?? '').localeCompare(b.handoffAt ?? '') : b.lastMessageAt.localeCompare(a.lastMessageAt)))
       .slice(0, 300)

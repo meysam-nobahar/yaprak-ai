@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>استودیو هوشمند یاپراک</title>
+<style>
+@font-face{font-family:Lahzeh;font-weight:400;src:url(assets/Lahzeh-Regular.woff2)}
+@font-face{font-family:Lahzeh;font-weight:500;src:url(assets/Lahzeh-Medium.woff2)}
+@font-face{font-family:Lahzeh;font-weight:600;src:url(assets/Lahzeh-SemiBold.woff2)}
+@font-face{font-family:Lahzeh;font-weight:800;src:url(assets/Lahzeh-ExtraBold.woff2)}
+@font-face{font-family:Lahzeh;font-weight:900;src:url(assets/Lahzeh-Black.woff2)}
+:root{--g:#1F3D2E;--g2:#2E5742;--sage:#DDE3D2;--canvas:#F6F4EE;--ink:#191C18;--mut:#6B7068;--line:#E3E0D6;--gold:#B8863B}
+@page{size:A4;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:Lahzeh,sans-serif;color:var(--ink);background:#ddd;line-height:1.9;font-size:13.5px}
+.page{width:210mm;height:297mm;background:var(--canvas);margin:0 auto 8mm;position:relative;overflow:hidden;padding:18mm 16mm 16mm;page-break-after:always;break-after:page}
+@media print{body{background:none}.page{margin:0}}
+.foot{position:absolute;inset-inline:16mm;bottom:8mm;display:flex;justify-content:space-between;font-size:10px;color:var(--mut)}
+h1{font-weight:900;font-size:44px;line-height:1.35}
+h2{font-weight:900;font-size:27px;line-height:1.5;color:var(--g);margin-bottom:4px}
+h3{font-weight:800;font-size:15px;color:var(--g)}
+.eyebrow{font-weight:600;font-size:11px;letter-spacing:.04em;color:var(--gold);margin-bottom:4px}
+.lead{font-size:15px;color:var(--mut);margin-bottom:14px;max-width:150mm}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.card p{font-size:12px;color:var(--mut);line-height:1.8;margin-top:2px}
+.ico{width:32px;height:32px;border-radius:12px;background:var(--sage);display:grid;place-items:center;font-size:16px;margin-bottom:6px}
+.badge{display:inline-block;background:var(--g);color:#fff;border-radius:999px;padding:1px 12px;font-size:11px;font-weight:600}
+.cover{background:var(--g);color:#fff;padding:0}
+.cover .top{padding:18mm 16mm 0}
+.cover .logo{font-weight:900;font-size:22px;letter-spacing:.02em}
+.cover .logo small{display:block;font-weight:500;font-size:11px;opacity:.7;letter-spacing:.2em}
+.cover h1{margin-top:22mm;font-size:50px}
+.cover h1 em{font-style:normal;color:#E8C98A}
+.cover p.s{font-size:17px;opacity:.85;margin-top:8px;max-width:130mm}
+.cover .img{position:absolute;inset-inline:0;bottom:0;height:112mm;background:url(assets/result-compare.jpg) center/cover}
+.cover .img::before{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,var(--g),transparent 35%)}
+.hero{border-radius:20px;overflow:hidden;position:relative;margin:6px 0 12px}
+.hero img{width:100%;display:block}
+.tag{position:absolute;top:10px;background:#fff;border-radius:999px;padding:2px 14px;font-weight:700;font-size:12px}
+.steps{display:grid;gap:8px;counter-reset:s}
+.step{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px}
+.step::before{counter-increment:s;content:counter(s,persian);flex:none;width:34px;height:34px;border-radius:999px;background:var(--g);color:#fff;display:grid;place-items:center;font-weight:800}
+.step p{font-size:12px;color:var(--mut);line-height:1.8}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 14px}
+.big div{background:var(--g);color:#fff;border-radius:16px;padding:12px;text-align:center}
+.big b{display:block;font-size:30px;font-weight:900;color:#E8C98A;line-height:1.4}
+.big span{font-size:11.5px;opacity:.9}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.strip img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:#fff}
+.quote{border-inline-start:4px solid var(--gold);padding:4px 14px;font-weight:700;font-size:16px;color:var(--g);margin:12px 0}
+.soon{background:var(--sage);border-radius:16px;padding:12px 16px}
+.soon li{margin-inline-start:18px;font-size:12.5px}
+.end{background:var(--g);color:#fff;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20mm}
+.end h1{font-size:46px}.end h1 em{font-style:normal;color:#E8C98A}
+.end p{opacity:.85;font-size:16px;margin-top:12px;max-width:130mm}
+</style>
+</head>
+<body>
+
+<!-- ۱ جلد -->
+<section class="page cover">
+  <div class="top">
+    <div class="logo">یاپراک<small>INTERIOR AI</small></div>
+    <h1>مبل را <em>قبل از خرید</em><br>در خانهٔ خود ببینید.</h1>
+    <p class="s">استودیو هوشمند یاپراک؛ اولین فروشگاه مبلمان که مشتری را به جای کاتالوگ، وارد «اتاق خودش» می‌کند.</p>
+  </div>
+  <div class="img"></div>
+</section>
+
+<!-- ۲ ایدهٔ بزرگ -->
+<section class="page">
+  <div class="eyebrow">ایدهٔ اصلی</div>
+  <h2>مشتری عکس اتاقش را می‌دهد.<br>ما مبل یاپراک را در همان اتاق می‌نشانیم.</h2>
+  <p class="lead">بدون طراح، بدون وقت‌گرفتن، بدون تصور و حدس. فقط یک عکس از گوشی؛ و چند ثانیه بعد، همان اتاق با مبلی که دوست دارد.</p>
+  <div class="hero">
+    <img src="assets/result-compare.jpg" alt="">
+    <span class="tag" style="inset-inline-start:12px">قبل</span>
+    <span class="tag" style="inset-inline-end:12px;background:var(--g);color:#fff">بعد</span>
+  </div>
+  <div class="big">
+    <div><b>≈ ۲۰ ثانیه</b><span>از عکس تا تصویر نهایی</span></div>
+    <div><b>۱۶</b><span>مبل واقعی کاتالوگ یاپراک آماده</span></div>
+    <div><b>۲۴/۷</b><span>مشاور بیدار؛ حتی ساعت ۳ صبح</span></div>
+  </div>
+  <div class="quote">«مشتری‌ای که مبل را در اتاق خودش دیده، دیگر نمی‌پرسد "نمی‌دونم بهش میاد یا نه".»</div>
+  <p class="lead" style="font-size:13px">یعنی بزرگ‌ترین تردید خرید مبلمان، «به خانهٔ من می‌آید؟»، پیش از ورود به فروشگاه برطرف می‌شود.</p>
+  <div class="foot"><span>استودیو هوشمند یاپراک</span><span>۲</span></div>
+</section>
+
+<!-- ۳ سفر مشتری -->
+<section class="page">
+  <div class="eyebrow">تجربهٔ مشتری</div>
+  <h2>از یک عکس تا یک تصمیم؛ در چند لمس</h2>
+  <p class="lead">مسیر طوری طراحی شده که حتی کسی که هرگز مبلمان نخریده، گم نشود.</p>
+  <div class="steps">
+    <div class="step"><div><h3>عکس اتاق را بگذارید</h3><p>هر عکسی از گوشی کافی است. سیستم خودش می‌فهمد عکس تاریک است یا کم‌کیفیت و دوستانه راهنمایی می‌کند.</p></div></div>
+    <div class="step"><div><h3>دو سؤال ساده</h3><p>چه مبلی می‌خواهید؟ کدام سبک را بیشتر دوست دارید؟ سبک‌ها با عکس واقعی مبل‌ها انتخاب می‌شوند، نه با اصطلاحات سخت.</p></div></div>
+    <div class="step"><div><h3>سه پیشنهاد شخصی</h3><p>برای هر پیشنهاد، دلیلش نوشته می‌شود: «چون بچه دارید»، «چون اتاق نور کمی دارد»، «چون این رنگ‌ها را دوست دارید».</p></div></div>
+    <div class="step"><div><h3>مبل در اتاق شما!</h3><p>با یک لمس، مبل و پارچهٔ انتخابی روی عکس خود مشتری ساخته می‌شود؛ با نور و سایهٔ همان اتاق.</p></div></div>
+    <div class="step"><div><h3>بازی با گزینه‌ها</h3><p>پارچه را عوض کنید، مدل دیگر را امتحان کنید، قبل و بعد را با یک اسلایدر مقایسه کنید.</p></div></div>
+    <div class="step"><div><h3>تصمیم، اشتراک، مشاوره</h3><p>تصویر را برای همسر بفرستید، یا با یک دکمه با کارشناس یاپراک صحبت کنید؛ با تمام جزئیات پروژه.</p></div></div>
+  </div>
+  <div class="foot"><span>استودیو هوشمند یاپراک</span><span>۳</span></div>
+</section>
+
+<!-- ۴ قابلیت‌های مشتری -->
+<section class="page">
+  <div class="eyebrow">آنچه مشتری حس می‌کند</div>
+  <h2>تجربه‌ای که شبیه فروشگاه نیست؛ شبیه جادوست</h2>
+  <p class="lead">هر بخش برای این ساخته شده که مشتری بگوید «چقدر راحت بود».</p>
+  <div class="grid2">
+    <div class="card"><div class="ico">🛋️</div><h3>کاتالوگ واقعی یاپراک</h3><p>مبل‌های واقعی با مدل، رنگ و پارچهٔ واقعی؛ نه تصویر خیالی. هرچه مشتری ببیند، همان را می‌توانیم بسازیم.</p></div>
+    <div class="card"><div class="ico">🎨</div><h3>پارچه و رنگ بی‌نهایت</h3><p>هر پارچه با عکس واقعی بافتش روی مبل می‌نشیند. مشتری ده رنگ را در ده ثانیه امتحان می‌کند.</p></div>
+    <div class="card"><div class="ico">🧠</div><h3>پیشنهاد با دلیل</h3><p>مثل یک مشاور باتجربه: می‌گوید چرا این مبل. حیوان خانگی، بچه، نور اتاق، رنگ‌های موردعلاقه، همه دیده می‌شود.</p></div>
+    <div class="card"><div class="ico">↔️</div><h3>قبل و بعد با اسلایدر</h3><p>اتاق قبلی و اتاق جدید روی هم؛ با یک کشیدن انگشت. صحنه‌ای که مشتری برای دوستانش تعریف می‌کند.</p></div>
+    <div class="card"><div class="ico">✏️</div><h3>ویرایش زنده</h3><p>«کمی روشن‌تر»، «پارچهٔ دیگر»، «مدل دیگر»؛ نسخهٔ جدید روی همان اتاق ساخته می‌شود و همهٔ نسخه‌ها می‌مانند.</p></div>
+    <div class="card"><div class="ico">⚖️</div><h3>مقایسهٔ دو مبل کنار هم</h3><p>دو دلخواه را روبه‌روی هم می‌گذارد تا تصمیم‌گیری ساده شود.</p></div>
+    <div class="card"><div class="ico">💬</div><h3>دستیار هوشمند فارسی</h3><p>روی هر صفحه حاضر است؛ می‌توان تایپ کرد یا با صدا حرف زد و پاسخ را شنید. هر وقت لازم شد، گفتگو به کارشناس انسانی می‌رسد.</p></div>
+    <div class="card"><div class="ico">📤</div><h3>اشتراک‌گذاری</h3><p>ارسال تصویر نهایی برای همسر یا خانواده با یک دکمه؛ هر اشتراک، یک تبلیغ رایگان برای یاپراک.</p></div>
+  </div>
+  <div class="strip">
+    <img src="assets/toya-l.jpg" alt=""><img src="assets/liam.jpg" alt=""><img src="assets/kia-l.jpg" alt=""><img src="assets/elena.jpg" alt="">
+  </div>
+  <div class="foot"><span>استودیو هوشمند یاپراک</span><span>۴</span></div>
+</section>
+
+<!-- ۵ هوش -->
+<section class="page">
+  <div class="eyebrow">پشت پرده، به زبان ساده</div>
+  <h2>این فقط «چسباندن عکس مبل» نیست</h2>
+  <p class="lead">هوش مصنوعی یاپراک اتاق را مثل یک طراح داخلی تحلیل می‌کند و بعد مبل را درست همان‌جا می‌سازد.</p>
+  <div class="grid2">
+    <div class="card"><div class="ico">📐</div><h3>اتاق را اندازه می‌گیرد</h3><p>با کمک اشیای آشنا مثل در و سقف، تخمین می‌زند دیوار چند سانتی‌متر است و مبل چه سهمی از آن را می‌گیرد.</p></div>
+    <div class="card"><div class="ico">⚖️</div><h3>اندازهٔ واقعی را حفظ می‌کند</h3><p>مبل نه بزرگ‌نمایی می‌شود نه کوچک. اگر جا نباشد، به گوشه می‌رود؛ همان‌طور که در واقعیت می‌شد.</p></div>
+    <div class="card"><div class="ico">🧹</div><h3>مبل قدیمی را برمی‌دارد</h3><p>مبل فعلی اتاق حذف می‌شود و زمین، فرش و سایه‌ها بازسازی می‌شوند؛ بعد مبل جدید می‌نشیند.</p></div>
+    <div class="card"><div class="ico">💡</div><h3>نور و سایهٔ همان اتاق</h3><p>آفتاب پنجره روی مبل جدید هم می‌افتد. نتیجه عکس واقعی به نظر می‌رسد، نه ماکت.</p></div>
+    <div class="card"><div class="ico">🏷️</div><h3>هر دسته، قانون خودش را دارد</h3><p>پاف نباید مبل مشتری را پاک کند؛ مبل راحتی باید. هر دستهٔ محصول راهنمای هوشمند خودش را دارد و تیم یاپراک می‌تواند آن را تنظیم کند.</p></div>
+    <div class="card"><div class="ico">🔒</div><h3>حریم خصوصی</h3><p>عکس اتاق فقط برای ساخت پیش‌نمایش استفاده می‌شود و مشتری از قبل در جریان است.</p></div>
+  </div>
+  <div class="quote" style="margin-top:16px">یاپراک نه‌فقط می‌فروشد؛ «آیندهٔ اتاق مشتری» را نشانش می‌دهد.</div>
+  <div class="foot"><span>استودیو هوشمند یاپراک</span><span>۵</span></div>
+</section>
+
+<!-- ۶ پنل مدیریت -->
+<section class="page">
+  <div class="eyebrow">ابزار تیم یاپراک</div>
+  <h2>پنل مدیریت: کل کسب‌وکار در یک صفحه</h2>
+  <p class="lead">هر مشتری که از استودیو رد می‌شود، خودکار تبدیل به یک «سرنخ فروش» با تمام اطلاعاتش می‌شود.</p>
+  <div class="grid2">
+    <div class="card"><div class="ico">📊</div><h3>داشبورد زنده</h3><p>مشتری جدید، پیش‌نمایش ساخته‌شده، گفتگوهای باز و وضعیت فروش؛ همه از دادهٔ واقعی.</p></div>
+    <div class="card"><div class="ico">👥</div><h3>مدیریت مشتریان (CRM)</h3><p>مسیر فروش کانبان: جدید ← علاقه‌مند ← مشاوره ← پیشنهاد قیمت ← خرید. با کشیدن و رها کردن.</p></div>
+    <div class="card"><div class="ico">🖼️</div><h3>پروندهٔ ۳۶۰ درجه</h3><p>کارشناس پیش از تماس می‌بیند مشتری چه مبلی، با چه پارچه‌ای، در چه اتاقی امتحان کرده؛ قبل و بعد هر طرح.</p></div>
+    <div class="card"><div class="ico">📥</div><h3>صندوق گفتگو</h3><p>همهٔ چت‌ها شماره‌دار و ذخیره می‌شود. هوش مصنوعی پاسخ می‌دهد، کارشناس هر لحظه می‌تواند وارد شود.</p></div>
+    <div class="card"><div class="ico">🤖</div><h3>دستیار با شخصیت دلخواه</h3><p>لحن، طول پاسخ، دانسته‌ها، سؤالات متداول و ساعت کاری را خود مدیر تعیین می‌کند. دستیار مشتری را به یاد می‌سپارد.</p></div>
+    <div class="card"><div class="ico">🗂️</div><h3>مدیریت کاتالوگ بدون برنامه‌نویس</h3><p>افزودن مبل، گالری عکس، دسته‌بندی، پارچه و کلکسیون؛ حتی با ورود گروهی از فایل. تغییر لحظه‌ای به مشتری می‌رسد.</p></div>
+    <div class="card"><div class="ico">📱</div><h3>ورود با پیامک</h3><p>ثبت‌نام با شماره موبایل؛ تعداد پیش‌نمایش رایگان و قوانین ورود را مدیر تعیین می‌کند. ارسال پیامک تکی و گروهی.</p></div>
+    <div class="card"><div class="ico">🧩</div><h3>موتور هوش مصنوعی قابل تعویض</h3><p>مدل تصویرساز و دستور آن را از پنل عوض کنید؛ بدون وابستگی به یک سرویس.</p></div>
+  </div>
+  <div class="foot"><span>استودیو هوشمند یاپراک</span><span>۶</span></div>
+</section>
+
+<!-- ۷ ربات + ارزش کسب‌وکاری -->
+<section class="page">
+  <div class="eyebrow">کانال‌های جدید و ارزش برای کسب‌وکار</div>
+  <h2>مشتری را در پیام‌رسان خودش پیدا می‌کنیم</h2>
+  <div class="grid2" style="margin-top:8px">
+    <div class="card"><div class="ico">💌</div><h3>ربات یاپراک در «بله»</h3><p>مشتری با یک اسکن یا لمس، حساب خود را به ربات وصل می‌کند و تصویر نتیجه را مستقیم در پیام‌رسان می‌گیرد؛ هم به‌صورت عکس هم فایل با کیفیت کامل. دریافت خبرنامه فقط با رضایت خودش.</p></div>
+    <div class="card"><div class="ico">🔔</div><h3>مدیریت از پنل</h3><p>وصل‌کردن ربات، متن‌ها و آمار از بخش تنظیمات انجام می‌شود. توکن به‌صورت رمزنگاری‌شده نگهداری می‌شود.</p></div>
+  </div>
+
+  <h2 style="margin-top:16px">برای مدیریت یاپراک یعنی چه؟</h2>
+  <div class="grid3" style="margin-top:8px">
+    <div class="card"><h3>جمع‌آوری سرنخ خودکار</h3><p>هر کسی که طرح می‌سازد، شماره و سلیقه‌اش را در CRM می‌گذارد؛ بدون تماس سرد.</p></div>
+    <div class="card"><h3>مشتری گرم‌تر وارد فروشگاه می‌شود</h3><p>او مبل را در خانه‌اش دیده؛ مذاکره از «نمی‌دانم» به «کدام پارچه؟» تغییر می‌کند.</p></div>
+    <div class="card"><h3>کاهش بار تیم فروش</h3><p>دستیار ۲۴ ساعته به سؤالات تکراری جواب می‌دهد و کارشناس فقط وقتی لازم است وارد می‌شود.</p></div>
+    <div class="card"><h3>تمایز برند</h3><p>رقبا عکس کاتالوگ می‌فرستند؛ یاپراک اتاق خود مشتری را نشان می‌دهد.</p></div>
+    <div class="card"><h3>تبلیغ دهان‌به‌دهان</h3><p>تصاویر قبل/بعد و اشتراک‌گذاری، محتوای ویروسی تولید می‌کند.</p></div>
+    <div class="card"><h3>دادهٔ سلیقهٔ بازار</h3><p>ببینید مردم کدام سبک، رنگ و پارچه را بیشتر امتحان می‌کنند و تولید را هدایت کنید.</p></div>
+  </div>
+
+  <div class="soon" style="margin-top:14px">
+    <h3>در مسیر توسعه (قدم بعدی)</h3>
+    <ul style="margin-top:4px">
+      <li>ماژول اکسسوری و دکور (تابلو، فرش، گلدان، میز) تا مشتری کل اتاق را کامل ببیند</li>
+      <li>ربات‌های روبیکا و تلگرام و ارسال پست و پیشنهاد ویژه به مشترکین</li>
+      <li>اندازه‌گیری دقیق‌تر اتاق با تحلیل عمق و حذف حرفه‌ای‌تر مبل قدیمی</li>
+    </ul>
+  </div>
+  <div class="foot"><span>استودیو هوشمند یاپراک</span><span>۷</span></div>
+</section>
+
+<!-- ۸ پایان -->
+<section class="page end">
+  <h1>یاپراک: <em>فروشگاهی که اتاق شما را می‌بیند</em></h1>
+  <p>استودیو هوشمند آماده است؛ از اولین عکس مشتری تا اولین تماس فروش.</p>
+</section>
+
+</body>
+</html>

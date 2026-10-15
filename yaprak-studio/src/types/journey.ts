@@ -71,4 +71,8 @@ export interface GenerationResult {
   fabricId: string
   notes: string
   uploadId?: string
+  /** Names as they were when this version was built, so the page never depends on the catalog having loaded. */
+  productName?: string
+  fabricName?: string
+  fabricHex?: string
 }

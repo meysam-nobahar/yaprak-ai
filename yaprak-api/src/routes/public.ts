@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { badRequest, notFound } from '../lib/errors'
 import { normalizeUpload } from '../lib/image'
+import { isFabricReady, isProductReady, offered } from '../ops/health'
 import { clientIdOf, publicJob } from './context'
 import { customerIdOf } from './customers'
 import type { Ctx } from './context'
@@ -25,8 +26,12 @@ export function registerPublic(app: FastifyInstance, { config, db, storage, jobs
   app.get('/api/health', async () => ({ ok: true, ai: settings.effective().openrouter.apiKey ? 'openrouter' : 'offline', time: new Date().toISOString() }))
 
   /* catalog (read-only) */
-  app.get('/api/catalog/products', async () => db.products.filter((p) => p.status === 'active'))
-  app.get('/api/catalog/fabrics', async () => db.fabrics.list())
+  // With the quality gate on, customers only see what the AI can reproduce faithfully: a product with a photo, a fabric with a texture photo.
+  const gate = () => settings.effective().ops.requireCompleteCatalog
+  const activeProducts = () => offered(db.products.filter((p) => p.status === 'active'), isProductReady, gate())
+  const allFabrics = () => offered(db.fabrics.list(), isFabricReady, gate())
+  app.get('/api/catalog/products', async () => activeProducts())
+  app.get('/api/catalog/fabrics', async () => allFabrics())
   app.get('/api/catalog/collections', async () => db.collections.list())
 
   /* room photo upload */
@@ -47,6 +52,9 @@ export function registerPublic(app: FastifyInstance, { config, db, storage, jobs
     const clientId = clientIdOf(req)
     const customerId = await who(req)
     const input = CreateGenerationSchema.parse(req.body)
+    if (gate()) {
+      if (!activeProducts().some((p) => p.id === input.productId) || !allFabrics().some((f) => f.id === input.fabricId)) throw badRequest('CATALOG_INCOMPLETE', 'این مبل یا پارچه هنوز برای ساخت پیش‌نمایش آماده نیست. گزینهٔ دیگری انتخاب کنید.')
+    }
     const key = req.headers['idempotency-key']
     const job = jobs.create(clientId, input, typeof key === 'string' && key.length <= 80 ? key : undefined, customerId)
     return reply.code(202).send(publicJob(job))

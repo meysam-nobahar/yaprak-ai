@@ -14,6 +14,7 @@ import { makeAdminGuard } from './auth-guard'
 import { registerTeamAdmin } from './team'
 import { registerQuotesAdmin } from './quotes'
 import { registerStaffPreview } from './staff-preview'
+import { registerOpsAdmin } from './ops'
 import { registerCategoriesAdmin } from './categories'
 import { resolveGuidance } from '../catalog/categories'
 import { registerCrmAdmin } from './crm'
@@ -56,6 +57,7 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
     registerTeamAdmin(admin, ctx)
     registerQuotesAdmin(admin, ctx)
     registerStaffPreview(admin, ctx)
+    registerOpsAdmin(admin, ctx)
 
     /* products */
     admin.get('/api/admin/products', async () => db.products.list())
@@ -68,6 +70,10 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
       if (input.categoryId && !db.categories.get(input.categoryId)) throw badRequest('CATEGORY_NOT_FOUND', 'دسته‌بندی انتخاب‌شده پیدا نشد.')
       const sku = (input.sku ?? existing?.sku ?? autoSku(input.category, db.products.list().map((p) => p.sku))).toUpperCase()
       if (db.products.find((p) => p.sku.toLowerCase() === sku.toLowerCase() && p.id !== existing?.id)) throw conflict('DUPLICATE_SKU', `کد کالای «${sku}» قبلاً استفاده شده است.`)
+      // a product with no photo cannot be reproduced by the AI: it may be saved as a draft, not published
+      if (input.status === 'active' && settings.effective().ops.requireCompleteCatalog && new Set([...input.images, ...input.referenceImages]).size === 0) {
+        throw badRequest('PRODUCT_INCOMPLETE', 'برای انتشار محصول دست‌کم یک عکس لازم است. می‌توانید آن را به‌عنوان پیش‌نویس ذخیره کنید.')
+      }
       const now = new Date().toISOString()
       return db.products.upsert({ ...(existing ?? { id: `prd-${randomUUID().slice(0, 8)}`, createdAt: now }), ...input, sku, updatedAt: now } as Product)
     }

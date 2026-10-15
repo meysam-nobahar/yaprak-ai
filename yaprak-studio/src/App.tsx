@@ -1,3 +1,4 @@
+import { ErrorBoundary } from '@/components/Common/ErrorBoundary'
 import { lazy, Suspense, useEffect } from 'react'
 import type { ComponentType } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
@@ -27,6 +28,7 @@ const AssistantPage = page(() => import('./pages/admin/AssistantPage'), 'Assista
 const AdminAccountPage = page(() => import('./pages/admin/AdminAccountPage'), 'AdminAccountPage')
 const QuotesPage = page(() => import('./pages/admin/QuotesPage'), 'QuotesPage')
 const PublicQuotePage = page(() => import('./pages/PublicQuotePage'), 'PublicQuotePage')
+const HealthPage = page(() => import('./pages/admin/HealthPage'), 'HealthPage')
 const SettingsPage = page(() => import('./pages/admin/SettingsPage'), 'SettingsPage')
 
 /** New route = new page: start at the top instead of inheriting the previous scroll position. */
@@ -36,11 +38,17 @@ function ScrollToTop() {
   return null
 }
 
+/** A crashing page shows a recoverable message instead of a white screen, and clears when the route changes. */
+function RouteBoundary({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation()
+  return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>
+}
+
 function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <Suspense fallback={<PageFallback />}>
+      <RouteBoundary><Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<Navigate to="/start" replace />} />
           <Route path="/start" element={<UploadRoomPage />} />
@@ -62,6 +70,7 @@ function App() {
             <Route path="collections" element={<CollectionsPage />} />
             <Route path="projects" element={<ProjectsPage />} />
             <Route path="quotes" element={<QuotesPage />} />
+            <Route path="health" element={<HealthPage />} />
             <Route path="assistant" element={<AssistantPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="account" element={<AdminAccountPage />} />
@@ -69,7 +78,7 @@ function App() {
 
           <Route path="*" element={<Navigate to="/start" replace />} />
         </Routes>
-      </Suspense>
+      </Suspense></RouteBoundary>
       <Toaster />
     </BrowserRouter>
   )

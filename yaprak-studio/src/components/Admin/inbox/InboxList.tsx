@@ -27,10 +27,9 @@ interface Props {
   onFilter: (next: Partial<InboxFilter>) => void
   selectedId: string | null
   onSelect: (id: string) => void
-  now: number
 }
 
-export function InboxList({ items, counts, filter, onFilter, selectedId, onSelect, now }: Props) {
+export function InboxList({ items, counts, filter, onFilter, selectedId, onSelect }: Props) {
   const status = filter.status === 'open' ? 'all' : filter.status
   return (
     <div className="flex min-h-0 flex-col">
@@ -47,6 +46,12 @@ export function InboxList({ items, counts, filter, onFilter, selectedId, onSelec
             <SelectItem value="none">بدون مسئول</SelectItem>
           </SelectContent>
         </Select>
+        {(counts?.atRisk ?? 0) > 0 || filter.risk ? (
+          <button type="button" aria-pressed={filter.risk} onClick={() => onFilter({ risk: !filter.risk })} className={cn('flex h-10 cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 text-label font-semibold transition-colors', filter.risk ? 'border-error bg-error text-white' : 'border-error/40 bg-error/5 text-error hover:bg-error/10')}>
+            <span className="flex items-center gap-2"><Clock3 className="size-4" aria-hidden /> فقط گفتگوهای در خطر</span>
+            <span className="rounded-full bg-white/25 px-2 text-[11px] leading-5">{toFa(counts?.atRisk ?? 0)}</span>
+          </button>
+        ) : null}
         <div role="tablist" aria-label="وضعیت گفتگو" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {TABS.map((t) => {
             const n = counts?.[t.value] ?? 0
@@ -81,7 +86,7 @@ export function InboxList({ items, counts, filter, onFilter, selectedId, onSelec
           </li>
         )}
         {items?.map((c) => {
-          const wait = waitingFor(c, now)
+          const wait = waitingFor(c)
           const meta = STATUS_META[c.status]
           const name = displayName(c)
           const selected = c.id === selectedId
@@ -114,7 +119,8 @@ export function InboxList({ items, counts, filter, onFilter, selectedId, onSelec
                       <span className={cn('size-1.5 rounded-full', meta.dot)} aria-hidden />
                       {meta.label}
                     </span>
-                    {wait && <span className={cn('flex items-center gap-1 text-[11px]', wait.late ? 'font-semibold text-error' : 'text-text-muted')}><Clock3 className="size-3" aria-hidden /> {wait.text} انتظار</span>}
+                    {wait && <span title={wait.hint} className={cn('flex items-center gap-1 text-[11px]', wait.critical ? 'rounded-full bg-error px-2 py-0.5 font-bold text-white' : wait.late ? 'rounded-full bg-error/10 px-2 py-0.5 font-semibold text-error' : 'text-text-muted')}><Clock3 className="size-3" aria-hidden /> {wait.text} انتظار{wait.late ? ' · دیر شده' : ''}</span>}
+                    {c.status === 'waiting_human' && !c.assignedName && <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[11px] font-semibold text-warning">بدون مسئول</span>}
                     {c.assignedName && <span className="ms-auto truncate text-[11px] text-text-muted">{c.assignedName}</span>}
                   </span>
                 </span>

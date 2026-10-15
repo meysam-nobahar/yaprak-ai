@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Archive, FileUp, MoreHorizontal, PackageOpen, Pencil, Plus, RotateCcw, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import { AdminPage } from '@/components/Admin/AdminPage'
@@ -63,6 +64,14 @@ export function ProductsPage() {
   )
 
   const open = (p: Product | null) => { setEditing(p); setSheetOpen(true) }
+  const [params, setParams] = useSearchParams()
+  const wanted = params.get('edit')
+  useEffect(() => {
+    if (!wanted || !products) return
+    const p = products.find((x) => x.id === wanted)
+    if (p) { setEditing(p); setSheetOpen(true) }
+    setParams({}, { replace: true })
+  }, [wanted, products, setParams])
   const upsert = (p: Product) => setProducts((l) => (l?.some((x) => x.id === p.id) ? l.map((x) => (x.id === p.id ? p : x)) : [p, ...(l ?? [])]))
 
   const toggleArchive = async (p: Product) => {

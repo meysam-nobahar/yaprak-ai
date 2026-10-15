@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useNavigate } from 'react-router-dom'
 import { Layers, Plus, Search, SwatchBook } from 'lucide-react'
 import { AdminPage } from '@/components/Admin/AdminPage'
@@ -37,6 +38,14 @@ export function FabricsPage() {
   }, [fabrics, query, collection])
 
   const open = (f: Fabric | null) => { setEditing(f); setSheetOpen(true) }
+  const [params, setParams] = useSearchParams()
+  const wanted = params.get('edit')
+  useEffect(() => {
+    if (!wanted || !fabrics) return
+    const f = fabrics.find((x) => x.id === wanted)
+    if (f) { setEditing(f); setSheetOpen(true) }
+    setParams({}, { replace: true })
+  }, [wanted, fabrics, setParams])
   const upsert = (f: Fabric) => setFabrics((l) => (l?.some((x) => x.id === f.id) ? l.map((x) => (x.id === f.id ? f : x)) : [...(l ?? []), f]))
   const countIn = (id: string) => (fabrics ?? []).filter((f) => f.collectionId === id).length
   const loose = (fabrics ?? []).filter((f) => !collections.some((c) => c.id === f.collectionId)).length

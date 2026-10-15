@@ -57,6 +57,15 @@ export interface AuthSettings {
   signupMessage: string
 }
 
+export interface OpsSettings {
+  slaMinutes: number
+  slaCriticalMinutes: number
+  slaWorkingHoursOnly: boolean
+  autoAssignHandoffs: boolean
+  autoAssignCustomers: boolean
+  requireCompleteCatalog: boolean
+}
+
 export interface SmsView {
   provider: 'smsir' | 'mock'
   providerSource: 'admin' | 'env'
@@ -129,6 +138,7 @@ export interface AssistantView extends AssistantConfig {
 
 export interface AdminSettings {
   openrouter: OpenRouterView
+  ops: OpsSettings
   auth: AuthSettings
   sms: SmsView
   assistant: AssistantView
@@ -153,6 +163,7 @@ export interface SettingsPatch {
     analysisModel?: string | null
   }
   auth?: Partial<AuthSettings>
+  ops?: Partial<OpsSettings>
   /** `null` puts every assistant setting back to the defaults. */
   assistant?: Partial<AssistantConfig> | null
   sms?: { provider?: 'smsir' | 'mock' | null; apiKey?: string | null; lineNumber?: number | null; templateId?: number | null; paramName?: string | null }
