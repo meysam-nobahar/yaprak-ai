@@ -140,7 +140,7 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
           {view.source && <Badge variant="secondary" className="h-6 rounded-full px-3 text-caption">{view.source}</Badge>}
           {view.registeredBy && <Badge variant="outline" className="h-6 rounded-full px-3 text-caption">ثبت‌شده توسط {view.registeredBy.name}</Badge>}
         </div>
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 [&>*]:min-w-0">
           <Button asChild variant="outline" size="sm" className="flex-1"><a href={`tel:${view.phone}`}><Phone data-icon="inline-start" aria-hidden /> تماس</a></Button>
           {API_ENABLED && <SendSmsDialog customer={view} onSent={() => void load()} />}
           {API_ENABLED && <SendWhatsAppDialog customer={view} onSent={() => void load()} />}
@@ -156,12 +156,12 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
       </section>
 
       <Tabs defaultValue="overview" dir="rtl" className="gap-5">
-        <TabsList variant="line" className="grid w-full grid-cols-5 border-b border-border-soft p-0 group-data-horizontal/tabs:h-12">
-          <TabsTrigger value="overview" className="h-12 gap-1.5 px-1 text-[13px]"><UserRound className="size-4" aria-hidden /> نمای کلی</TabsTrigger>
-          <TabsTrigger value="quotes" className="h-12 gap-1.5 px-1 text-[13px]"><ReceiptText className="size-4" aria-hidden /> پیش‌فاکتور</TabsTrigger>
-          <TabsTrigger value="history" className="h-12 gap-1.5 px-1 text-[13px]"><History className="size-4" aria-hidden /> سوابق</TabsTrigger>
-          <TabsTrigger value="previews" className="h-12 gap-1.5 px-1 text-[13px]"><ImageIcon className="size-4" aria-hidden /> تصاویر</TabsTrigger>
-          <TabsTrigger value="notes" className="h-12 gap-1.5 px-1 text-[13px]"><StickyNote className="size-4" aria-hidden /> یادداشت</TabsTrigger>
+        <TabsList variant="line" className="grid w-full grid-cols-5 border-b border-border-soft p-0 group-data-horizontal/tabs:h-14">
+          <TabsTrigger value="overview" className="h-14 min-w-0 flex-col gap-1 px-0.5 text-[12px] leading-none"><UserRound className="size-4" aria-hidden /> نمای کلی</TabsTrigger>
+          <TabsTrigger value="quotes" className="h-14 min-w-0 flex-col gap-1 px-0.5 text-[12px] leading-none"><ReceiptText className="size-4" aria-hidden /> پیش‌فاکتور</TabsTrigger>
+          <TabsTrigger value="history" className="h-14 min-w-0 flex-col gap-1 px-0.5 text-[12px] leading-none"><History className="size-4" aria-hidden /> سوابق</TabsTrigger>
+          <TabsTrigger value="previews" className="h-14 min-w-0 flex-col gap-1 px-0.5 text-[12px] leading-none"><ImageIcon className="size-4" aria-hidden /> تصاویر</TabsTrigger>
+          <TabsTrigger value="notes" className="h-14 min-w-0 flex-col gap-1 px-0.5 text-[12px] leading-none"><StickyNote className="size-4" aria-hidden /> یادداشت</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="flex flex-col gap-6">

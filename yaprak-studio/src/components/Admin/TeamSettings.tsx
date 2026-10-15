@@ -99,12 +99,14 @@ export function TeamSettings() {
         {members?.map((m) => (
           <Card key={m.id} className="flex-row flex-wrap items-center gap-3 p-4">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-body-lg font-bold text-brand-green">{m.name.charAt(0)}</span>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="flex flex-wrap items-center gap-2"><span className="truncate text-body font-bold">{m.name}</span>{m.id === me?.id && <Badge variant="outline">شما</Badge>}{!m.active && <Badge variant="secondary">غیرفعال</Badge>}</span>
-              <bdi dir="ltr" className="w-fit text-start text-caption text-text-muted">{m.email}</bdi>
+            <div className="flex min-w-0 flex-1 basis-40 flex-col">
+              <span className="flex flex-wrap items-center gap-2"><span className="text-body font-bold">{m.name}</span>{m.id === me?.id && <Badge variant="outline">شما</Badge>}{!m.active && <Badge variant="secondary">غیرفعال</Badge>}</span>
+              <bdi dir="ltr" className="w-fit max-w-full break-all text-start text-caption text-text-muted">{m.email}</bdi>
             </div>
-            <Badge variant="secondary">{ROLE_LABEL[m.role]}</Badge>
-            <Button variant="outline" size="sm" onClick={() => setEdit(m)}><UserRoundCog data-icon="inline-start" aria-hidden /> ویرایش</Button>
+            <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between">
+              <Badge variant="secondary">{ROLE_LABEL[m.role]}</Badge>
+              <Button variant="outline" size="sm" onClick={() => setEdit(m)}><UserRoundCog data-icon="inline-start" aria-hidden /> ویرایش</Button>
+            </div>
           </Card>
         ))}
       </div>

@@ -73,7 +73,7 @@ export function DashboardPage() {
                     {k.delta !== 0 || ['new', 'done', 'booking', 'sales'].includes(k.id) ? <Delta value={k.delta} /> : null}
                   </div>
                   <div className="flex flex-col gap-1">
-                    <span className="flex items-baseline gap-1.5"><span className="text-h1 font-extrabold leading-none">{k.unit ? k.value.toLocaleString('fa-IR') : toFa(k.value)}</span>{k.unit && <span className="text-caption text-text-muted">{k.unit}</span>}</span>
+                    <span className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"><span className={cn('font-extrabold leading-none', k.unit ? 'text-h2' : 'text-h1')}>{k.unit ? k.value.toLocaleString('fa-IR') : toFa(k.value)}</span>{k.unit && <span className="text-caption text-text-muted">{k.unit}</span>}</span>
                     <span className="text-label font-semibold">{k.label}</span>
                     <span className="text-caption text-text-muted">{k.hint}</span>
                   </div>
@@ -113,11 +113,13 @@ export function DashboardPage() {
               const max = Math.max(funnel[0]?.count ?? 0, 1)
               return (
                 <Link key={f.id} to={f.href} className="group flex flex-col gap-1.5 rounded-lg p-2 -mx-2 transition-colors hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-brand-green">
-                  <div className="flex items-center justify-between gap-2 text-label">
-                    <span className="font-semibold">{f.label}</span>
-                    <span className="flex items-center gap-2 text-text-secondary">
-                      <span className="font-bold text-text-primary">{toFa(f.count)}</span>
-                      {i > 0 && <span className="text-caption">({toFa(f.stepRate)}٪ از مرحلهٔ قبل)</span>}
+                  <div className="flex items-start justify-between gap-3 text-label">
+                    <span className="flex min-w-0 flex-col">
+                      <span className="font-semibold">{f.label}</span>
+                      {i > 0 && <span className="text-caption text-text-muted">{toFa(f.stepRate)}٪ از مرحلهٔ قبل</span>}
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2 text-text-secondary">
+                      <span className="text-body font-bold text-text-primary">{toFa(f.count)}</span>
                       <ArrowLeft className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
                     </span>
                   </div>

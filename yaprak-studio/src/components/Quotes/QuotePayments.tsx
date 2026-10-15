@@ -69,7 +69,7 @@ export function QuotePayments({ quote, onChange }: { quote: Quote; onChange: (q:
   const stateLabel = sum.state === 'paid' ? 'تسویه شده' : sum.state === 'partial' ? 'بخشی پرداخت شده' : 'پرداختی نشده'
 
   return (
-    <section aria-label="پرداخت‌ها" className="flex flex-col gap-3 border-t border-border-soft bg-surface px-6 py-4">
+    <section aria-label="پرداخت‌ها" className="mx-auto mt-4 flex w-full max-w-[148mm] flex-col gap-3 rounded-xl border border-border-soft bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="flex items-center gap-2 text-label font-bold"><Banknote className="size-4 text-brand-green" aria-hidden /> پرداخت‌ها <Badge variant={sum.state === 'paid' ? 'default' : 'secondary'}>{stateLabel}</Badge></h3>
         {canPay && (
@@ -80,7 +80,7 @@ export function QuotePayments({ quote, onChange }: { quote: Quote; onChange: (q:
         )}
       </div>
 
-      <dl className="grid grid-cols-3 gap-2 text-center">
+      <dl className="grid grid-cols-1 gap-2 text-center min-[420px]:grid-cols-3">
         {([['جمع پیش‌فاکتور', quote.totals.total], ['دریافت‌شده', sum.paid], ['باقی‌مانده', sum.remaining]] as const).map(([l, v]) => (
           <div key={l} className="rounded-lg border border-border-soft p-2"><dt className="text-caption text-text-muted">{l}</dt><dd className="text-body font-bold">{formatToman(v)} <span className="text-caption font-normal text-text-muted">تومان</span></dd></div>
         ))}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { CircleCheck, CreditCard, FileX2, Printer, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
+import { FitSheet } from '@/components/Quotes/FitSheet'
 import { QuotePrintCopy, QuoteSheet, printQuote } from '@/components/Quotes/QuoteSheet'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -74,8 +75,8 @@ export function PublicQuotePage() {
                 {!quote.payOnline && quote.payment.remaining > 0 && <p className="text-center text-caption text-text-muted">برای پرداخت با فروشگاه هماهنگ کنید{quote.template.seller.phone ? ' (' + toFa(quote.template.seller.phone) + ')' : ''}.</p>}
               </section>
             )}
-            <div className="overflow-x-auto pb-2">
-              <QuoteSheet quote={quote} template={quote.template} />
+            <div className="pb-2">
+              <FitSheet><QuoteSheet quote={quote} template={quote.template} className="max-w-none" /></FitSheet>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <Button size="lg" onClick={() => printQuote(quote.template.orientation)}><Printer data-icon="inline-start" aria-hidden /> چاپ یا ذخیره PDF</Button>

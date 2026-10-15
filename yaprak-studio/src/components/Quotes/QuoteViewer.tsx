@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { BadgeCheck, ChevronDown, Copy, FilePenLine, Link2, MessageCircle, MessageSquareText, Printer, RotateCcw, Send, Share2, Trash2, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { ToneBadge } from '@/components/Admin/ToneBadge'
+import { FitSheet } from '@/components/Quotes/FitSheet'
 import { QuoteEditor } from '@/components/Quotes/QuoteEditor'
 import { useWhatsAppEnabled } from '@/services/whatsapp.service'
 import { QuotePayments } from '@/components/Quotes/QuotePayments'
@@ -118,13 +119,12 @@ export function QuoteViewer({ quoteId, onClose, onChanged, onOpen }: Props) {
           <div className="min-h-0 flex-1 overflow-auto bg-surface-soft p-4 sm:p-6">
             {failed && <p role="alert" className="rounded-lg bg-error/10 p-4 text-label text-error">{failed}</p>}
             {!quote && !failed && <Skeleton className="mx-auto h-[420px] w-full max-w-[148mm] rounded-lg" />}
-            {quote && settings && <QuoteSheet quote={quote} template={settings.template} />}
+            {quote && settings && <FitSheet><QuoteSheet quote={quote} template={settings.template} className="max-w-none" /></FitSheet>}
+            {quote && <QuotePayments quote={quote} onChange={(q) => { setQuote(q); onChanged() }} />}
           </div>
 
-          {quote && <QuotePayments quote={quote} onChange={(q) => { setQuote(q); onChanged() }} />}
-
           {quote && settings && (
-            <div className="flex flex-wrap gap-2 border-t border-border-soft bg-surface px-6 py-4">
+            <div className="grid grid-cols-2 gap-2 border-t border-border-soft bg-surface px-4 py-4 sm:flex sm:flex-wrap sm:px-6 [&>*]:min-w-0 max-sm:[&>*]:w-full">
               {canEdit && <Button onClick={() => setEditing(true)}><FilePenLine data-icon="inline-start" aria-hidden /> ویرایش</Button>}
               {canEdit && <Button variant="outline" disabled={busy !== null} onClick={() => void setStatus('sent', 'به‌عنوان ارسال‌شده ثبت شد')}>{busy === 'sent' ? <Spinner data-icon="inline-start" /> : <Send data-icon="inline-start" aria-hidden />} ثبت به‌عنوان ارسال‌شده</Button>}
               {(status === 'sent' || status === 'viewed') && (
@@ -156,7 +156,7 @@ export function QuoteViewer({ quoteId, onClose, onChanged, onOpen }: Props) {
               <Button variant="outline" disabled={busy !== null} onClick={() => void run('copy', async () => { const c = await quotesService.duplicate(quote.id); onChanged(); toast.success(`کپی ساخته شد: ${toFa(c.number)}`); onOpen(c.id) })}>
                 {busy === 'copy' ? <Spinner data-icon="inline-start" /> : <Copy data-icon="inline-start" aria-hidden />} کپی
               </Button>
-              {canEdit && <Button variant="ghost" className="ms-auto text-error hover:text-error" onClick={() => setConfirmDelete(true)}><Trash2 data-icon="inline-start" aria-hidden /> حذف</Button>}
+              {canEdit && <Button variant="ghost" className="text-error hover:text-error sm:ms-auto" onClick={() => setConfirmDelete(true)}><Trash2 data-icon="inline-start" aria-hidden /> حذف</Button>}
             </div>
           )}
         </DialogContent>

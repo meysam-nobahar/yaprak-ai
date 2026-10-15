@@ -383,8 +383,8 @@ export function AssistantSettings() {
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border-soft bg-card/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-card/80">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
-          <p className={cn('text-label', dirty ? 'font-semibold text-warning' : 'text-text-muted')} role="status">{dirty ? 'تغییرهای ذخیره‌نشده دارید.' : saved.isDefault ? 'تنظیمات پیش‌فرض فعال است.' : 'همهٔ تغییرها ذخیره شده است.'}</p>
-          <div className="flex items-center gap-2">
+          <p className={cn('min-w-0 text-label', dirty ? 'font-semibold text-warning' : 'text-text-muted')} role="status">{dirty ? 'تغییرهای ذخیره‌نشده دارید.' : saved.isDefault ? 'تنظیمات پیش‌فرض فعال است.' : 'همهٔ تغییرها ذخیره شده است.'}</p>
+          <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>button]:flex-1">
             <Button variant="outline" onClick={() => setConfirmReset(true)} disabled={resetting || saved.isDefault}>{resetting ? <Spinner data-icon="inline-start" /> : <RotateCcw data-icon="inline-start" aria-hidden />} بازگشت به پیش‌فرض</Button>
             <Button variant="outline" onClick={() => settings && hydrate(settings)} disabled={!dirty}>لغو تغییرها</Button>
             <Button onClick={save} disabled={!dirty || saving}>{saving ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden />} ذخیره</Button>
