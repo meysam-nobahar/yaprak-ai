@@ -27,7 +27,7 @@ const under = (...prefixes: string[]) => (_m: string, path: string) => prefixes.
 const RULES: Rule[] = [
   {
     roles: ['admin'],
-    match: under('/api/admin/settings', '/api/admin/messaging', '/api/admin/openrouter', '/api/admin/prompt', '/api/admin/audit', '/api/admin/system', '/api/admin/assistant/prompt', '/api/admin/assistant/preview'),
+    match: under('/api/admin/settings', '/api/admin/messaging', '/api/admin/openrouter', '/api/admin/prompt', '/api/admin/audit', '/api/admin/system', '/api/admin/assistant/prompt', '/api/admin/assistant/preview', '/api/admin/whatsapp/settings', '/api/admin/whatsapp/key'),
   },
   { roles: ['admin'], match: (m, p) => WRITE.has(m) && p.startsWith('/api/admin/team') },
   {
@@ -51,6 +51,8 @@ const AREAS: { label: string; method: string; path: string }[] = [
   { label: 'رزرو مشاوره (تأیید، جابه‌جایی)', method: 'PATCH', path: '/api/admin/bookings/x' },
   { label: 'دیدن کاتالوگ (محصول، پارچه)', method: 'GET', path: '/api/admin/products' },
   { label: 'ویرایش محصول، پارچه و دسته‌بندی', method: 'PUT', path: '/api/admin/products/x' },
+  { label: 'ارسال با واتس‌اپ (پیام، تصویر، پیش‌فاکتور)', method: 'POST', path: '/api/admin/whatsapp/send' },
+  { label: 'تنظیمات و اتصال واتس‌اپ', method: 'PUT', path: '/api/admin/whatsapp/settings' },
   { label: 'پیامک انبوه', method: 'POST', path: '/api/admin/sms/send' },
   { label: 'بایگانی پروژه', method: 'POST', path: '/api/admin/projects/x/archive' },
   { label: 'تنظیمات برگه‌ی پیش‌فاکتور', method: 'PUT', path: '/api/admin/quotes/settings' },

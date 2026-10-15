@@ -31,6 +31,8 @@ import type { Ctx } from './routes/context'
 import { purgeGuestData } from './ops/retention'
 import { registerPublic } from './routes/public'
 import { registerBookingsPublic } from './routes/bookings'
+import { registerWhatsAppGateway } from './routes/whatsapp'
+import { WhatsAppService } from './whatsapp/service'
 import { registerQuotesPublic } from './routes/quotes'
 import type { Storage } from './storage'
 
@@ -108,10 +110,12 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
   const otp = new OtpService({ db, sms, policy: () => settings.effective().auth, secret: config.JWT_SECRET })
   const chat = deps.chat ?? new DynamicChat(settings)
   const conversations = new ConversationService(db, settings, chat)
-  const ctx: Ctx = { config, db, storage, jobs, chat, settings, sms, otp, conversations, messaging }
+  const whatsapp = new WhatsAppService(db)
+  const ctx: Ctx = { config, db, storage, jobs, chat, settings, sms, otp, conversations, messaging, whatsapp }
   registerPublic(app, ctx)
   registerQuotesPublic(app, ctx)
   registerBookingsPublic(app, ctx)
+  registerWhatsAppGateway(app, ctx)
   registerAdmin(app, ctx)
   registerCustomers(app, ctx)
   registerChat(app, ctx)

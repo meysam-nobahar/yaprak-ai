@@ -3,6 +3,7 @@ import { BadgeCheck, ChevronDown, Copy, FilePenLine, Link2, MessageCircle, Messa
 import { toast } from 'sonner'
 import { ToneBadge } from '@/components/Admin/ToneBadge'
 import { QuoteEditor } from '@/components/Quotes/QuoteEditor'
+import { useWhatsAppEnabled } from '@/services/whatsapp.service'
 import { QuotePayments } from '@/components/Quotes/QuotePayments'
 import { QuotePrintCopy, QuoteSheet, printQuote } from '@/components/Quotes/QuoteSheet'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
@@ -36,6 +37,7 @@ export function QuoteViewer({ quoteId, onClose, onChanged, onOpen }: Props) {
   const [busy, setBusy] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const waOn = useWhatsAppEnabled()
 
   const load = useCallback(async (id: string) => {
     try {
@@ -90,6 +92,8 @@ export function QuoteViewer({ quoteId, onClose, onChanged, onOpen }: Props) {
         } catch {
           toast.message('کپی خودکار نشد', { description: r.url })
         }
+      } else if (channel === 'wa') {
+        toast.success('در صف واتس‌اپ قرار گرفت', { description: 'چند ثانیه بعد برای مشتری می‌رود.' })
       } else {
         toast.success(channel === 'sms' ? 'پیامک ارسال شد' : 'با بله ارسال شد')
       }
@@ -140,6 +144,7 @@ export function QuoteViewer({ quoteId, onClose, onChanged, onOpen }: Props) {
                   <DropdownMenuContent align="start" className="w-60">
                     <DropdownMenuItem onSelect={() => void share('sms')}><MessageSquareText aria-hidden /> پیامک به {toFa(quote.customer.phone)}</DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => void share('bale')}><MessageCircle aria-hidden /> بله (اگر ربات را وصل کرده)</DropdownMenuItem>
+                    {waOn && <DropdownMenuItem onSelect={() => void share('wa')}><MessageCircle aria-hidden /> واتس‌اپ (ارسال خودکار)</DropdownMenuItem>}
                     <DropdownMenuItem onSelect={() => void share('whatsapp')}><MessageCircle aria-hidden /> واتس‌اپ</DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => void share('rubika')}><Send aria-hidden /> روبیکا (کپی متن)</DropdownMenuItem>
                     <DropdownMenuSeparator />

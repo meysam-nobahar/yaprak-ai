@@ -1,0 +1,7 @@
+WhatsApp sending through a separate gateway service with an outbox
+
+- API: waOutbox/waConfig tables, admin routes (status, settings, key, outbox, send, send-preview, cancel, retry) and key-protected gateway routes; server-side speed limits, retries, lease recovery, dedupe, daily cap
+- yaprak-wa: open-wa gateway loop and client (Docker), contract tested against the real API with a fake WhatsApp
+- Panel: Settings tab, customer WhatsApp dialog, send a finished preview as a picture, quote share via WhatsApp, history and audit entries
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

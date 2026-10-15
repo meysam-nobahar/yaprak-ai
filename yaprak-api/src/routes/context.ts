@@ -11,6 +11,7 @@ import type { MessagingService } from '../messaging/service'
 import type { OtpService } from '../sms/otp'
 import type { SmsProvider } from '../sms/types'
 import type { Storage } from '../storage'
+import type { WhatsAppService } from '../whatsapp/service'
 
 export interface Ctx {
   config: Config
@@ -23,6 +24,7 @@ export interface Ctx {
   otp: OtpService
   conversations: ConversationService
   messaging: MessagingService
+  whatsapp: WhatsAppService
 }
 
 const CLIENT_ID = /^[A-Za-z0-9-]{8,64}$/

@@ -14,7 +14,7 @@ import type { Ctx } from './context'
 const CreateSchema = QuoteInputSchema.extend({ customerId: z.string().min(1) })
 
 /** Team side of quotes. The permission table lets every team member write quotes; only admin/manager change the sheet settings. */
-export function registerQuotesAdmin(admin: FastifyInstance, { db, config, sms, messaging }: Ctx) {
+export function registerQuotesAdmin(admin: FastifyInstance, { db, config, sms, messaging, whatsapp }: Ctx) {
   const by = (req: { adminUser?: { id: string; name: string } }) => ({ id: req.adminUser?.id ?? 'unknown', name: req.adminUser?.name || 'تیم' })
   const find = (id: string) => {
     const q = db.quotes.get(id)
@@ -67,7 +67,7 @@ export function registerQuotesAdmin(admin: FastifyInstance, { db, config, sms, m
    * the text for the team member to send themselves. Sharing a draft marks it as sent.
    */
   admin.post<{ Params: { id: string } }>('/api/admin/quotes/:id/share', async (req) => {
-    const { channel } = z.object({ channel: z.enum(['sms', 'bale', 'whatsapp', 'rubika', 'link']) }).parse(req.body)
+    const { channel } = z.object({ channel: z.enum(['sms', 'bale', 'whatsapp', 'wa', 'rubika', 'link']) }).parse(req.body)
     let q = db.quotes.get(req.params.id)
     if (!q) throw notFound('پیش‌فاکتور پیدا نشد.')
     const status = effectiveStatus(q)
@@ -87,6 +87,9 @@ export function registerQuotesAdmin(admin: FastifyInstance, { db, config, sms, m
         if (e instanceof AppError) throw e
         throw new AppError(502, 'SMS_FAILED', 'ارسال پیامک انجام نشد؛ تنظیمات پیامک را بررسی کنید.')
       }
+    } else if (channel === 'wa') {
+      // goes through the WhatsApp outbox; the gateway sends it a moment later
+      whatsapp.enqueue({ customerId: q.customerId, kind: 'text', text, by: by(req), about: `پیش‌فاکتور ${q.number}` })
     } else if (channel === 'bale') {
       const r = await messaging.sendToCustomer(q.customerId, text, 'bale')
       if (r === 'not-linked') throw conflict('NOT_LINKED', 'این مشتری ربات بله را وصل نکرده است.')
@@ -94,7 +97,7 @@ export function registerQuotesAdmin(admin: FastifyInstance, { db, config, sms, m
       delivered = true
     }
 
-    const label = { sms: 'پیامک', bale: 'بله', whatsapp: 'واتس‌اپ', rubika: 'روبیکا', link: 'لینک' }[channel]
+    const label = { sms: 'پیامک', bale: 'بله', whatsapp: 'واتس‌اپ', wa: 'واتس‌اپ (ارسال خودکار)', rubika: 'روبیکا', link: 'لینک' }[channel]
     if (channel !== 'link') pushHistory(db, q.customerId, { kind: 'quote', text: `پیش‌فاکتور ${q.number} با ${label} ${delivered ? 'ارسال شد' : 'آماده‌ی ارسال شد'}`, by: who })
     if (q.status === 'draft' && channel !== 'link') q = changeStatus(db, q, 'sent', who)
     return { url, text, delivered, quote: adminView(q) }

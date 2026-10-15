@@ -17,6 +17,7 @@ import { CustomerTimeline } from '@/components/Admin/crm/CustomerTimeline'
 import { StaffPreviewDialog } from '@/components/Admin/crm/StaffPreviewDialog'
 import { PreviewGallery } from '@/components/Admin/crm/PreviewGallery'
 import { SendSmsDialog } from '@/components/Admin/crm/SendSmsDialog'
+import { SendWhatsAppDialog } from '@/components/Admin/crm/SendWhatsAppDialog'
 import { MemoryEditor } from '@/components/Admin/inbox/MemoryEditor'
 import { StageStepper } from '@/components/Admin/crm/StageStepper'
 import { avatarTint, dateFa } from '@/components/Admin/crm/crm-utils'
@@ -142,6 +143,7 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
         <div className="flex gap-2">
           <Button asChild variant="outline" size="sm" className="flex-1"><a href={`tel:${view.phone}`}><Phone data-icon="inline-start" aria-hidden /> تماس</a></Button>
           {API_ENABLED && <SendSmsDialog customer={view} onSent={() => void load()} />}
+          {API_ENABLED && <SendWhatsAppDialog customer={view} onSent={() => void load()} />}
           <Button variant="outline" size="sm" className="flex-1" onClick={() => { void navigator.clipboard?.writeText(view.phone); toast.success('شماره کپی شد') }}>
             <Copy data-icon="inline-start" aria-hidden /> کپی
           </Button>
@@ -264,7 +266,7 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
         <TabsContent value="previews">
           <div className="flex flex-col gap-4">
             {API_ENABLED && <Button variant="outline" className="w-full sm:w-fit" onClick={() => setBuildingPreview(true)}><Sparkles data-icon="inline-start" aria-hidden /> ساخت پیش‌نمایش برای این مشتری</Button>}
-            {detail ? <PreviewGallery items={detail.previewList} /> : <Skeleton className="h-48 rounded-lg" />}
+            {detail ? <PreviewGallery items={detail.previewList} customerId={view.id} /> : <Skeleton className="h-48 rounded-lg" />}
           </div>
           <StaffPreviewDialog open={buildingPreview} onOpenChange={setBuildingPreview} customer={{ id: view.id, name: view.name }} onDone={() => void load()} />
         </TabsContent>

@@ -13,6 +13,7 @@ import { registerMessagingAdmin } from './messaging'
 import { makeAdminGuard } from './auth-guard'
 import { registerTeamAdmin } from './team'
 import { registerBookingsAdmin } from './bookings'
+import { registerWhatsAppAdmin } from './whatsapp'
 import { registerQuotesAdmin } from './quotes'
 import { registerStaffPreview } from './staff-preview'
 import { registerOpsAdmin } from './ops'
@@ -114,6 +115,7 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
     registerTeamAdmin(admin, ctx)
     registerQuotesAdmin(admin, ctx)
     registerBookingsAdmin(admin, ctx)
+    registerWhatsAppAdmin(admin, ctx)
     registerStaffPreview(admin, ctx)
     registerOpsAdmin(admin, ctx)
 

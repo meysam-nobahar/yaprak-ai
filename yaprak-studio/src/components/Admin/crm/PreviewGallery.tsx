@@ -1,5 +1,9 @@
 import { useState } from 'react'
-import { ImageOff, Loader2 } from 'lucide-react'
+import { ImageOff, Loader2, MessageCircle } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import { useWhatsAppEnabled, whatsappService } from '@/services/whatsapp.service'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { dateTimeFa } from '@/components/Admin/crm/crm-utils'
 import type { PreviewItem } from '@/types/admin'
@@ -23,8 +27,23 @@ function Frame({ src, label, className }: { src: string | null; label: string; c
 }
 
 /** The room photo next to what the customer got, one pair per preview. */
-export function PreviewGallery({ items }: { items: PreviewItem[] }) {
+export function PreviewGallery({ items, customerId }: { items: PreviewItem[]; customerId?: string }) {
   const [open, setOpen] = useState<PreviewItem | null>(null)
+  const waOn = useWhatsAppEnabled()
+  const [sending, setSending] = useState(false)
+  const sendWa = async (p: PreviewItem) => {
+    if (!customerId) return
+    setSending(true)
+    try {
+      await whatsappService.sendPreview(p.id, customerId)
+      toast.success('تصویر در صف واتس‌اپ قرار گرفت')
+      setOpen(null)
+    } catch (e) {
+      toast.error('ارسال نشد', { description: e instanceof Error ? e.message : undefined })
+    } finally {
+      setSending(false)
+    }
+  }
   if (items.length === 0) return <p className="rounded-lg bg-surface-soft p-4 text-label text-text-secondary">این مشتری هنوز پیش‌نمایشی نساخته است.</p>
   return (
     <>
@@ -64,6 +83,11 @@ export function PreviewGallery({ items }: { items: PreviewItem[] }) {
             <div className="grid gap-2 sm:grid-cols-2">
               <Frame src={open.before} label="قبل" className="rounded-lg" />
               <Frame src={open.after} label="بعد" className="rounded-lg" />
+            </div>
+          )}
+          {open && waOn && customerId && open.status === 'succeeded' && open.after && (
+            <div className="flex justify-end">
+              <Button disabled={sending} onClick={() => void sendWa(open)}>{sending ? <Spinner data-icon="inline-start" /> : <MessageCircle data-icon="inline-start" aria-hidden />} ارسال این تصویر با واتس‌اپ</Button>
             </div>
           )}
         </DialogContent>

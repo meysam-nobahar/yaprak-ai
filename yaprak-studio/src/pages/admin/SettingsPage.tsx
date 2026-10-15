@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bell, Bot, CalendarClock, ClipboardList, FileText, Gauge, MessageSquareText, Plug, SlidersHorizontal, Sparkles, Users } from 'lucide-react'
+import { Bell, Bot, CalendarClock, MessageCircle, ClipboardList, FileText, Gauge, MessageSquareText, Plug, SlidersHorizontal, Sparkles, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { AdminPage } from '@/components/Admin/AdminPage'
 import { AiSettings } from '@/components/Admin/AiSettings'
@@ -11,6 +11,7 @@ import { BotSettings } from '@/components/Admin/BotSettings'
 import { ModelSettings } from '@/components/Admin/ModelSettings'
 import { LegalSettings } from '@/components/Admin/LegalSettings'
 import { OpsSettingsCard } from '@/components/Admin/OpsSettings'
+import { WhatsAppSettings } from '@/components/Admin/WhatsAppSettings'
 import { TeamSettings } from '@/components/Admin/TeamSettings'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
@@ -33,6 +34,7 @@ export function SettingsPage() {
           <TabsTrigger value="team" className="h-12 gap-2 px-5"><Users className="size-4" aria-hidden /> تیم</TabsTrigger>
           <TabsTrigger value="ops" className="h-12 gap-2 px-5"><Gauge className="size-4" aria-hidden /> پاسخ‌گویی</TabsTrigger>
           <TabsTrigger value="booking" className="h-12 gap-2 px-5"><CalendarClock className="size-4" aria-hidden /> رزرو و پرداخت</TabsTrigger>
+          <TabsTrigger value="whatsapp" className="h-12 gap-2 px-5"><MessageCircle className="size-4" aria-hidden /> واتس‌اپ</TabsTrigger>
           <TabsTrigger value="legal" className="h-12 gap-2 px-5"><FileText className="size-4" aria-hidden /> قوانین</TabsTrigger>
           <TabsTrigger value="ai" className="h-12 gap-2 px-5"><Sparkles className="size-4" aria-hidden /> هوش مصنوعی</TabsTrigger>
           <TabsTrigger value="assistant" className="h-12 gap-2 px-5"><Bot className="size-4" aria-hidden /> دستیار پاسخگو</TabsTrigger>
@@ -48,6 +50,8 @@ export function SettingsPage() {
         <TabsContent value="ops"><OpsSettingsCard /></TabsContent>
 
         <TabsContent value="booking"><BookingPaymentSettings /></TabsContent>
+
+        <TabsContent value="whatsapp"><WhatsAppSettings /></TabsContent>
 
         <TabsContent value="legal"><LegalSettings /></TabsContent>
 

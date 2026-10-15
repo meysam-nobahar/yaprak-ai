@@ -1,7 +1,7 @@
 import { API_ENABLED, apiFetch } from '@/lib/api'
 import type { PaymentInfo, PaymentMethod, Quote, QuoteInput, QuoteSettings, QuoteSheetData, QuoteStatus, QuoteSummary, QuoteTemplate } from '@/types/quotes'
 
-export type ShareChannel = 'sms' | 'bale' | 'whatsapp' | 'rubika' | 'link'
+export type ShareChannel = 'sms' | 'bale' | 'whatsapp' | 'wa' | 'rubika' | 'link'
 export interface ShareResult { url: string; text: string; delivered: boolean; quote: Quote }
 export interface PublicQuote extends QuoteSheetData {
   validDays: number

@@ -56,6 +56,11 @@ const RULES: Rule[] = [
   { method: 'PUT', match: /^\/api\/admin\/assistant\/?.*$/, text: 'تنظیم دستیار را تغییر داد' },
   { method: 'PUT', match: /^\/api\/admin\/messaging.*$/, text: 'تنظیم ربات را تغییر داد' },
   { method: 'POST', match: /^\/api\/admin\/messaging.*$/, text: 'تنظیم ربات را تغییر داد' },
+  { method: 'POST', match: /^\/api\/admin\/whatsapp\/send$/, text: 'پیام واتس‌اپ فرستاد' },
+  { method: 'POST', match: /^\/api\/admin\/whatsapp\/send-preview$/, text: 'تصویر پیش‌نمایش را با واتس‌اپ فرستاد' },
+  { method: 'PUT', match: /^\/api\/admin\/whatsapp\/settings$/, text: 'تنظیمات واتس‌اپ را تغییر داد' },
+  { method: 'POST', match: /^\/api\/admin\/whatsapp\/key$/, text: 'کلید اتصال واتس‌اپ را عوض کرد' },
+  { method: 'POST', match: /^\/api\/admin\/whatsapp\/[^/]+\/(cancel|retry)$/, text: 'پیام صف واتس‌اپ را لغو یا دوباره امتحان کرد' },
   { method: 'POST', match: /^\/api\/admin\/bookings.*$/, text: 'رزرو مشاوره را تغییر داد' },
   { method: 'PATCH', match: /^\/api\/admin\/bookings.*$/, text: 'رزرو مشاوره را تغییر داد' },
 ]

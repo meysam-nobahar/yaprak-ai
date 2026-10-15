@@ -42,7 +42,7 @@ export interface CrmCustomer {
   registeredBy?: { id: string; name: string }
 }
 
-export type TimelineKind = 'signup' | 'login' | 'preview' | 'stage' | 'owner' | 'tags' | 'sms' | 'note' | 'lead' | 'chat' | 'quote' | 'booking'
+export type TimelineKind = 'signup' | 'login' | 'preview' | 'stage' | 'owner' | 'tags' | 'sms' | 'note' | 'lead' | 'chat' | 'quote' | 'booking' | 'whatsapp'
 
 export interface TimelineEvent {
   id: string
