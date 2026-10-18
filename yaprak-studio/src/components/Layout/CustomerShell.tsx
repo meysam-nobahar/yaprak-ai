@@ -1,7 +1,8 @@
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Leaf } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
+import { Logo } from '@/components/Common/Logo'
 import { AccountMenu } from '@/components/Layout/AccountMenu'
 import { MobileNav } from '@/components/Layout/MobileNav'
 import { ChatDock } from '@/components/Customer/ChatDock'
@@ -63,12 +64,8 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
         <div className="ambient" aria-hidden><span /><span /><span /></div>
         <header className="sticky top-0 z-30 border-b border-border-soft bg-surface/80 backdrop-blur-xl sm:static sm:bg-surface/90">
           <div dir="ltr" className="flex h-14 items-center justify-between gap-3 px-3 sm:h-20 sm:px-8">
-            <Link to="/start" className="flex items-center gap-3 text-brand-green" aria-label="صفحه‌ی اول یاپراک">
-              <Leaf className="size-8 sm:size-9" strokeWidth={1.5} />
-              <span className="hidden flex-col leading-none sm:flex">
-                <span className="text-[26px] font-medium tracking-[0.22em]">YAPRAK</span>
-                <span className="mt-1 text-[10px] tracking-[0.32em] text-text-secondary">INTERIOR AI</span>
-              </span>
+            <Link to="/start" className="flex items-center" aria-label="صفحه‌ی اول یاپراک گالری">
+              <Logo className="h-9 sm:h-14" />
             </Link>
 
             <p dir="rtl" className="flex min-w-0 flex-col items-center leading-tight md:hidden" aria-live="polite">

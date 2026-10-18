@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Bell, CalendarClock, ChevronDown, FileText, HeartPulse, Home, Layers, Leaf, LogOut, MessageSquare, Package, PenLine, Search, Settings, Sparkles, UserRound, SwatchBook, Users,
+  Bell, CalendarClock, ChevronDown, FileText, HeartPulse, Home, Layers, LogOut, MessageSquare, Package, PenLine, Search, Settings, Sparkles, UserRound, SwatchBook, Users,
 } from 'lucide-react'
+import { Logo } from '@/components/Common/Logo'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
@@ -45,14 +46,10 @@ function initials(name: string) {
   return name.trim().charAt(0)
 }
 
-function Logo() {
+function BrandLink() {
   return (
-    <Link to="/admin" className="flex items-center gap-3 text-brand-green" aria-label="داشبورد یاپراک">
-      <Leaf className="size-8 shrink-0" strokeWidth={1.5} />
-      <span className="hidden flex-col leading-none sm:flex">
-        <span className="text-[24px] font-medium tracking-[0.22em]">YAPRAK</span>
-        <span className="mt-1 text-[9px] tracking-[0.32em] text-text-secondary">INTERIOR AI</span>
-      </span>
+    <Link to="/admin" className="flex items-center" aria-label="داشبورد یاپراک گالری">
+      <Logo className="h-9 sm:h-11" />
     </Link>
   )
 }
@@ -185,7 +182,7 @@ function AppSidebar({ user, onLogout }: { user: TeamMember; onLogout: () => void
 
   return (
     <Sidebar side="right" dir="rtl" className="top-16 h-[calc(100svh-4rem)]">
-      <div className="flex h-16 shrink-0 items-center border-b border-sidebar-border px-5 md:hidden"><Logo /></div>
+      <div className="flex h-16 shrink-0 items-center border-b border-sidebar-border px-5 md:hidden"><BrandLink /></div>
       <SidebarContent className="pt-4">
         <SidebarGroup>
           <SidebarGroupContent>
@@ -224,7 +221,7 @@ function Topbar({ user, onLogout, openSearch }: { user: TeamMember; onLogout: ()
   return (
     <header dir="ltr" className="sticky top-0 z-30 flex h-16 w-full items-center gap-3 border-b border-border-soft bg-surface/95 px-3 backdrop-blur sm:px-6">
       <SidebarTrigger className="size-11 md:hidden" aria-label="باز کردن منو" />
-      <Logo />
+      <BrandLink />
       <div className="flex-1" />
       <button
         type="button"

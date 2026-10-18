@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, BedDouble, Briefcase, Check, Eye, ImageOff, Sofa, Sparkles, Sun, TriangleAlert, UtensilsCrossed } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BedDouble, Briefcase, Check, Eye, ImageOff, Ruler, Sofa, Sparkles, Sun, TriangleAlert, UtensilsCrossed } from 'lucide-react'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { ActionBar } from '@/components/Layout/ActionBar'
 import { PageHeading } from '@/components/Layout/PageHeading'
 import { Segmented } from '@/components/Customer/ChoiceChips'
+import { NumberInput } from '@/components/Customer/NumberInput'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { catalogService } from '@/services/catalog.service'
@@ -88,13 +89,27 @@ export function ProfilePage() {
           <PageHeading
             eyebrow="مرحله‌ی ۲ از ۴"
             title="چند انتخاب سریع، بقیه‌اش با ما"
-            description="نوع مبل، سبک، نوع فضا و نور از قبل با رایج‌ترین حالت پر شده‌اند؛ اگر با اتاق شما نمی‌خواند عوضشان کنید. سؤال‌های دقیق‌تر را بعد از دیدن نتیجه می‌پرسیم."
+            description="اندازهٔ اتاق را بنویسید (اختیاری)؛ نوع مبل، سبک، نوع فضا و نور از قبل با رایج‌ترین حالت پر شده‌اند؛ اگر با اتاق شما نمی‌خواند عوضشان کنید. سؤال‌های دقیق‌تر را بعد از دیدن نتیجه می‌پرسیم."
           />
+
+          <section data-anim="block" aria-labelledby="q-size" className="flex flex-col gap-4">
+            <h2 id="q-size" className="flex items-center gap-3 text-h3 font-bold">
+              <span className="flex size-8 items-center justify-center rounded-full bg-brand-green text-label text-white">۱</span>
+              اندازهٔ اتاق شما چقدر است؟
+            </h2>
+            <Card className="gap-3 p-4">
+              <div className="grid grid-cols-2 gap-4">
+                <NumberInput label="طول (متر)" value={profile.dimensions.length} onChange={(length) => patch({ dimensions: { ...profile.dimensions, length } })} />
+                <NumberInput label="عرض (متر)" value={profile.dimensions.width} onChange={(width) => patch({ dimensions: { ...profile.dimensions, width } })} />
+              </div>
+              <p className="flex items-start gap-2 text-caption text-text-muted"><Ruler className="mt-0.5 size-4 shrink-0 text-brand-green" aria-hidden /> اختیاری، ولی مبل را با اندازهٔ درست‌تر پیشنهاد می‌دهیم. حدودی هم کافی است.</p>
+            </Card>
+          </section>
 
           {pickable.length > 0 && (
             <section data-anim="block" aria-labelledby="q-kind" className="flex flex-col gap-4">
               <h2 id="q-kind" className="flex items-center gap-3 text-h3 font-bold">
-                <span className="flex size-8 items-center justify-center rounded-full bg-brand-green text-label text-white">۱</span>
+                <span className="flex size-8 items-center justify-center rounded-full bg-brand-green text-label text-white">۲</span>
                 چه مبلی می‌خواهید؟
               </h2>
               <div role="radiogroup" aria-labelledby="q-kind" className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -127,7 +142,7 @@ export function ProfilePage() {
 
           <section data-anim="block" aria-labelledby="q-style" className="flex flex-col gap-4">
             <h2 id="q-style" className="flex items-center gap-3 text-h3 font-bold">
-              <span className="flex size-8 items-center justify-center rounded-full bg-brand-green text-label text-white">{pickable.length > 0 ? '۲' : '۱'}</span>
+              <span className="flex size-8 items-center justify-center rounded-full bg-brand-green text-label text-white">{pickable.length > 0 ? '۳' : '۲'}</span>
               کدام حال‌وهوا را بیشتر دوست دارید؟
             </h2>
             <div role="radiogroup" aria-labelledby="q-style" className="grid grid-cols-2 gap-3 md:grid-cols-3">

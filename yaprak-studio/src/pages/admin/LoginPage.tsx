@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, Leaf } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
+import { Logo } from '@/components/Common/Logo'
 import { z } from 'zod'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -84,12 +85,8 @@ export function LoginPage() {
     <div ref={scope} dir="rtl" lang="fa" className="grid min-h-dvh bg-canvas lg:grid-cols-2">
       <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-20">
         <div className="mx-auto flex w-full max-w-sm flex-col gap-8">
-          <div data-anim="head" className="flex items-center gap-3 text-brand-green" dir="ltr">
-            <Leaf className="size-10" strokeWidth={1.5} aria-hidden />
-            <span className="flex flex-col leading-none">
-              <span className="text-[28px] font-medium tracking-[0.22em]">YAPRAK</span>
-              <span className="mt-1 text-[10px] tracking-[0.32em] text-text-secondary">INTERIOR AI</span>
-            </span>
+          <div data-anim="head" className="flex items-center" dir="ltr">
+            <Logo className="h-16" />
           </div>
 
           <div data-anim="head" className="flex flex-col gap-2">

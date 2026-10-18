@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { Armchair, Baby, BedDouble, Check, PawPrint, Sofa, Tv, Wallet } from 'lucide-react'
 import { ChoiceChips } from '@/components/Customer/ChoiceChips'
-import { NumberInput } from '@/components/Customer/NumberInput'
 import { SwitchRow } from '@/components/Customer/controls'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -52,7 +51,7 @@ export const REPLACES: { value: NonNullable<RoomProfile['replacesOld']>; label: 
 ]
 
 const SECTION_LABEL: Record<RefineKey, string> = {
-  household: 'خانواده', uses: 'کاربرد', colors: 'رنگ', room: 'اندازه', budget: 'بودجه', replaces: 'جایگزینی',
+  household: 'خانواده', uses: 'کاربرد', colors: 'رنگ', budget: 'بودجه', replaces: 'جایگزینی',
 }
 
 /** One question block; the tick shows whether the customer has answered it. */
@@ -156,13 +155,6 @@ export function ProfileRefine({ open, onOpenChange }: ProfileRefineProps) {
                 })}
               </div>
             </Field>
-          </Block>
-
-          <Block done={state.room} title="اندازهٔ اتاق" hint="اختیاری؛ برای انتخاب اندازهٔ مبل به کار می‌آید.">
-            <div className="grid grid-cols-2 gap-4">
-              <NumberInput label="طول (متر)" value={profile.dimensions.length} onChange={(length) => patch({ dimensions: { ...profile.dimensions, length } })} />
-              <NumberInput label="عرض (متر)" value={profile.dimensions.width} onChange={(width) => patch({ dimensions: { ...profile.dimensions, width } })} />
-            </div>
           </Block>
 
           <Block done={state.budget} title="بودجهٔ تقریبی شما" hint="فقط برای پیشنهاد بهتر؛ با کسی به اشتراک گذاشته نمی‌شود.">

@@ -22,11 +22,8 @@ export function QuoteSheet({ quote, template, className }: { quote: QuoteSheetDa
     >
       <header className="flex items-start justify-between gap-4 border-b-2 border-[#1F3D2E] pb-3">
         <div className="flex items-center gap-3">
-          {t.brand.logo && <img src={t.brand.logo} alt="" className="size-12 object-contain" />}
-          <div className="flex flex-col leading-tight">
-            <span className="text-[20px] font-bold tracking-[0.18em] text-[#1F3D2E]">{t.brand.title}</span>
-            <span className="text-[10px] text-[#80857D]">{t.brand.subtitle}</span>
-          </div>
+          <img src={t.brand.logo || '/images/logo.webp'} alt={t.brand.title} className="h-12 w-auto max-w-[40mm] object-contain" />
+          <span className="text-[10px] text-[#80857D]">{t.brand.subtitle}</span>
         </div>
         <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-[10.5px]">
           <dt className="text-[#80857D]">پیش‌فاکتور</dt>
