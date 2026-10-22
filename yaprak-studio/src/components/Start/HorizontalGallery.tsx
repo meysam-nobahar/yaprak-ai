@@ -45,7 +45,7 @@ export function HorizontalGallery() {
     <section ref={section} aria-labelledby="hg-h" className="flex flex-col justify-center gap-8 overflow-hidden py-4 lg:h-[calc(100vh-80px)]">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-5 sm:px-10 lg:px-16">
         <Eyebrow icon={LampFloor}>الهام بگیرید</Eyebrow>
-        <h2 id="hg-h" className="text-[30px] font-bold leading-[1.45] sm:text-[40px]">حال‌وهوای خانهٔ شما کدام است؟</h2>
+        <h2 id="hg-h" className="text-[26px] font-bold leading-[1.5] sm:text-[32px]">حال‌وهوای خانهٔ شما کدام است؟</h2>
       </div>
       <div className="overflow-x-auto scrollbar-none lg:overflow-visible">
         <div ref={track} className="flex w-max snap-x snap-mandatory gap-4 px-5 sm:gap-6 sm:px-10 lg:snap-none lg:px-16">

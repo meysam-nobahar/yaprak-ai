@@ -71,7 +71,7 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
         <p data-hero-fade className="flex items-center gap-3 text-label font-semibold tracking-wide text-white/80">
           <span data-hero-bar aria-hidden className="stitch h-px w-10" /> یاپراک گالری · تهران
         </p>
-        <h1 className="max-w-3xl text-[38px] font-bold leading-[1.5] sm:text-[clamp(44px,7.5vh,56px)] lg:text-[clamp(48px,min(5vw,8.5vh),72px)]">
+        <h1 className="max-w-3xl text-[32px] font-bold leading-[1.5] sm:text-[clamp(38px,6.5vh,46px)] lg:text-[clamp(42px,min(4.2vw,7.5vh),60px)]">
           {LINES.map((line, li) => (
             <span key={line} className="block">
               {line.split(' ').map((w, wi) => (
@@ -88,7 +88,7 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
         </h1>
         <p data-hero-fade className="max-w-md text-body-lg text-white/80 sm:text-[18px]">یک عکس از اتاقتان کافی است.</p>
         <div data-hero-fade className="flex flex-col gap-3 sm:flex-row">
-          <button type="button" onClick={onUpload} className="btn-silk group inline-flex h-14 cursor-pointer items-center justify-center gap-3 rounded-full px-8 text-body font-bold text-white transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]">
+          <button type="button" onClick={onUpload} className="btn-luxe group inline-flex h-14 cursor-pointer items-center justify-center gap-3 rounded-full px-8 text-body font-bold text-white transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]">
             عکس اتاق را بگذارید
             <span aria-hidden className="inline-block transition-transform duration-300 group-hover:-translate-x-1">←</span>
           </button>

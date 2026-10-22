@@ -69,10 +69,10 @@ export function RoomDropzone() {
               <p className="text-caption text-text-muted">JPG یا PNG، تا ۱۰ مگابایت</p>
             </div>
             <div className="flex w-full flex-col justify-center gap-3 @lg:w-auto @lg:flex-row">
-              <Button variant="primary" size="lg" className="btn-silk" onClick={() => fileRef.current?.click()}><ImageUp data-icon="inline-start" aria-hidden /> انتخاب عکس</Button>
+              <Button variant="primary" size="lg" className="btn-luxe" onClick={() => fileRef.current?.click()}><ImageUp data-icon="inline-start" aria-hidden /> انتخاب عکس</Button>
               <Button variant="secondary" size="lg" onClick={() => cameraRef.current?.click()}><Camera data-icon="inline-start" aria-hidden /> دوربین</Button>
             </div>
-            <p className="max-w-80 text-[11px] leading-relaxed text-text-muted">عکس شما خصوصی می‌ماند و فقط برای ساخت همین پیش‌نمایش استفاده می‌شود. <Link to="/privacy" className="font-semibold text-brand-green hover:underline">حریم خصوصی</Link></p>
+            <p className="max-w-80 text-caption leading-relaxed text-text-muted">عکس شما خصوصی می‌ماند و فقط برای ساخت همین پیش‌نمایش استفاده می‌شود. <Link to="/privacy" className="font-semibold text-brand-green hover:underline">حریم خصوصی</Link></p>
           </>
         )}
         <input ref={fileRef} type="file" accept="image/png,image/jpeg" hidden onChange={(e) => acceptFile(e.target.files?.[0])} />

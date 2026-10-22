@@ -52,23 +52,37 @@ export function StoryScroll() {
   const steps = useRef<(HTMLLIElement | null)[]>([])
   const ActiveIcon = STEPS[active].icon
 
+  // the step being read is the one under the middle of the screen (checked once per frame while scrolling, so a fast
+  // scroll cannot skip one)
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => { if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.i)) }),
-      { rootMargin: '-45% 0px -45% 0px' }
-    )
-    steps.current.forEach((el) => el && io.observe(el))
-    return () => io.disconnect()
+    let raf = 0
+    const pick = () => {
+      raf = 0
+      const mid = window.innerHeight / 2
+      let best = 0
+      let bestDist = Infinity
+      steps.current.forEach((el, i) => {
+        if (!el) return
+        const r = el.getBoundingClientRect()
+        const d = r.top <= mid && r.bottom >= mid ? 0 : Math.min(Math.abs(r.top - mid), Math.abs(r.bottom - mid))
+        if (d < bestDist) { bestDist = d; best = i }
+      })
+      setActive(best)
+    }
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(pick) }
+    pick()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(raf) }
   }, [])
 
   return (
-    <section className="relative isolate overflow-hidden py-20 sm:py-28" aria-labelledby="story-h">
+    <section className="relative isolate overflow-clip py-20 sm:py-28" aria-labelledby="story-h">
       <span aria-hidden className="bg-tufting absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_75%)]" />
       <div className="mx-auto max-w-7xl px-5 sm:px-10 lg:px-16">
         <div className="mb-14 flex flex-col items-center gap-4 text-center lg:mb-6">
           <Eyebrow icon={Sofa} center>چطور کار می‌کند</Eyebrow>
-          <h2 id="story-h" className="text-[34px] font-bold leading-[1.45] sm:text-[48px]">
+          <h2 id="story-h" className="text-[28px] font-bold leading-[1.5] sm:text-[38px]">
             سه قدم تا <span className="text-brand-gradient">اتاق رؤیایی</span>
           </h2>
           <p className="max-w-md text-body-lg text-text-secondary">از یک عکس ساده تا دیدن مبل، با پارچهٔ دلخواه، در خانهٔ خودتان.</p>
@@ -95,13 +109,13 @@ export function StoryScroll() {
 
                     <div className={cn('relative flex flex-col gap-5 transition-opacity duration-700 lg:opacity-35', on && 'lg:opacity-100')}>
                       {/* the step number, large and drawn only in outline, behind the words */}
-                      <span aria-hidden className="pointer-events-none absolute -top-20 end-0 select-none text-[170px] font-bold leading-none text-transparent opacity-60 [-webkit-text-stroke:1px_var(--color-champagne)] sm:text-[210px]">{toFa(i + 1)}</span>
+                      <span aria-hidden className="pointer-events-none absolute -top-20 end-0 select-none text-[140px] font-bold leading-none text-transparent opacity-50 [-webkit-text-stroke:1px_var(--color-champagne)] sm:text-[170px]">{toFa(i + 1)}</span>
                       <p className="relative flex items-center gap-3 text-label font-semibold text-[#8a6d3f]">
                         {s.kicker}
                         <span aria-hidden className="stitch h-px w-12" />
                         <span className="text-text-muted">{toFa(i + 1)} از {toFa(STEPS.length)}</span>
                       </p>
-                      <h3 className="relative text-[40px] font-bold leading-[1.4] sm:text-[56px]">
+                      <h3 className="relative text-[32px] font-bold leading-[1.45] sm:text-[42px]">
                         {s.title[0]} <span className="text-brand-gradient">{s.title[1]}</span>
                       </h3>
                       <p className="relative max-w-md text-[17px] leading-[1.9] text-text-secondary">{s.text}</p>

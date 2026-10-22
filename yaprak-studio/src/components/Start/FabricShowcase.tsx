@@ -41,7 +41,7 @@ export function FabricShowcase() {
     <section aria-labelledby="fab-h" className="flex flex-col gap-10">
       <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-3 px-5 text-center sm:px-10">
         <Eyebrow icon={Scissors} center>پارچه‌ها</Eyebrow>
-        <h2 id="fab-h" className="text-[30px] font-bold leading-[1.45] sm:text-[40px]">لمسش را ببینید</h2>
+        <h2 id="fab-h" className="text-[26px] font-bold leading-[1.5] sm:text-[32px]">لمسش را ببینید</h2>
         <p className="text-body-lg text-text-secondary">هر کدام را روی مبل خودتان امتحان کنید.</p>
       </div>
       <div className="flex flex-col gap-6 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">

@@ -302,3 +302,11 @@ Known limits / next:
 - Upholstery patterns: `bg-tufting` (chesterfield diamonds and buttons), `bg-weave` (herringbone cloth), `stitch` (dashed seam); section kickers (`Eyebrow`) carry a small line-drawn piece of furniture.
 - "Three steps" rebuilt: arched photo alcove in a champagne frame, a stitched seam that fills step by step, outlined numerals, gradient keywords, detail chips.
 - Hero headline: looser leading and a mask that only cuts below the words, so dots and marks are no longer clipped; no negative tracking on Persian headings.
+
+## 2026-10-22: Calmer buttons, smaller headings, sticky steps fixed (v1.17.0)
+
+- "Three steps": the arched photo did not follow the scroll on desktop because the section had `overflow: hidden` (which stops `position: sticky`); now `overflow: clip`. The step being read is picked from the middle of the screen once per frame, so a fast scroll can no longer skip a step.
+- Primary buttons (`btn-luxe`, also the shadcn default variant): a deep three-stop logo-green gradient, a fine light rim, a soft top highlight and a quiet coloured shadow; a shade lighter on hover. The running wave/silk effects are gone.
+- Brand gradients made deeper (no washed-out light end).
+- Headings on the start page one step smaller; body text weight 480, captions 520.
+- Tufting and weave patterns at about half their previous strength.

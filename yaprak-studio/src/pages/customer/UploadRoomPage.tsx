@@ -50,7 +50,7 @@ export function UploadRoomPage() {
           )}
           <Reveal className="flex flex-col gap-3">
             <Eyebrow icon={Camera}>از اینجا شروع کنید</Eyebrow>
-            <h2 id="up-h" className="text-[30px] font-bold leading-[1.45] sm:text-[40px]">عکس اتاقتان را بگذارید</h2>
+            <h2 id="up-h" className="text-[26px] font-bold leading-[1.5] sm:text-[32px]">عکس اتاقتان را بگذارید</h2>
           </Reveal>
           <Reveal delay={80}><RoomDropzone /></Reveal>
           <div ref={samplesRef} className="flex scroll-mt-24 flex-col gap-5">
@@ -84,7 +84,7 @@ export function UploadRoomPage() {
 
       {photo && (
         <ActionBar className="xl:hidden">
-          <Button variant="primary" size="lg" onClick={() => navigate('/taste')} className="btn-silk w-full">ادامه</Button>
+          <Button variant="primary" size="lg" onClick={() => navigate('/taste')} className="btn-luxe w-full">ادامه</Button>
         </ActionBar>
       )}
       {photo && (
@@ -92,7 +92,7 @@ export function UploadRoomPage() {
           <div className="glass flex items-center gap-4 rounded-full py-2 pe-2 ps-2 shadow-[0_20px_50px_-20px_rgba(25,28,24,0.45)]">
             <img src={photo.url} alt="" className="size-11 rounded-full object-cover" />
             <span className="max-w-56 truncate text-label font-semibold">{photo.label}</span>
-            <Button variant="primary" size="lg" onClick={() => navigate('/taste')} className="btn-silk rounded-full">ادامه</Button>
+            <Button variant="primary" size="lg" onClick={() => navigate('/taste')} className="btn-luxe rounded-full">ادامه</Button>
           </div>
         </div>
       )}

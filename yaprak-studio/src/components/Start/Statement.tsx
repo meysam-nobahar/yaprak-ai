@@ -27,7 +27,7 @@ export function Statement() {
     <section ref={root} className="mx-auto grid max-w-7xl items-center gap-10 px-5 sm:px-10 lg:grid-cols-[1.15fr_1fr] lg:gap-20 lg:px-16">
       <div className="flex flex-col gap-6">
         <Eyebrow icon={Armchair}>فلسفهٔ ما</Eyebrow>
-        <p data-sw-wrap className="text-[26px] font-bold leading-[1.6] text-text-primary sm:text-[34px] lg:text-[40px]">
+        <p data-sw-wrap className="text-[22px] font-bold leading-[1.8] text-text-primary sm:text-[28px] lg:text-[32px]">
           {TEXT.split(' ').map((w, i) => <span key={i} data-sw className="inline">{w} </span>)}
         </p>
       </div>
