@@ -310,3 +310,4 @@ Known limits / next:
 - Brand gradients made deeper (no washed-out light end).
 - Headings on the start page one step smaller; body text weight 480, captions 520.
 - Tufting and weave patterns at about half their previous strength.
+- v1.17.1: hero room caption moved beside its progress bars (the chat button covered it); from 768 px the floating "continue" pill replaces the full-width bar; outlined step numerals removed; tufting pattern fainter again; the three step photos load eagerly so the first change never shows a blank.

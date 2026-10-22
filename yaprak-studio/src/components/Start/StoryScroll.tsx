@@ -108,8 +108,6 @@ export function StoryScroll() {
                     </span>
 
                     <div className={cn('relative flex flex-col gap-5 transition-opacity duration-700 lg:opacity-35', on && 'lg:opacity-100')}>
-                      {/* the step number, large and drawn only in outline, behind the words */}
-                      <span aria-hidden className="pointer-events-none absolute -top-20 end-0 select-none text-[140px] font-bold leading-none text-transparent opacity-50 [-webkit-text-stroke:1px_var(--color-champagne)] sm:text-[170px]">{toFa(i + 1)}</span>
                       <p className="relative flex items-center gap-3 text-label font-semibold text-[#8a6d3f]">
                         {s.kicker}
                         <span aria-hidden className="stitch h-px w-12" />
@@ -140,7 +138,7 @@ export function StoryScroll() {
               <div className="relative mx-auto h-[72vh] max-w-[480px] rounded-t-full border border-champagne/50 p-3">
                 <div className="relative size-full overflow-hidden rounded-t-full bg-surface-soft shadow-[0_50px_90px_-50px_rgba(25,28,24,0.55)]">
                   {STEPS.map((s, i) => (
-                    <img key={s.image} src={s.image} alt="" loading="lazy" className={cn('absolute inset-0 size-full object-cover transition-[opacity,transform] duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none', active === i ? 'scale-100 opacity-100' : 'scale-110 opacity-0')} />
+                    <img key={s.image} src={s.image} alt="" className={cn('absolute inset-0 size-full object-cover transition-[opacity,transform] duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none', active === i ? 'scale-100 opacity-100' : 'scale-110 opacity-0')} />
                   ))}
                   <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent" />
                 </div>

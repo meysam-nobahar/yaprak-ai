@@ -347,7 +347,7 @@
 
 /* chesterfield tufting: the diamond quilting and buttons of a classic sofa, as a quiet background */
 @utility bg-tufting {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%238A9468' stroke-opacity='.11' stroke-width='.8'%3E%3Cpath d='M0 28 28 0 56 28 28 56Z'/%3E%3C/g%3E%3Cg fill='%23C9A974' fill-opacity='.2'%3E%3Ccircle cx='0' cy='28' r='1.6'/%3E%3Ccircle cx='56' cy='28' r='1.6'/%3E%3Ccircle cx='28' cy='0' r='1.6'/%3E%3Ccircle cx='28' cy='56' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%238A9468' stroke-opacity='.06' stroke-width='.8'%3E%3Cpath d='M0 28 28 0 56 28 28 56Z'/%3E%3C/g%3E%3Cg fill='%23C9A974' fill-opacity='.12'%3E%3Ccircle cx='0' cy='28' r='1.6'/%3E%3Ccircle cx='56' cy='28' r='1.6'/%3E%3Ccircle cx='28' cy='0' r='1.6'/%3E%3Ccircle cx='28' cy='56' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 56px 56px;
 }
 /* fine herringbone, like a woven upholstery cloth */

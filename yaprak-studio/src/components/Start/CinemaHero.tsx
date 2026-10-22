@@ -100,8 +100,12 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
       </div>
 
       {/* scene index: a thin bar per room, the current one fills over its time on screen */}
-      <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-7xl items-end justify-between gap-6 px-5 pb-8 sm:px-10 lg:px-16">
-        <div className="flex flex-1 gap-2 sm:max-w-sm" role="tablist" aria-label="عکس‌های نمونه">
+      <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-7xl flex-col items-start gap-2 px-5 pb-8 sm:px-10 lg:px-16">
+        <p className="hidden items-center gap-3 text-caption text-white/80 sm:flex" aria-live="polite">
+          <span className="tabular-nums text-white/55">{toFa(active + 1)} / {toFa(SCENES.length)}</span>
+          <span key={active} className="caption-in">{SCENES[active].caption}</span>
+        </p>
+        <div className="flex w-full gap-2 sm:max-w-sm" role="tablist" aria-label="عکس‌های نمونه">
           {SCENES.map((s, i) => (
             <button key={s.src} type="button" role="tab" aria-selected={i === active} aria-label={s.caption} onClick={() => setActive(i)} className="group flex h-6 flex-1 cursor-pointer items-center">
               <span className="relative h-[3px] w-full overflow-hidden rounded-full bg-white/25">
@@ -118,10 +122,6 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
             </button>
           ))}
         </div>
-        <p className="hidden items-center gap-3 text-caption text-white/75 sm:flex" aria-live="polite">
-          <span key={active} className="caption-in">{SCENES[active].caption}</span>
-          <span className="tabular-nums text-white/50">{toFa(active + 1)} / {toFa(SCENES.length)}</span>
-        </p>
       </div>
     </section>
   )

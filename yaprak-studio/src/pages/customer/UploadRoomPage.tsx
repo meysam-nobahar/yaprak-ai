@@ -83,12 +83,12 @@ export function UploadRoomPage() {
       </div>
 
       {photo && (
-        <ActionBar className="xl:hidden">
+        <ActionBar className="md:hidden">
           <Button variant="primary" size="lg" onClick={() => navigate('/taste')} className="btn-luxe w-full">ادامه</Button>
         </ActionBar>
       )}
       {photo && (
-        <div className="fixed inset-x-0 bottom-8 z-40 mx-auto hidden w-fit xl:block">
+        <div className="fixed inset-x-0 bottom-6 z-40 mx-auto hidden w-fit md:block">
           <div className="glass flex items-center gap-4 rounded-full py-2 pe-2 ps-2 shadow-[0_20px_50px_-20px_rgba(25,28,24,0.45)]">
             <img src={photo.url} alt="" className="size-11 rounded-full object-cover" />
             <span className="max-w-56 truncate text-label font-semibold">{photo.label}</span>
