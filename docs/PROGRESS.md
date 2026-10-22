@@ -267,3 +267,11 @@ Known limits / next:
 - Data: 320 px `thumb.jpg` per fabric for the grid (fabricSwatchStyle uses it too), the cloth-on-a-pouf photo as `gallery[0]` (`render.webp`, shown only in the large view and never sent to the image model), public collections in the offline demo too. Materials: frosted header and bottom bar (`.glass`), solid when the system asks for less transparency.
 - The post-result «ویرایش» dialog still uses the older pickers.
 - Tests: `catalogFilter` (colour groups, Persian search, grouping, look-alikes, thumbs) and `catalogBrowser` (search, collections, large view, choosing, bottom bar); 23 frontend tests.
+
+## 2026-10-22: /start becomes a landing page (v1.13.0)
+
+- `/start` redesigned as a premium landing page: full-bleed hero, upload drop zone, ready-made rooms, three steps, "one room, two fabrics", a rail of real fabrics, count-up stats, both showrooms (Delavaran and Pasdaran, with call and route buttons), closing call to action, footer. Guest and signed-in (greeting line) share one page.
+- New components in `yaprak-studio/src/components/Start/`; branch and brand data in `src/lib/brand.ts`; `CustomerShell` got a `landing` variant (no step bar).
+- Motion: scroll reveal (IntersectionObserver), count-up, slow hero drift, hover zoom; all off under `prefers-reduced-motion`.
+- Demo photos are free-licence stock (Pexels / Unsplash, no attribution needed) in `public/images/start/`: hero (Unsplash `Hnec2oEbbxk`), rooms (Pexels 5982764, 7534561, 6970047), ideas (Pexels 6510974, Unsplash 2cfj0Y5ch00, 6ybDmGNE2Yg). Replace with real showroom photos when available.
+- Open: confirm Instagram handle (`yaprak_accessory`), map links, branch hours.

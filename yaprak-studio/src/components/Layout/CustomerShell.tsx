@@ -28,7 +28,7 @@ interface CustomerShellProps {
   /** Where the header back button goes. Defaults to the previous step. */
   backTo?: string
   /** "studio" fills the phone viewport edge to edge (photo + sheet). */
-  variant?: 'default' | 'studio'
+  variant?: 'default' | 'studio' | 'landing'
 }
 
 /** "2 free previews left" for visitors, so the limit is never a surprise. */
@@ -49,7 +49,7 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
   const fill = useRef<HTMLDivElement>(null)
   const current = JOURNEY_STEPS[step - 1]
   const back = backTo ?? (step > 1 ? JOURNEY_STEPS[step - 2].path : undefined)
-  const inJourney = step > 0
+  const inJourney = step > 0 && variant !== 'landing'
 
   useGSAP(() => {
     if (!fill.current || step === 0) return
@@ -68,7 +68,7 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
               <Logo className="h-9 sm:h-14" />
             </Link>
 
-            <p dir="rtl" className="flex min-w-0 flex-col items-center leading-tight md:hidden" aria-live="polite">
+            <p dir="rtl" className={cn('flex min-w-0 flex-col items-center leading-tight md:hidden', variant === 'landing' && 'hidden')} aria-live="polite">
               {inJourney && <span className="text-caption text-text-muted">مرحله‌ی {toFa(step)} از {toFa(4)}</span>}
               <span className="truncate text-body font-bold">{inJourney ? current.label : heading}</span>
             </p>

@@ -354,3 +354,8 @@
     backdrop-filter: none;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-drift { animation: hero-drift 24s ease-out both; }
+  @keyframes hero-drift { from { transform: scale(1.08); } to { transform: scale(1); } }
+}

@@ -1,9 +1,9 @@
 import type { ChatMessage, ProjectSummary, SampleRoom } from '../types/journey'
 
 export const mockSampleRooms: SampleRoom[] = [
-  { id: 'sample-light', title: 'نشیمن روشن', subtitle: 'پنجره‌ی بزرگ، کف چوبی', image: '/images/sample-light.jpg' },
-  { id: 'sample-warm', title: 'پذیرایی گرم', subtitle: 'دیوار کرم، فرش پشمی', image: '/images/sample-warm.jpg' },
-  { id: 'sample-minimal', title: 'نشیمن مینیمال', subtitle: 'دیوار سفید، کف بتن', image: '/images/sample-minimal.jpg' },
+  { id: 'sample-light', title: 'نشیمن روشن', subtitle: 'پنجره‌ی بزرگ، کف چوبی', image: '/images/start/room-light.jpg' },
+  { id: 'sample-warm', title: 'پذیرایی گرم', subtitle: 'دیوار کرم، فرش پشمی', image: '/images/start/room-warm.jpg' },
+  { id: 'sample-minimal', title: 'نشیمن مینیمال', subtitle: 'دیوار سفید، کف بتن', image: '/images/start/room-minimal.jpg' },
 ]
 
 export const mockRecentProjects: ProjectSummary[] = [
