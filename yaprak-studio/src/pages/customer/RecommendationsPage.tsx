@@ -2,15 +2,13 @@ import { QuotaNote } from '@/components/Customer/QuotaNote'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, Columns2, Heart, Ruler, SlidersHorizontal, Sofa, Sparkles, Users, Wand2 } from 'lucide-react'
+import { ArrowLeft, Check, Columns2, Heart, Maximize2, Ruler, SlidersHorizontal, Sofa, Sparkles, Users, Wand2 } from 'lucide-react'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { ActionBar } from '@/components/Layout/ActionBar'
 import { PageHeading } from '@/components/Layout/PageHeading'
 import { ProfileRefine } from '@/components/Customer/ProfileRefine'
-import { Button, Caption } from '@/components/Common'
+import { Button } from '@/components/Common'
 import { ProductImage } from '@/components/Common/ProductImage'
-import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { catalogService } from '@/services/catalog.service'
@@ -25,6 +23,7 @@ import { CatalogBrowser } from '@/components/Catalog/CatalogBrowser'
 import { useCatalogBrowse } from '@/components/Catalog/useCatalogBrowse'
 import type { BrowseTab } from '@/components/Catalog/useCatalogBrowse'
 import { fabricThumb } from '@/lib/catalog'
+import { FIT_LABEL, sofaFit } from '@/lib/roomFit'
 import { toFa } from '@/utils/format'
 import { cn } from '@/lib/utils'
 
@@ -145,113 +144,108 @@ export function RecommendationsPage() {
 
   const refined = countRefined(profile)
   const toggleCompare = (id: string) => setCompare((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length >= 2 ? [c[1], id] : [...c, id]))
+  const sized = profile.dimensions.length > 0 && profile.dimensions.width > 0
+  const headline = [kindName, STYLE_LABEL[profile.stylePreference], ROOM_LABEL[profile.type], sized ? `اتاق ${toFa(profile.dimensions.length)}×${toFa(profile.dimensions.width)} متر` : null].filter(Boolean).join(' · ')
   const compared = compare.map((id) => picks?.find((p) => p.product.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p))
 
   return (
     <CustomerShell step={3}>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-8">
-        <div className="flex min-w-0 flex-col gap-5">
-          <PageHeading
-            eyebrow="مرحله‌ی ۳ از ۴"
-            title="سه مبل مناسب شما"
-            description={`${kindName ? `${kindName}، ` : ''}برای ${ROOM_LABEL[profile.type]} با حال‌وهوای ${STYLE_LABEL[profile.stylePreference]}. زیر هر مبل نوشته‌ایم چرا انتخابش کردیم.`}
-          />
+      <div className="grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-12">
+        <div className="flex min-w-0 flex-col gap-8">
+          <PageHeading eyebrow="انتخاب مبل" icon={Sofa} title="سه مبل که به اتاق شما می‌آید" description={headline} />
 
-          {kinds.length > 1 && (
-            <div data-anim="block" className="-mx-4 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:overflow-visible sm:px-0">
-              <ChoiceChips mode="single" label="نوع مبل" size="default" value={profile.categoryId ?? ''} onChange={(v) => patch({ categoryId: v || undefined })} options={[{ value: '', label: 'همه' }, ...kinds.map((c) => ({ value: c.id, label: c.name }))]} className="w-max flex-nowrap sm:w-full sm:flex-wrap" />
-            </div>
-          )}
+          <div data-anim="block" className="flex flex-wrap items-center gap-3">
+            {kinds.length > 1 && (
+              <div className="-mx-4 min-w-0 flex-1 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:px-0">
+                <ChoiceChips mode="single" label="نوع مبل" size="default" value={profile.categoryId ?? ''} onChange={(v) => patch({ categoryId: v || undefined })} options={[{ value: '', label: 'همه' }, ...kinds.map((c) => ({ value: c.id, label: c.name }))]} className="w-max flex-nowrap" />
+              </div>
+            )}
+            <button type="button" onClick={() => setRefineOpen(true)} className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-border-soft bg-surface px-4 text-label font-semibold transition-colors hover:border-brand-green/40 hover:bg-leaf-soft">
+              <SlidersHorizontal className="size-4 text-brand-green" aria-hidden />
+              دقیق‌ترش کنید
+              <span className="rounded-full bg-surface-soft px-2 py-0.5 text-caption text-text-muted">{toFa(refined)} از {toFa(REFINE_KEYS.length)}</span>
+            </button>
+          </div>
 
           {kindFallback && (
-            <p role="status" className="rounded-lg bg-warning/10 p-3 text-label text-text-secondary">فعلاً مدلی در «{kindName}» نداریم؛ این‌ها از بین بقیهٔ مدل‌ها برای شما انتخاب شده‌اند.</p>
+            <p role="status" className="rounded-2xl bg-warning/10 p-4 text-label text-text-secondary">فعلاً مدلی در «{kindName}» نداریم؛ این‌ها از بین بقیهٔ مدل‌ها برای شما انتخاب شده‌اند.</p>
           )}
 
-          <button
-            type="button"
-            data-anim="block"
-            onClick={() => setRefineOpen(true)}
-            className="group flex cursor-pointer items-center gap-4 rounded-xl border border-border-soft bg-surface p-4 text-start transition-colors hover:border-brand-green/40 hover:bg-accent/40"
-          >
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-brand-green"><SlidersHorizontal className="size-5" aria-hidden /></span>
-            <span className="flex min-w-0 flex-1 flex-col gap-2">
-              <span className="text-body-lg font-bold">پیشنهادها را شخصی‌تر کنید</span>
-              <span className="flex items-center gap-3">
-                <span className="h-1 flex-1 rounded-full bg-border-soft" aria-hidden><span className="block h-1 rounded-full bg-brand-green-secondary transition-[width] duration-500" style={{ width: `${(refined / REFINE_KEYS.length) * 100}%` }} /></span>
-                <span className="shrink-0 text-caption text-text-muted">{toFa(refined)} از {toFa(REFINE_KEYS.length)}</span>
-              </span>
-            </span>
-            <ArrowLeft className="size-5 shrink-0 text-text-secondary transition-transform group-hover:-translate-x-0.5" aria-hidden />
-          </button>
-
-          <div ref={listRef} className="flex flex-col gap-4" aria-live="polite">
+          <div ref={listRef} className="flex flex-col gap-6" aria-live="polite">
             {picks === null &&
               Array.from({ length: 3 }, (_, i) => (
-                <Card key={i} className="grid gap-4 p-3 @xl:grid-cols-2">
-                  <Skeleton className="h-52 rounded-lg" />
-                  <div className="flex flex-col gap-3 p-2"><Skeleton className="h-6 w-1/3" /><Skeleton className="h-4 w-1/4" /><Skeleton className="h-12 w-full" /><Skeleton className="h-11 w-36" /></div>
-                </Card>
+                <div key={i} className="grid gap-4 rounded-[28px] border border-border-soft bg-surface p-3 md:grid-cols-[1.1fr_1fr]">
+                  <Skeleton className="aspect-[4/3] rounded-[22px]" />
+                  <div className="flex flex-col gap-3 p-3"><Skeleton className="h-7 w-1/3" /><Skeleton className="h-4 w-1/2" /><Skeleton className="h-16 w-full" /><Skeleton className="h-12 w-40" /></div>
+                </div>
               ))}
 
             {picks?.length === 0 && (
-              <Card className="flex flex-col items-center gap-3 p-8 text-center">
+              <div className="flex flex-col items-center gap-3 rounded-[28px] border border-border-soft bg-surface p-10 text-center">
                 <p className="text-body-lg font-bold">فعلاً مبلی برای نمایش نداریم</p>
                 <Button variant="secondary" onClick={() => navigate('/studio')}>رفتن به استودیو</Button>
-              </Card>
+              </div>
             )}
 
             {picks?.map(({ product: p, reasons }, i) => {
               const fav = favorites.includes(p.id)
               const inCompare = compare.includes(p.id)
               const active = (focus?.product.id ?? '') === p.id
+              const fit = sofaFit(p, profile.dimensions)
               return (
-                <div key={p.id} data-rec-card className="@container">
-                  <Card className={cn('grid grid-cols-1 gap-3 overflow-hidden p-3 transition-shadow @xl:grid-cols-2', active ? 'ring-2 ring-brand-green/40' : '')} onClick={() => setFocusId(p.id)}>
-                    <div className="relative order-1 overflow-hidden rounded-lg @xl:order-2">
-                      <div className="bg-stage">
-                        <ProductImage src={productCover(p)} alt={`مبل ${p.name}`} className="aspect-[16/9] w-full object-contain p-3 mix-blend-multiply @xl:aspect-auto @xl:h-full @xl:min-h-56" />
-                      </div>
+                <article
+                  key={p.id}
+                  data-rec-card
+                  onClick={() => setFocusId(p.id)}
+                  className={cn('@container group/card rounded-[28px] border bg-surface p-2.5 transition-[box-shadow,border-color] duration-300', active ? 'border-brand-green/40 shadow-[0_30px_60px_-36px_rgba(87,97,64,0.55)]' : 'border-border-soft hover:shadow-[0_24px_50px_-36px_rgba(25,28,24,0.4)]')}
+                >
+                  <div className="grid grid-cols-1 gap-2 @2xl:grid-cols-[1.15fr_1fr]">
+                    <div className="bg-stage relative overflow-hidden rounded-[22px]">
+                      <ProductImage src={productCover(p)} alt={`مبل ${p.name}`} className="aspect-[16/10] w-full object-contain p-6 mix-blend-multiply transition-transform duration-700 ease-out group-hover/card:scale-[1.04] @2xl:aspect-auto @2xl:h-full @2xl:min-h-72" />
+                      <span aria-hidden className="absolute start-5 top-4 text-[13px] font-bold tabular-nums tracking-[0.2em] text-champagne">{toFa(String(i + 1).padStart(2, '0'))}</span>
                       <button
                         type="button"
                         aria-label={fav ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'}
                         aria-pressed={fav}
                         onClick={(e) => { e.stopPropagation(); setFavorites(fav ? favorites.filter((f) => f !== p.id) : [...favorites, p.id]); popOnce(e.currentTarget) }}
-                        className="absolute start-3 top-3 flex size-11 cursor-pointer items-center justify-center rounded-full bg-surface/90 shadow-xs"
+                        className="absolute end-3 top-3 flex size-11 cursor-pointer items-center justify-center rounded-full bg-surface/90 shadow-xs backdrop-blur-sm transition-colors hover:bg-surface"
                       >
                         <Heart className={cn('size-[18px]', fav && 'fill-error text-error')} aria-hidden />
                       </button>
                     </div>
 
-                    <div className="order-2 flex min-w-0 flex-col justify-between gap-4 p-2 @xl:order-1">
-                      <div className="flex flex-col gap-3">
+                    <div className="flex min-w-0 flex-col justify-between gap-5 p-3 sm:p-5">
+                      <div className="flex flex-col gap-4">
                         {i === 0 && (
-                          <Badge variant="secondary" className="sheen sheen-loop w-fit gap-1 text-brand-green">
-                            <Sparkles data-icon="inline-start" aria-hidden /> بهترین انتخاب برای شما
-                          </Badge>
+                          <span className="shine inline-flex w-fit items-center gap-1.5 rounded-full border border-champagne/50 bg-[#FBF6EC] px-3 py-1 text-caption font-bold text-[#8a6d3f]">
+                            <Sparkles className="size-3.5" aria-hidden /> بهترین انتخاب برای شما
+                          </span>
                         )}
-                        <div className="flex flex-col gap-1">
-                          <h2 className="text-h2 font-bold">{p.name}</h2>
+                        <div className="flex flex-col gap-2">
+                          <h2 className="text-[26px] font-bold leading-[1.4] sm:text-[30px]">{p.name}</h2>
                           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-text-secondary">
+                            {p.seats && <span className="inline-flex items-center gap-1.5"><Users className="size-3.5" aria-hidden /> {p.seats}</span>}
+                            {formatSize(p) && <span className="inline-flex items-center gap-1.5"><Ruler className="size-3.5" aria-hidden /> {formatSize(p)} سانتی‌متر</span>}
                             <bdi dir="ltr" className="text-text-muted">{p.sku}</bdi>
-                            {p.seats && <span className="inline-flex items-center gap-1"><Users className="size-3.5" aria-hidden /> {p.seats}</span>}
-                            {formatSize(p) && <span className="inline-flex items-center gap-1"><Ruler className="size-3.5" aria-hidden /> {formatSize(p)} سانتی‌متر</span>}
                           </p>
                         </div>
-                        <div className="flex flex-col gap-2 rounded-lg bg-surface-soft p-3">
-                          <p className="text-caption font-bold text-brand-green">چرا این مبل؟</p>
-                          <ul className="flex flex-col gap-1.5">
-                            {(reasons.length ? reasons : ['از پرفروش‌ترین مدل‌های یاپراک است']).map((r, ri) => (
-                              <li key={r} className={cn('items-start gap-2 text-label leading-relaxed text-text-secondary', ri >= 2 ? 'hidden sm:flex' : 'flex')}>
-                                <Check className="mt-0.5 size-3.5 shrink-0 text-brand-green" aria-hidden /> {r}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
+                        {fit && (
+                          <p className={cn('flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-caption font-semibold', fit === 'good' ? 'bg-leaf-soft text-brand-green' : fit === 'snug' ? 'bg-[#FBF6EC] text-[#8a6d3f]' : 'bg-warning/10 text-warning')}>
+                            <Maximize2 className="size-3.5" aria-hidden /> {FIT_LABEL[fit]}
+                          </p>
+                        )}
+                        <ul className="flex flex-wrap gap-2" aria-label="چرا این مبل">
+                          {(reasons.length ? reasons : ['از پرفروش‌ترین مدل‌های یاپراک است']).slice(0, 3).map((r) => (
+                            <li key={r} className="inline-flex items-center gap-1.5 rounded-full border border-border-soft bg-surface-soft px-3 py-1.5 text-caption font-semibold text-text-secondary">
+                              <Check className="size-3.5 text-brand-green" aria-hidden /> {r}
+                            </li>
+                          ))}
+                        </ul>
                       </div>
+
                       {fabrics && (
                         <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
-                          <span className="text-caption text-text-muted">پارچه</span>
-                          <div className="flex items-center gap-2" role="radiogroup" aria-label={`پارچه‌ی ${p.name}`}>
+                          <div className="flex items-center gap-2" role="radiogroup" aria-label={`پارچهٔ ${p.name}`}>
                             {pickFabrics(profile, fabrics, p.compatibleFabrics).slice(0, 4).map(({ fabric: f }) => {
                               const on = fabricFor(p) === f.id
                               return (
@@ -263,41 +257,46 @@ export function RecommendationsPage() {
                                   aria-label={f.name}
                                   title={f.name}
                                   onClick={(e) => { setChosenFabric((c) => ({ ...c, [p.id]: f.id })); popOnce(e.currentTarget) }}
-                                  className={cn('size-8 cursor-pointer rounded-full border-2 transition-[box-shadow,border-color]', on ? 'border-brand-green shadow-[0_0_0_2px_rgba(31,61,46,0.2)]' : 'border-border-soft')}
+                                  className={cn('size-9 cursor-pointer rounded-full transition-shadow', on ? 'shadow-[0_0_0_2px_var(--color-surface),0_0_0_4px_var(--color-brand-green)]' : 'shadow-[0_0_0_1px_var(--color-border-default)]')}
                                   style={fabricSwatchStyle(f)}
                                 />
                               )
                             })}
                           </div>
-                          <button type="button" aria-label="پارچه‌های بیشتر" title="پارچه‌های بیشتر" onClick={(e) => { e.stopPropagation(); openBrowser('fabrics', { productId: p.id }) }} className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-dashed border-border-default text-caption font-bold text-brand-green transition-colors hover:bg-accent">+{toFa(Math.max(0, (fabrics?.length ?? 0) - 4))}</button>
-                          <span className="hidden truncate text-caption font-semibold text-text-secondary sm:inline">{fabrics.find((f) => f.id === fabricFor(p))?.name}</span>
+                          <button type="button" aria-label="پارچه‌های بیشتر" title="پارچه‌های بیشتر" onClick={(e) => { e.stopPropagation(); openBrowser('fabrics', { productId: p.id }) }} className="flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-dashed border-border-default px-3 text-caption font-bold text-brand-green transition-colors hover:bg-leaf-soft">+{toFa(Math.max(0, (fabrics?.length ?? 0) - 4))}</button>
+                          <span className="hidden min-w-0 truncate text-caption font-semibold text-text-secondary sm:inline">{fabrics.find((f) => f.id === fabricFor(p))?.name}</span>
                         </div>
                       )}
+
                       <div className="flex flex-wrap items-center gap-2">
-                        <Button variant={i === 0 ? 'primary' : 'secondary'} className="grow @xl:grow-0" onClick={(e) => { e.stopPropagation(); choose(p, true) }}>
+                        <Button variant={i === 0 ? 'primary' : 'secondary'} size="lg" className="grow @2xl:grow-0" onClick={(e) => { e.stopPropagation(); choose(p, true) }}>
                           <Wand2 data-icon="inline-start" aria-hidden /> ببین در اتاق من
                         </Button>
-                        <Button variant="ghost" className="text-text-secondary" onClick={(e) => { e.stopPropagation(); choose(p, false) }}>
+                        <Button variant="ghost" size="lg" className="text-text-secondary" onClick={(e) => { e.stopPropagation(); choose(p, false) }}>
                           پارچه و جزئیات
                         </Button>
-                        <label className="ms-auto flex cursor-pointer items-center gap-2 text-caption text-text-secondary" onClick={(e) => e.stopPropagation()}>
-                          <input type="checkbox" checked={inCompare} onChange={() => toggleCompare(p.id)} className="size-4 accent-[var(--color-brand-green)]" />
-                          مقایسه
-                        </label>
+                        <button
+                          type="button"
+                          aria-pressed={inCompare}
+                          onClick={(e) => { e.stopPropagation(); toggleCompare(p.id) }}
+                          className={cn('ms-auto inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-caption font-semibold transition-colors', inCompare ? 'border-brand-green bg-leaf-soft text-brand-green' : 'border-border-soft text-text-secondary hover:border-border-default')}
+                        >
+                          <Columns2 className="size-3.5" aria-hidden /> {inCompare ? 'در مقایسه' : 'مقایسه'}
+                        </button>
                       </div>
                     </div>
-                  </Card>
-                </div>
+                  </div>
+                </article>
               )
             })}
           </div>
 
           {products && fabrics && products.length > 0 && (
-            <section data-anim="block" aria-label="همهٔ مدل‌ها و پارچه‌ها" className="flex flex-col gap-3">
-              <h2 className="text-body-lg font-bold tracking-tight">بیشتر ببینید</h2>
+            <section data-anim="block" aria-label="همهٔ مدل‌ها و پارچه‌ها" className="flex flex-col gap-4">
+              <h2 className="text-h3 font-bold">بیشتر ببینید</h2>
               <div className="grid gap-3 sm:grid-cols-2">
-                <button type="button" onClick={() => openBrowser('sofas')} className="lift group flex cursor-pointer items-center gap-4 rounded-2xl border border-border-soft bg-surface p-3 text-start outline-none transition-colors hover:border-brand-green/40 focus-visible:ring-2 focus-visible:ring-brand-green">
-                  <span className="grid size-20 shrink-0 grid-cols-2 gap-1 overflow-hidden rounded-xl bg-stage p-1">
+                <button type="button" onClick={() => openBrowser('sofas')} className="group flex cursor-pointer items-center gap-4 rounded-[24px] border border-border-soft bg-surface p-3 text-start outline-none transition-[border-color,box-shadow] hover:border-brand-green/40 hover:shadow-[0_20px_40px_-30px_rgba(25,28,24,0.4)] focus-visible:ring-2 focus-visible:ring-brand-green">
+                  <span className="bg-stage grid size-20 shrink-0 grid-cols-2 gap-1 overflow-hidden rounded-2xl p-1">
                     {products.slice(0, 4).map((x) => <ProductImage key={x.id} src={productCover(x)} className="size-full rounded-md object-contain mix-blend-multiply" />)}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -306,8 +305,8 @@ export function RecommendationsPage() {
                   </span>
                   <ArrowLeft className="size-5 shrink-0 text-text-secondary transition-transform group-hover:-translate-x-0.5" aria-hidden />
                 </button>
-                <button type="button" onClick={() => openBrowser('fabrics')} className="lift group flex cursor-pointer items-center gap-4 rounded-2xl border border-border-soft bg-surface p-3 text-start outline-none transition-colors hover:border-brand-green/40 focus-visible:ring-2 focus-visible:ring-brand-green">
-                  <span className="grid size-20 shrink-0 grid-cols-2 gap-1 overflow-hidden rounded-xl p-0">
+                <button type="button" onClick={() => openBrowser('fabrics')} className="group flex cursor-pointer items-center gap-4 rounded-[24px] border border-border-soft bg-surface p-3 text-start outline-none transition-[border-color,box-shadow] hover:border-brand-green/40 hover:shadow-[0_20px_40px_-30px_rgba(25,28,24,0.4)] focus-visible:ring-2 focus-visible:ring-brand-green">
+                  <span className="grid size-20 shrink-0 grid-cols-2 gap-1 overflow-hidden rounded-2xl">
                     {fabrics.slice(0, 4).map((x) => <span key={x.id} className="block size-full rounded-md bg-cover bg-center" style={{ backgroundColor: x.hex, backgroundImage: fabricThumb(x) ? `url(${fabricThumb(x)})` : undefined }} />)}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -321,22 +320,17 @@ export function RecommendationsPage() {
           )}
         </div>
 
-        <aside data-anim="aside" className="flex flex-col gap-4 xl:sticky xl:top-4 xl:self-start">
-          <Card className="hidden flex-col gap-4 p-4 sm:p-5 xl:flex">
-            <div className="flex items-start gap-4">
-              <Button variant="secondary" size="icon" aria-label="بازگشت" onClick={() => navigate('/taste')} className="hidden shrink-0 rounded-full xl:flex">
-                <ArrowRight aria-hidden />
-              </Button>
-              <div className="flex flex-col gap-1">
-                <p className="text-label font-semibold text-brand-green">پارچهٔ پیشنهادی برای {focus?.product.name ?? 'مبل شما'}</p>
-                <h2 className="text-h3 font-bold">چه پارچه‌ای بپوشانیم؟</h2>
-                <p className="text-caption text-text-muted">چیده‌شده بر اساس: {usedSignals(profile).join('، ')}.</p>
-              </div>
+        <aside data-anim="aside" className="flex flex-col gap-4 xl:sticky xl:top-24 xl:self-start">
+          <div className="hidden flex-col gap-5 rounded-[28px] border border-border-soft bg-surface p-5 xl:flex">
+            <div className="flex flex-col gap-1">
+              <p className="text-label font-semibold text-[#8a6d3f]">پارچه برای {focus?.product.name ?? 'مبل شما'}</p>
+              <h2 className="text-h3 font-bold">چه پارچه‌ای بپوشانیم؟</h2>
+              <p className="text-caption text-text-muted">بر اساس {usedSignals(profile).join('، ')}</p>
             </div>
 
-            <div className="flex flex-col gap-1 rounded-lg border border-border-default p-3">
+            <div className="flex flex-col gap-1.5">
               {fabricPicks === null
-                ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-16 w-full rounded-sm" />)
+                ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-[72px] w-full rounded-2xl" />)
                 : fabricPicks.map(({ fabric: f, reason }, i) => {
                     const current = chosenFabric[focus!.product.id] ?? fabricPicks[0].fabric.id
                     const on = f.id === current
@@ -346,42 +340,43 @@ export function RecommendationsPage() {
                         type="button"
                         aria-pressed={on}
                         onClick={(e) => { setChosenFabric((c) => ({ ...c, [focus!.product.id]: f.id })); popOnce(e.currentTarget) }}
-                        className={cn('flex w-full cursor-pointer items-center gap-3 rounded-sm border p-2 text-start transition-colors', on ? 'border-brand-green bg-accent' : 'border-transparent hover:bg-surface-soft')}
+                        className={cn('flex w-full cursor-pointer items-center gap-3 rounded-2xl border p-2 text-start transition-colors', on ? 'border-brand-green/50 bg-leaf-soft' : 'border-transparent hover:bg-surface-soft')}
                       >
-                        <span className="h-14 w-16 shrink-0 rounded-xs border border-border-soft" style={fabricSwatchStyle(f)} aria-hidden />
+                        <span className="size-14 shrink-0 rounded-xl shadow-[0_0_0_1px_var(--color-border-soft)]" style={fabricSwatchStyle(f)} aria-hidden />
                         <span className="flex min-w-0 flex-1 flex-col gap-1">
-                          <span className="flex items-center gap-2 truncate text-body font-bold">{f.name}{i === 0 && <Badge variant="secondary" className="text-[11px] text-brand-green">پیشنهاد اول</Badge>}</span>
+                          <span className="flex items-center gap-2 truncate text-body font-bold">{f.name}{i === 0 && <span className="rounded-full bg-[#FBF6EC] px-2 py-0.5 text-[11px] font-bold text-[#8a6d3f]">پیشنهاد اول</span>}</span>
                           <span className="text-caption leading-relaxed text-text-muted">{reason}</span>
                         </span>
+                        {on && <Check className="size-4 shrink-0 text-brand-green" aria-hidden />}
                       </button>
                     )
                   })}
-              <Button variant="secondary" className="mt-2 w-full" onClick={() => openBrowser('fabrics')}>
-                همهٔ پارچه‌ها را ببینم
-              </Button>
             </div>
+            <Button variant="secondary" className="w-full" onClick={() => openBrowser('fabrics')}>همهٔ پارچه‌ها</Button>
 
-            <Button variant="primary" size="lg" className="w-full" onClick={() => focus && choose(focus.product, true)} disabled={!focus}>
-              <Wand2 aria-hidden /> ببین در اتاق من
-            </Button>
-            <QuotaNote />
-          </Card>
+            <div className="flex flex-col gap-2 border-t border-border-soft pt-5">
+              <Button variant="primary" size="lg" className="w-full" onClick={() => focus && choose(focus.product, true)} disabled={!focus}>
+                <Wand2 aria-hidden /> ببین {focus?.product.name ?? 'مبل'} در اتاق من
+              </Button>
+              <QuotaNote />
+            </div>
+          </div>
 
-          <div className="relative overflow-hidden rounded-xl">
-            <img src="/images/sample-warm.jpg" alt="" className="absolute inset-0 size-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-l from-surface/20 via-surface/70 to-surface/95" />
-            <form onSubmit={submitRequest} className="relative flex flex-col gap-3 p-4 sm:p-5">
+          <div className="relative isolate overflow-hidden rounded-[28px]">
+            <img src="/images/start/scene-1.webp" alt="" loading="lazy" className="absolute inset-0 -z-10 size-full object-cover" />
+            <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/45 to-black/20" />
+            <form onSubmit={submitRequest} className="flex flex-col gap-3 p-5 text-white">
               <h3 className="flex items-center gap-2 text-body-lg font-bold"><Sofa className="size-[18px]" aria-hidden /> مدل دیگری در ذهن دارید؟</h3>
-              <Caption className="text-text-secondary">مبل دلخواهتان را توصیف کنید تا در استودیو امتحانش کنیم.</Caption>
-              <div className="flex items-center gap-2 rounded-sm bg-surface ps-4 shadow-xs">
+              <p className="text-caption text-white/80">توصیفش کنید تا در استودیو امتحانش کنیم.</p>
+              <div className="flex items-center gap-2 rounded-full bg-surface/95 ps-4 text-text-primary shadow-xs">
                 <input
                   value={request}
                   onChange={(e) => setRequest(e.target.value)}
-                  placeholder="مثلاً: مبل با پارچه‌ی مخمل طوسی"
+                  placeholder="مثلاً: مبل مخمل طوسی"
                   aria-label="توصیف مبل دلخواه"
                   className="h-12 min-w-0 flex-1 bg-transparent text-body placeholder:text-text-muted"
                 />
-                <Button type="submit" variant="ghost" size="icon" aria-label="ارسال توصیف" className="text-brand-green">
+                <Button type="submit" variant="ghost" size="icon" aria-label="ارسال توصیف" className="me-1 rounded-full text-brand-green">
                   <Sparkles aria-hidden />
                 </Button>
               </div>
@@ -391,19 +386,26 @@ export function RecommendationsPage() {
       </div>
 
       <ActionBar className="xl:hidden">
-        <div className="flex w-full flex-col gap-1.5">
-          <Button variant="primary" size="lg" className="w-full" onClick={() => focus && choose(focus.product, true)} disabled={!focus}>
-            <Wand2 aria-hidden /> ببین {focus?.product.name ?? 'مبل'} در اتاق من
-          </Button>
-          <QuotaNote />
-        </div>
+        <Button variant="primary" size="lg" className="w-full" onClick={() => focus && choose(focus.product, true)} disabled={!focus}>
+          <Wand2 aria-hidden /> ببین {focus?.product.name ?? 'مبل'} در اتاق من
+        </Button>
+        <QuotaNote />
       </ActionBar>
 
-      {compare.length === 2 && (
-        <div className="fixed inset-x-0 bottom-[calc(var(--action-bar-h,0px)+0.75rem)] z-40 flex justify-center px-4 xl:bottom-6">
-          <Button size="lg" className="shadow-lg" onClick={() => setCompareOpen(true)}>
-            <Columns2 aria-hidden /> مقایسهٔ این دو مبل
-          </Button>
+      {compare.length > 0 && (
+        <div className="fixed inset-x-0 bottom-[calc(var(--action-bar-h,0px)+1rem)] z-40 mx-auto w-fit px-4 xl:bottom-6">
+          <div className="glass flex items-center gap-3 rounded-full py-2 pe-2 ps-3 shadow-[0_24px_50px_-24px_rgba(25,28,24,0.5)]">
+            <span className="flex -space-x-3 rtl:space-x-reverse">
+              {compared.map(({ product: p }) => (
+                <span key={p.id} className="bg-stage flex size-10 items-center justify-center overflow-hidden rounded-full ring-2 ring-surface"><ProductImage src={productCover(p)} className="size-full object-contain p-0.5 mix-blend-multiply" /></span>
+              ))}
+            </span>
+            <span className="text-label font-semibold">{compare.length === 2 ? 'دو مبل آمادهٔ مقایسه' : 'یک مبل دیگر انتخاب کنید'}</span>
+            <Button size="sm" className="rounded-full" disabled={compare.length < 2} onClick={() => setCompareOpen(true)}>
+              <Columns2 aria-hidden /> مقایسه
+            </Button>
+            <button type="button" aria-label="پاک کردن مقایسه" onClick={() => setCompare([])} className="flex size-8 cursor-pointer items-center justify-center rounded-full text-text-muted hover:bg-surface-soft">×</button>
+          </div>
         </div>
       )}
 

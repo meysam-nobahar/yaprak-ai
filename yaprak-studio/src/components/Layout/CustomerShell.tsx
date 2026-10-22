@@ -118,7 +118,7 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
           lang="fa"
           className={cn(
             'relative z-10 max-w-full overflow-x-clip',
-            variant === 'studio' && 'p-0 xl:mx-auto xl:max-w-[1440px] xl:px-10 xl:py-8',
+            variant === 'studio' && 'p-0 lg:mx-auto lg:max-w-[1440px] lg:px-8 lg:py-6 xl:px-10 xl:py-8',
             landing && 'p-0 pb-[calc(var(--action-bar-h,0px)+var(--bottom-nav-h))] md:pb-[var(--action-bar-h,0px)]',
             variant === 'default' && 'mx-auto max-w-[1440px] px-4 pb-[calc(2rem+var(--action-bar-h,0px)+var(--bottom-nav-h))] pt-6 sm:px-8 sm:pt-10 md:pb-[calc(2rem+var(--action-bar-h,0px))] xl:px-12 xl:pb-16'
           )}

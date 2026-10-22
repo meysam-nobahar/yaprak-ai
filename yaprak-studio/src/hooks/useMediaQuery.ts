@@ -12,4 +12,4 @@ export function useMediaQuery(query: string): boolean {
   )
 }
 
-export const useIsDesktop = () => useMediaQuery('(min-width: 1280px)')
+export const useIsDesktop = () => useMediaQuery('(min-width: 1024px)')

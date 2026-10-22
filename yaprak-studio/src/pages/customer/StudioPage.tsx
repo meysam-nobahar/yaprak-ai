@@ -186,9 +186,9 @@ export function StudioPage() {
   return (
     <CustomerShell step={4} variant="studio">
       {/* one screen: the room stays in view on the left, choices live in a panel that scrolls by itself, and the build button never leaves the panel */}
-      <div className="grid h-[calc(100dvh-8.5rem)] min-h-[34rem] grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
+      <div className="grid h-[calc(100dvh-8.5rem)] min-h-[34rem] grid-cols-1 gap-6 lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[420px_minmax(0,1fr)] xl:gap-8">
         <aside data-anim="aside" className="min-h-0">
-          <Card className="h-full min-h-0 gap-0 overflow-hidden rounded-2xl p-0">
+          <Card className="h-full min-h-0 gap-0 overflow-hidden rounded-[28px] border-border-soft p-0 shadow-[0_30px_60px_-40px_rgba(25,28,24,0.35)]">
             <Tabs value={tab} onValueChange={setTab} dir="rtl" className="min-h-0 flex-1 gap-0">
               <TabsList variant="line" className="grid w-full grid-cols-3 border-b border-border-soft px-2 group-data-horizontal/tabs:h-14">
                 <TabsTrigger value="sofa" className="h-14 gap-2 text-label"><Sofa className="size-[18px]" aria-hidden /> مبل</TabsTrigger>
@@ -206,10 +206,10 @@ export function StudioPage() {
         <div className="flex min-h-0 min-w-0 flex-col gap-4">
           <header data-anim="head" className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-1">
-              <h1 className="truncate text-h2 font-bold">{title}</h1>
+              <h1 className="truncate text-[24px] font-bold leading-[1.45]">{title}</h1>
               <p className="flex flex-wrap items-center gap-2 text-body text-text-secondary">
-                <button type="button" onClick={() => setTab('sofa')} className="cursor-pointer rounded-full bg-accent px-3 py-1 text-label font-semibold text-brand-green hover:bg-border-soft">{product?.name ?? '—'}</button>
-                <button type="button" onClick={() => setTab('fabric')} className="flex cursor-pointer items-center gap-2 rounded-full bg-accent px-3 py-1 text-label font-semibold text-brand-green hover:bg-border-soft">
+                <button type="button" onClick={() => setTab('sofa')} className="cursor-pointer rounded-full border border-border-soft bg-surface px-3.5 py-1.5 text-label font-semibold text-text-primary transition-colors hover:border-brand-green/40 hover:bg-leaf-soft">{product?.name ?? '—'}</button>
+                <button type="button" onClick={() => setTab('fabric')} className="flex cursor-pointer items-center gap-2 rounded-full border border-border-soft bg-surface px-3.5 py-1.5 text-label font-semibold text-text-primary transition-colors hover:border-brand-green/40 hover:bg-leaf-soft">
                   <span className="size-3 rounded-full border border-white/70" style={{ backgroundColor: fabric?.hex }} aria-hidden /> {fabric?.name ?? '—'}
                 </button>
               </p>
@@ -219,7 +219,7 @@ export function StudioPage() {
             </Button>
           </header>
 
-          <div data-anim="block" className="relative min-h-0 flex-1 overflow-hidden rounded-2xl bg-surface-soft shadow-sm ring-1 ring-border-soft">
+          <div data-anim="block" className="relative min-h-0 flex-1 overflow-hidden rounded-[28px] bg-surface-soft shadow-[0_40px_80px_-50px_rgba(25,28,24,0.6)] ring-1 ring-border-soft">
             <img src={roomImage} alt="عکس اتاق شما" className="absolute inset-0 size-full object-cover" />
             <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/35 to-transparent" aria-hidden />
             <div className="glass absolute bottom-4 start-4 flex items-center gap-3 rounded-full py-2 pe-5 ps-2">

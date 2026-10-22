@@ -3,10 +3,10 @@ import { Minus, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { parseNumber, toFa } from '@/utils/format'
 
-export interface RoomSize {
-  length: number
-  width: number
-}
+import { comfortableSofa } from '@/lib/roomFit'
+import type { RoomSize } from '@/lib/roomFit'
+
+export type { RoomSize }
 
 const PRESETS: { label: string; size: RoomSize }[] = [
   { label: 'کوچک', size: { length: 4, width: 3 } },
@@ -62,8 +62,7 @@ function FloorPlan({ size }: { size: RoomSize }) {
   const scale = ok ? Math.min(260 / long, 160 / short) : 1
   const w = ok ? long * scale : 240
   const h = ok ? short * scale : 150
-  // a comfortable sofa takes up to about 60% of the long wall, between 1.6 and 3.6 metres
-  const sofa = ok ? Math.max(1.6, Math.min(3.6, round(long * 0.6))) : 0
+  const sofa = ok ? comfortableSofa(size) : 0
   const sofaW = sofa * scale
   const sofaD = 0.95 * scale
   const area = ok ? round(size.length * size.width) : 0
