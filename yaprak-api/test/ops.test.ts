@@ -178,6 +178,8 @@ describe('quality gate', () => {
   it('hides what the AI cannot reproduce from customers, unless nothing is ready', async () => {
     const { app, db, call } = await setup()
     await call('PUT', '/api/admin/settings', { ops: { requireCompleteCatalog: true } })
+    const stamp = new Date().toISOString()
+    db.fabrics.upsert({ id: 'fab-bare', name: 'بدون بافت', code: 'BARE-1', hex: '#aaaaaa', collectionId: db.collections.list()[0]!.id, textures: [], properties: { durability: 3, lightness: 3, warmth: 3 }, createdAt: stamp, updatedAt: stamp })
     const fabrics = db.fabrics.list()
     const textured = fabrics.filter((f) => f.textures.length > 0 || f.texture)
     expect(textured.length).toBeGreaterThan(0)
@@ -196,6 +198,8 @@ describe('quality gate', () => {
   it('refuses a preview with a fabric that is hidden, and a published product without a photo', async () => {
     const { app, db, call } = await setup()
     await call('PUT', '/api/admin/settings', { ops: { requireCompleteCatalog: true } })
+    const stamp = new Date().toISOString()
+    db.fabrics.upsert({ id: 'fab-bare', name: 'بدون بافت', code: 'BARE-1', hex: '#aaaaaa', collectionId: db.collections.list()[0]!.id, textures: [], properties: { durability: 3, lightness: 3, warmth: 3 }, createdAt: stamp, updatedAt: stamp })
     const bare = db.fabrics.list().find((f) => f.textures.length === 0 && !f.texture)!
     const product = db.products.filter((p) => p.status === 'active')[0]!
     const m = multipart(await roomJpeg())

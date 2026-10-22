@@ -74,7 +74,7 @@ describe('generation flow', () => {
   it('uploads, generates and returns a result image', async () => {
     const { app, jobs } = await makeApp()
     const up = (await upload(app)).json()
-    const res = await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-306', notes: 'مبل زیر پنجره', profile: { type: 'living-room' } })
+    const res = await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-8543', notes: 'مبل زیر پنجره', profile: { type: 'living-room' } })
     expect(res.statusCode).toBe(202)
     const job = res.json()
     expect(job.status).toBe('queued')
@@ -98,7 +98,7 @@ describe('generation flow', () => {
     const now = new Date().toISOString()
     db.products.upsert({ id: 'prd-bare', name: 'مبل ساده', sku: 'SF-1111', category: 'sofa', collection: 'x', description: '', seats: '', aiNotes: '', compatibleFabrics: [], tags: [], status: 'active', images: [], referenceImages: [], createdAt: now, updatedAt: now })
     const up = (await upload(app)).json()
-    const job = (await gen(app, { roomPhotoId: up.id, productId: 'prd-bare', fabricId: 'fab-101' })).json()
+    const job = (await gen(app, { roomPhotoId: up.id, productId: 'prd-bare', fabricId: 'fab-8541' })).json()
     await jobs.idle()
     expect((await app.inject({ method: 'GET', url: `/api/generations/${job.id}`, headers: CLIENT })).json().status).toBe('succeeded')
   })
@@ -106,7 +106,7 @@ describe('generation flow', () => {
   it('is idempotent per Idempotency-Key', async () => {
     const { app, jobs } = await makeApp()
     const up = (await upload(app)).json()
-    const body = { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-101' }
+    const body = { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-8541' }
     const a = (await gen(app, body, { ...CLIENT, 'idempotency-key': 'k1' })).json()
     const b = (await gen(app, body, { ...CLIENT, 'idempotency-key': 'k1' })).json()
     await jobs.idle()
@@ -116,24 +116,24 @@ describe('generation flow', () => {
   it('validates references and ownership', async () => {
     const { app } = await makeApp()
     const up = (await upload(app)).json()
-    expect((await gen(app, { roomPhotoId: 'nope', productId: 'prd-chilan', fabricId: 'fab-101' })).json().error.code).toBe('ROOM_PHOTO_NOT_FOUND')
-    expect((await gen(app, { roomPhotoId: up.id, productId: 'nope', fabricId: 'fab-101' })).json().error.code).toBe('PRODUCT_NOT_FOUND')
+    expect((await gen(app, { roomPhotoId: 'nope', productId: 'prd-chilan', fabricId: 'fab-8541' })).json().error.code).toBe('ROOM_PHOTO_NOT_FOUND')
+    expect((await gen(app, { roomPhotoId: up.id, productId: 'nope', fabricId: 'fab-8541' })).json().error.code).toBe('PRODUCT_NOT_FOUND')
     expect((await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'nope' })).json().error.code).toBe('FABRIC_NOT_FOUND')
-    expect((await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-101' }, { 'x-client-id': 'client-bbbbbbbb' })).json().error.code).toBe('ROOM_PHOTO_NOT_FOUND')
+    expect((await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-8541' }, { 'x-client-id': 'client-bbbbbbbb' })).json().error.code).toBe('ROOM_PHOTO_NOT_FOUND')
     expect((await gen(app, { productId: 'prd-chilan' })).statusCode).toBe(400)
   })
 
   it('refuses a fabric that is not compatible with the product', async () => {
     const { app, db } = await makeApp()
-    db.products.upsert({ ...db.products.get('prd-chilan')!, compatibleFabrics: ['fab-101'] })
+    db.products.upsert({ ...db.products.get('prd-chilan')!, compatibleFabrics: ['fab-8541'] })
     const up = (await upload(app)).json()
-    expect((await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-306' })).json().error.code).toBe('FABRIC_NOT_COMPATIBLE')
+    expect((await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-8543' })).json().error.code).toBe('FABRIC_NOT_COMPATIBLE')
   })
 
   it('hides another client\'s job', async () => {
     const { app, jobs } = await makeApp()
     const up = (await upload(app)).json()
-    const job = (await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-101' })).json()
+    const job = (await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-8541' })).json()
     await jobs.idle()
     const other = await app.inject({ method: 'GET', url: `/api/generations/${job.id}`, headers: { 'x-client-id': 'client-bbbbbbbb' } })
     expect(other.statusCode).toBe(404)
@@ -142,7 +142,7 @@ describe('generation flow', () => {
   it('enforces the daily cap per client', async () => {
     const { app, jobs } = await makeApp({ config: { DAILY_GENERATIONS_PER_CLIENT: '2' } })
     const up = (await upload(app)).json()
-    const body = { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-101' }
+    const body = { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-8541' }
     expect((await gen(app, body)).statusCode).toBe(202)
     expect((await gen(app, body)).statusCode).toBe(202)
     const third = await gen(app, body)
@@ -169,7 +169,7 @@ describe('provider failures', () => {
     const provider = new FlakyProvider([new ProviderError('RATE_LIMIT', '429')], await roomJpeg(1024, 683))
     const { app, jobs } = await makeApp({ provider })
     const up = (await upload(app)).json()
-    const job = (await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-101' })).json()
+    const job = (await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-8541' })).json()
     await jobs.idle()
     const done = (await app.inject({ method: 'GET', url: `/api/generations/${job.id}`, headers: CLIENT })).json()
     expect(done.status).toBe('succeeded')
@@ -181,7 +181,7 @@ describe('provider failures', () => {
     const provider = new FlakyProvider([new ProviderError('UNAVAILABLE', 'a'), new ProviderError('UNAVAILABLE', 'b')], await roomJpeg())
     const { app, jobs } = await makeApp({ provider })
     const up = (await upload(app)).json()
-    const job = (await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-101' })).json()
+    const job = (await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-8541' })).json()
     await jobs.idle()
     const done = (await app.inject({ method: 'GET', url: `/api/generations/${job.id}`, headers: CLIENT })).json()
     expect(done.status).toBe('failed')
@@ -194,7 +194,7 @@ describe('provider failures', () => {
     const provider = new FlakyProvider([new ProviderError('SAFETY_BLOCKED', 'blocked')], await roomJpeg())
     const { app, jobs } = await makeApp({ provider })
     const up = (await upload(app)).json()
-    const job = (await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-101' })).json()
+    const job = (await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-8541' })).json()
     await jobs.idle()
     const done = (await app.inject({ method: 'GET', url: `/api/generations/${job.id}`, headers: CLIENT })).json()
     expect(done.status).toBe('failed')
@@ -206,7 +206,7 @@ describe('provider failures', () => {
     const provider = new FlakyProvider([], Buffer.from('definitely not an image'))
     const { app, jobs } = await makeApp({ provider })
     const up = (await upload(app)).json()
-    const job = (await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-101' })).json()
+    const job = (await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-8541' })).json()
     await jobs.idle()
     expect((await app.inject({ method: 'GET', url: `/api/generations/${job.id}`, headers: CLIENT })).json().error.code).toBe('NO_IMAGE')
   })
@@ -216,7 +216,7 @@ describe('provider failures', () => {
     const provider: ImageProvider = { name: 'spy', async generate(req) { seen = req; return { image: await roomJpeg(1024, 683), mime: 'image/jpeg', model: 'spy' } } }
     const { app, jobs } = await makeApp({ provider })
     const up = (await upload(app)).json()
-    await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-306' })
+    await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-8543' })
     await jobs.idle()
     expect(seen?.images[0].role).toBe('room')
     const roles = seen?.images.map((i) => i.role) ?? []
@@ -265,18 +265,18 @@ describe('admin', () => {
     const token = await login(app)
     const headers = { authorization: `Bearer ${token}` }
     const col = (await app.inject({ method: 'POST', url: '/api/admin/collections', headers, payload: { name: 'کلکسیون جدید' } })).json()
-    const fab = (await app.inject({ method: 'POST', url: '/api/admin/fabrics', headers, payload: { name: 'پارچه تست', hex: '#aabbcc', collectionId: col.id, textures: ['/images/fabric-olive.jpg'], properties: { durability: 3, lightness: 3, warmth: 3 } } })).json()
+    const fab = (await app.inject({ method: 'POST', url: '/api/admin/fabrics', headers, payload: { name: 'پارچه تست', hex: '#aabbcc', collectionId: col.id, textures: ['/images/fabrics/8541/1.jpg'], properties: { durability: 3, lightness: 3, warmth: 3 } } })).json()
     expect(fab.code).toMatch(/^YF-\d{3}$/)
-    expect(fab.texture).toBe('/images/fabric-olive.jpg')
+    expect(fab.texture).toBe('/images/fabrics/8541/1.jpg')
     expect((await app.inject({ method: 'POST', url: '/api/admin/fabrics', headers, payload: { name: 'بد', hex: 'red', properties: { durability: 3, lightness: 3, warmth: 3 } } })).statusCode).toBe(400)
 
     const del = (await app.inject({ method: 'DELETE', url: `/api/admin/collections/${col.id}`, headers })).json()
     expect(del.movedFabrics).toBe(1)
     expect(db.fabrics.get(fab.id)?.collectionId).toBe('')
 
-    db.products.upsert({ ...db.products.get('prd-chilan')!, compatibleFabrics: [fab.id, 'fab-101'] })
+    db.products.upsert({ ...db.products.get('prd-chilan')!, compatibleFabrics: [fab.id, 'fab-8541'] })
     expect((await app.inject({ method: 'DELETE', url: `/api/admin/fabrics/${fab.id}`, headers })).statusCode).toBe(204)
-    expect(db.products.get('prd-chilan')?.compatibleFabrics).toEqual(['fab-101'])
+    expect(db.products.get('prd-chilan')?.compatibleFabrics).toEqual(['fab-8541'])
   })
 
   it('accepts catalog uploads for admins only', async () => {

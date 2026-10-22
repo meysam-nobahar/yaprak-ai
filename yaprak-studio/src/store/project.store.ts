@@ -50,7 +50,7 @@ export const useProjectStore = create<ProjectState>()(persist((set, get) => ({
   setPhotoCheck: (photoCheck) => set({ photoCheck }),
   profile: DEFAULT_PROFILE,
   productId: 'prd-chilan',
-  fabricId: 'fab-101',
+  fabricId: 'fab-8541',
   notes: DEFAULT_NOTES,
   versionCount: 0,
   results: [],

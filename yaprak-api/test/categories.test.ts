@@ -139,14 +139,14 @@ describe('categories api', () => {
   it('previews the final prompt for a category and freezes the guidance into the job', async () => {
     const { app, call, db, jobs } = await setup()
     const prod = db.products.list().find((p) => p.id === 'prd-chilan')!
-    const preview = (await call('POST', '/api/admin/prompt/preview', { productId: prod.id, fabricId: 'fab-306', categoryId: 'cat-pouf' })).json()
+    const preview = (await call('POST', '/api/admin/prompt/preview', { productId: prod.id, fabricId: 'fab-8543', categoryId: 'cat-pouf' })).json()
     expect(preview.text).toContain('CATEGORY GUIDANCE (مبلمان > پاف)')
     expect(preview.text).toContain('keep everything that is already in the photo')
 
     await call('PUT', '/api/admin/categories/cat-three', { name: 'سه نفره', parentId: 'cat-furniture', ai: { kind: 'three-seat sofa', existing: 'sofas', scale: 'Edited scale text.' } })
     const up = multipart(await roomJpeg())
     const room = (await app.inject({ method: 'POST', url: '/api/uploads', headers: { ...CLIENT, ...up.headers }, payload: up.payload })).json()
-    const gen = (await app.inject({ method: 'POST', url: '/api/generations', headers: CLIENT, payload: { roomPhotoId: room.id, productId: 'prd-chilan', fabricId: 'fab-306' } })).json()
+    const gen = (await app.inject({ method: 'POST', url: '/api/generations', headers: CLIENT, payload: { roomPhotoId: room.id, productId: 'prd-chilan', fabricId: 'fab-8543' } })).json()
     await jobs.idle()
     const job = db.generations.get(gen.id)!
     expect(job.snapshot.guidance).toMatchObject({ categoryId: 'cat-three', scale: 'Edited scale text.' })

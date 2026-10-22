@@ -7,7 +7,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { popOnce } from '@/lib/motion'
 import type { Fabric, Product, ShopCategory } from '@/types/models'
 import { pickableCategories, productsInCategory } from '@/lib/categories'
-import { toFa } from '@/utils/format'
 import { ProductImage } from '@/components/Common/ProductImage'
 import { fabricSwatchStyle, formatSize, productCover } from '@/lib/catalog'
 import { cn } from '@/lib/utils'
@@ -94,6 +93,11 @@ interface FabricPickerProps {
 
 export function FabricPicker({ fabrics, visible, selectedId, onSelect, filters, onFiltersChange }: FabricPickerProps) {
   const selected = fabrics?.find((f) => f.id === selectedId)
+  // a filter is offered only when at least one fabric really has that property (the catalog may not say)
+  const filterOptions = [
+    { value: 'antiStain', label: 'ضد لک' },
+    { value: 'petFriendly', label: 'مناسب حیوان خانگی' },
+  ].filter((o) => fabrics?.some((f) => f.properties[o.value as 'antiStain' | 'petFriendly']))
 
   return (
     <section className="flex flex-col gap-4" aria-label="انتخاب پارچه">
@@ -109,7 +113,6 @@ export function FabricPicker({ fabrics, visible, selectedId, onSelect, filters, 
               {PROPERTY_BADGES.filter((b) => selected.properties[b.key]).map((b) => (
                 <Badge key={b.key} variant="secondary">{b.label}</Badge>
               ))}
-              <Badge variant="outline">مقاومت {toFa(selected.properties.durability)} از {toFa(5)}</Badge>
             </div>
           </div>
         </div>
@@ -117,17 +120,7 @@ export function FabricPicker({ fabrics, visible, selectedId, onSelect, filters, 
         <Skeleton className="h-[4.5rem] rounded-xl" />
       )}
 
-      <ChoiceChips
-        mode="multiple"
-        label="فیلتر پارچه"
-        size="sm"
-        value={filters}
-        onChange={onFiltersChange}
-        options={[
-          { value: 'antiStain', label: 'ضد لک' },
-          { value: 'petFriendly', label: 'مناسب حیوان خانگی' },
-        ]}
-      />
+      {filterOptions.length > 0 && <ChoiceChips mode="multiple" label="فیلتر پارچه" size="sm" value={filters} onChange={onFiltersChange} options={filterOptions} />}
 
       {/* fixed-size tiles that wrap, so the swatches stay small and readable on a phone, a tablet and the side panel alike */}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,5.25rem))] justify-start gap-x-3 gap-y-4" role="radiogroup" aria-label="رنگ پارچه">

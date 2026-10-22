@@ -55,6 +55,8 @@ export interface StoredSettings {
   /** Online payment of quotes (Zarinpal). The merchant id is a secret. */
   payment?: { merchantId?: string; sandbox?: boolean }
   promptTemplate?: string
+  /** Which built-in fabric catalog this database has been given (see db/seed.ts). */
+  fabricCatalog?: string
   updatedAt: string
 }
 

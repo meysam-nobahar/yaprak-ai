@@ -61,7 +61,7 @@ describe('admin prompt preview endpoint', () => {
       method: 'POST',
       url: '/api/admin/prompt/preview',
       headers: h,
-      payload: { productId: 'prd-chilan', fabricId: 'fab-101' },
+      payload: { productId: 'prd-chilan', fabricId: 'fab-8541' },
     })
     expect(res.statusCode).toBe(200)
     const body = res.json()
@@ -97,7 +97,7 @@ CUSTOMER NOTES
       method: 'POST',
       url: '/api/admin/prompt/preview',
       headers: h,
-      payload: { productId: 'prd-chilan', fabricId: 'fab-101', template: custom },
+      payload: { productId: 'prd-chilan', fabricId: 'fab-8541', template: custom },
     })
     expect(res.statusCode).toBe(200)
     const body = res.json()
@@ -112,7 +112,7 @@ CUSTOMER NOTES
       method: 'POST',
       url: '/api/admin/prompt/preview',
       headers: h,
-      payload: { productId: 'prd-chilan', fabricId: 'fab-101', notes: 'در گوشه اتاق قرار بده' },
+      payload: { productId: 'prd-chilan', fabricId: 'fab-8541', notes: 'در گوشه اتاق قرار بده' },
     })
     expect(res.statusCode).toBe(200)
     expect(res.json().text).toContain('در گوشه اتاق قرار بده')
@@ -124,7 +124,7 @@ CUSTOMER NOTES
       method: 'POST',
       url: '/api/admin/prompt/preview',
       headers: h,
-      payload: { productId: 'invalid-id', fabricId: 'fab-101' },
+      payload: { productId: 'invalid-id', fabricId: 'fab-8541' },
     })
     expect(res.statusCode).toBe(404)
   })
@@ -135,7 +135,7 @@ CUSTOMER NOTES
       method: 'POST',
       url: '/api/admin/prompt/preview',
       headers: h,
-      payload: { productId: 'prd-chilan', fabricId: 'fab-101', template: 'too short' },
+      payload: { productId: 'prd-chilan', fabricId: 'fab-8541', template: 'too short' },
     })
     expect(res.statusCode).toBe(400)
     expect(res.json().error.code).toBe('INVALID_TEMPLATE')
@@ -146,7 +146,7 @@ CUSTOMER NOTES
     const res = await app.inject({
       method: 'POST',
       url: '/api/admin/prompt/preview',
-      payload: { productId: 'prd-chilan', fabricId: 'fab-101' },
+      payload: { productId: 'prd-chilan', fabricId: 'fab-8541' },
     })
     expect(res.statusCode).toBe(401)
   })

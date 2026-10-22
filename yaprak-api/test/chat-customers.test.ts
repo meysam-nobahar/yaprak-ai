@@ -40,9 +40,9 @@ describe('chat', () => {
 
   it('puts only real catalog items and the selection into the system prompt', async () => {
     const { db } = await makeApp()
-    const text = customerSystemPrompt(db, { productId: 'prd-chilan', fabricId: 'fab-101', versions: 2 })
+    const text = customerSystemPrompt(db, { productId: 'prd-chilan', fabricId: 'fab-8541', versions: 2 })
     expect(text).toContain('چیلان')
-    expect(text).toContain('کتان بستانی')
+    expect(text).toContain('مدلین ۸۰۶')
     expect(text).not.toContain('میلانو')
     expect(text).toContain('قیمت')
   })

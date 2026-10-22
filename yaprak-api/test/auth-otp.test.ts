@@ -128,7 +128,7 @@ describe('free images before signing up', () => {
     return (await app.inject({ method: 'POST', url: '/api/uploads', payload: m.payload, headers: { ...m.headers, ...headers } })).json()
   }
   const gen = (app: Awaited<ReturnType<typeof makeApp>>['app'], roomPhotoId: string, headers: Record<string, string> = CLIENT) =>
-    app.inject({ method: 'POST', url: '/api/generations', payload: { roomPhotoId, productId: 'prd-chilan', fabricId: 'fab-306' }, headers })
+    app.inject({ method: 'POST', url: '/api/generations', payload: { roomPhotoId, productId: 'prd-chilan', fabricId: 'fab-8543' }, headers })
 
   it('allows two images per device, then asks the visitor to sign up', async () => {
     const { app, jobs } = await makeApp({ config: { FREE_GENERATIONS: '2' } })

@@ -105,7 +105,7 @@ describe('the Bale bot end to end (dry run)', () => {
     const before = outbox.length
     const up = multipart(await roomJpeg())
     const room = (await app.inject({ method: 'POST', url: '/api/uploads', headers: { ...CLIENT, ...up.headers }, payload: up.payload })).json()
-    const gen = await app.inject({ method: 'POST', url: '/api/generations', headers: CLIENT, payload: { roomPhotoId: room.id, productId: 'prd-chilan', fabricId: 'fab-306' } })
+    const gen = await app.inject({ method: 'POST', url: '/api/generations', headers: CLIENT, payload: { roomPhotoId: room.id, productId: 'prd-chilan', fabricId: 'fab-8543' } })
     expect(gen.statusCode).toBe(202)
     await jobs.idle()
     await new Promise((r) => setTimeout(r, 50))

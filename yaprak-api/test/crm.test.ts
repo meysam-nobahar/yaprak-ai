@@ -18,7 +18,7 @@ describe('crm customers', () => {
     const { token } = await signUp(app, sms as MockSms, '09123456789', 'سارا', 26)
     const m = multipart(await roomJpeg())
     const up = (await app.inject({ method: 'POST', url: '/api/uploads', payload: m.payload, headers: { ...m.headers, ...CLIENT } })).json()
-    const gen = await app.inject({ method: 'POST', url: '/api/generations', headers: { ...CLIENT, authorization: `Bearer ${token}` }, payload: { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-306' } })
+    const gen = await app.inject({ method: 'POST', url: '/api/generations', headers: { ...CLIENT, authorization: `Bearer ${token}` }, payload: { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-8543' } })
     expect(gen.statusCode).toBe(202)
     await jobs.idle()
 
@@ -116,7 +116,7 @@ describe('admin projects, notifications and dashboard', () => {
     const { token } = await signUp(app, sms as MockSms)
     const m = multipart(await roomJpeg())
     const up = (await app.inject({ method: 'POST', url: '/api/uploads', payload: m.payload, headers: { ...m.headers, ...CLIENT } })).json()
-    for (const fabricId of ['fab-306', 'fab-101']) {
+    for (const fabricId of ['fab-8543', 'fab-8541']) {
       await app.inject({ method: 'POST', url: '/api/generations', headers: { ...CLIENT, authorization: `Bearer ${token}` }, payload: { roomPhotoId: up.id, productId: 'prd-chilan', fabricId } })
     }
     await jobs.idle()

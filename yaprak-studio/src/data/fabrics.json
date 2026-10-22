@@ -1,0 +1,1071 @@
+{
+  "collections": [
+    {
+      "id": "col-ottawa",
+      "name": "اوتاوا",
+      "description": "رنگ‌ها و بافت‌های اوتاوا.",
+      "cover": "/images/fabrics/7855/1.jpg"
+    },
+    {
+      "id": "col-madeline",
+      "name": "مدلین",
+      "description": "رنگ‌ها و بافت‌های مدلین.",
+      "cover": "/images/fabrics/8541/1.jpg"
+    },
+    {
+      "id": "col-atlas",
+      "name": "اطلس",
+      "description": "رنگ‌ها و بافت‌های اطلس.",
+      "cover": "/images/fabrics/8560/1.jpg"
+    },
+    {
+      "id": "col-steven",
+      "name": "استیون",
+      "description": "رنگ‌ها و بافت‌های استیون.",
+      "cover": "/images/fabrics/8566/1.jpg"
+    },
+    {
+      "id": "col-zelda",
+      "name": "زلدا",
+      "description": "رنگ‌ها و بافت‌های زلدا.",
+      "cover": "/images/fabrics/8574/1.jpg"
+    },
+    {
+      "id": "col-tricia",
+      "name": "تریشا",
+      "description": "رنگ‌ها و بافت‌های تریشا.",
+      "cover": "/images/fabrics/8581/1.jpg"
+    },
+    {
+      "id": "col-sakura",
+      "name": "ساکورا",
+      "description": "رنگ‌ها و بافت‌های ساکورا.",
+      "cover": "/images/fabrics/8591/1.jpg"
+    },
+    {
+      "id": "col-calite-abshari",
+      "name": "کالیته ساده آبشاری",
+      "description": "رنگ‌ها و بافت‌های کالیته ساده آبشاری.",
+      "cover": "/images/fabrics/8780/1.jpg"
+    },
+    {
+      "id": "col-francis",
+      "name": "فرانسیس",
+      "description": "رنگ‌ها و بافت‌های فرانسیس.",
+      "cover": "/images/fabrics/8817/1.jpg"
+    },
+    {
+      "id": "col-denis",
+      "name": "دنیس",
+      "description": "رنگ‌ها و بافت‌های دنیس.",
+      "cover": "/images/fabrics/8822/1.jpg"
+    }
+  ],
+  "fabrics": [
+    {
+      "id": "fab-7855",
+      "name": "اوتاوا ۹۳۸",
+      "code": "7855",
+      "hex": "#c6c3b5",
+      "collectionId": "col-ottawa",
+      "textures": [
+        "/images/fabrics/7855/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8541",
+      "name": "مدلین ۸۰۶",
+      "code": "8541",
+      "hex": "#7b7160",
+      "collectionId": "col-madeline",
+      "textures": [
+        "/images/fabrics/8541/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8542",
+      "name": "مدلین ۵۰۶",
+      "code": "8542",
+      "hex": "#463d2c",
+      "collectionId": "col-madeline",
+      "textures": [
+        "/images/fabrics/8542/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8543",
+      "name": "مدلین ۱۰۵",
+      "code": "8543",
+      "hex": "#2a1e17",
+      "collectionId": "col-madeline",
+      "textures": [
+        "/images/fabrics/8543/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8544",
+      "name": "مدلین ۲۰۱",
+      "code": "8544",
+      "hex": "#46221d",
+      "collectionId": "col-madeline",
+      "textures": [
+        "/images/fabrics/8544/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8545",
+      "name": "مدلین ۲۰۳",
+      "code": "8545",
+      "hex": "#5a1e25",
+      "collectionId": "col-madeline",
+      "textures": [
+        "/images/fabrics/8545/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8546",
+      "name": "مدلین ۸۰۸",
+      "code": "8546",
+      "hex": "#6b6a6a",
+      "collectionId": "col-madeline",
+      "textures": [
+        "/images/fabrics/8546/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8547",
+      "name": "مدلین ۶۰۲",
+      "code": "8547",
+      "hex": "#5a6571",
+      "collectionId": "col-madeline",
+      "textures": [
+        "/images/fabrics/8547/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 2
+      }
+    },
+    {
+      "id": "fab-8548",
+      "name": "مدلین ۷۰۱",
+      "code": "8548",
+      "hex": "#1f1a1f",
+      "collectionId": "col-madeline",
+      "textures": [
+        "/images/fabrics/8548/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 1,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8560",
+      "name": "اطلس ۶۲۶",
+      "code": "8560",
+      "hex": "#796c55",
+      "collectionId": "col-atlas",
+      "textures": [
+        "/images/fabrics/8560/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8561",
+      "name": "اطلس ۹۲۱",
+      "code": "8561",
+      "hex": "#908d7e",
+      "collectionId": "col-atlas",
+      "textures": [
+        "/images/fabrics/8561/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8566",
+      "name": "استیون ۹۴۸",
+      "code": "8566",
+      "hex": "#bcad97",
+      "collectionId": "col-steven",
+      "textures": [
+        "/images/fabrics/8566/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8567",
+      "name": "استیون ۸۴۸",
+      "code": "8567",
+      "hex": "#a59d8f",
+      "collectionId": "col-steven",
+      "textures": [
+        "/images/fabrics/8567/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8568",
+      "name": "استیون ۲۴۳",
+      "code": "8568",
+      "hex": "#8e6853",
+      "collectionId": "col-steven",
+      "textures": [
+        "/images/fabrics/8568/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8569",
+      "name": "استیون ۴۴۱",
+      "code": "8569",
+      "hex": "#8d6c3c",
+      "collectionId": "col-steven",
+      "textures": [
+        "/images/fabrics/8569/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 5
+      }
+    },
+    {
+      "id": "fab-8570",
+      "name": "استیون ۵۴۴",
+      "code": "8570",
+      "hex": "#64604c",
+      "collectionId": "col-steven",
+      "textures": [
+        "/images/fabrics/8570/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8571",
+      "name": "استیون ۸۴۶",
+      "code": "8571",
+      "hex": "#9c9792",
+      "collectionId": "col-steven",
+      "textures": [
+        "/images/fabrics/8571/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8572",
+      "name": "استیون ۶۴۱",
+      "code": "8572",
+      "hex": "#3c4046",
+      "collectionId": "col-steven",
+      "textures": [
+        "/images/fabrics/8572/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8573",
+      "name": "استیون ۸۴۱",
+      "code": "8573",
+      "hex": "#504f4c",
+      "collectionId": "col-steven",
+      "textures": [
+        "/images/fabrics/8573/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8574",
+      "name": "زلدا ۴۲۵",
+      "code": "8574",
+      "hex": "#948274",
+      "collectionId": "col-zelda",
+      "textures": [
+        "/images/fabrics/8574/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8575",
+      "name": "زلدا ۹۲۶",
+      "code": "8575",
+      "hex": "#b6ada7",
+      "collectionId": "col-zelda",
+      "textures": [
+        "/images/fabrics/8575/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8576",
+      "name": "زلدا ۶۲۷",
+      "code": "8576",
+      "hex": "#a19b97",
+      "collectionId": "col-zelda",
+      "textures": [
+        "/images/fabrics/8576/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8577",
+      "name": "زلدا ۹۲۳",
+      "code": "8577",
+      "hex": "#a6948b",
+      "collectionId": "col-zelda",
+      "textures": [
+        "/images/fabrics/8577/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8578",
+      "name": "زلدا ۹۲۱",
+      "code": "8578",
+      "hex": "#95877f",
+      "collectionId": "col-zelda",
+      "textures": [
+        "/images/fabrics/8578/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8579",
+      "name": "اطلس ۱۲۸",
+      "code": "8579",
+      "hex": "#a59c8e",
+      "collectionId": "col-atlas",
+      "textures": [
+        "/images/fabrics/8579/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8580",
+      "name": "اطلس ۶۲۷",
+      "code": "8580",
+      "hex": "#928677",
+      "collectionId": "col-atlas",
+      "textures": [
+        "/images/fabrics/8580/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8581",
+      "name": "تریشا ۹۲۶",
+      "code": "8581",
+      "hex": "#ada398",
+      "collectionId": "col-tricia",
+      "textures": [
+        "/images/fabrics/8581/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8582",
+      "name": "تریشا ۶۲۷",
+      "code": "8582",
+      "hex": "#9e9990",
+      "collectionId": "col-tricia",
+      "textures": [
+        "/images/fabrics/8582/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8583",
+      "name": "تریشا ۹۲۷",
+      "code": "8583",
+      "hex": "#a69b8b",
+      "collectionId": "col-tricia",
+      "textures": [
+        "/images/fabrics/8583/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8584",
+      "name": "تریشا ۱۲۹",
+      "code": "8584",
+      "hex": "#968b75",
+      "collectionId": "col-tricia",
+      "textures": [
+        "/images/fabrics/8584/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8591",
+      "name": "ساکورا ۱۰۷",
+      "code": "8591",
+      "hex": "#6c5c45",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8591/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8592",
+      "name": "ساکورا ۲۰۹",
+      "code": "8592",
+      "hex": "#9e8776",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8592/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8593",
+      "name": "ساکورا ۲۰۸",
+      "code": "8593",
+      "hex": "#997762",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8593/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8594",
+      "name": "ساکورا ۲۰۱",
+      "code": "8594",
+      "hex": "#331014",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8594/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 1,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8595",
+      "name": "ساکورا ۲۰۰",
+      "code": "8595",
+      "hex": "#501418",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8595/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8596",
+      "name": "ساکورا ۱۰۵",
+      "code": "8596",
+      "hex": "#5e371c",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8596/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 5
+      }
+    },
+    {
+      "id": "fab-8597",
+      "name": "ساکورا ۱۰۲",
+      "code": "8597",
+      "hex": "#4c2c0e",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8597/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8598",
+      "name": "ساکورا ۴۰۱",
+      "code": "8598",
+      "hex": "#7c5f31",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8598/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 5
+      }
+    },
+    {
+      "id": "fab-8599",
+      "name": "ساکورا ۴۰۴",
+      "code": "8599",
+      "hex": "#89641e",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8599/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 5
+      }
+    },
+    {
+      "id": "fab-8600",
+      "name": "ساکورا ۵۰۰",
+      "code": "8600",
+      "hex": "#343119",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8600/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8601",
+      "name": "ساکورا ۵۰۳",
+      "code": "8601",
+      "hex": "#333626",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8601/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8602",
+      "name": "ساکورا ۵۰۶",
+      "code": "8602",
+      "hex": "#595342",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8602/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8603",
+      "name": "ساکورا ۵۰۸",
+      "code": "8603",
+      "hex": "#95927c",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8603/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8604",
+      "name": "ساکورا ۸۰۹",
+      "code": "8604",
+      "hex": "#999694",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8604/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8605",
+      "name": "ساکورا ۸۰۷",
+      "code": "8605",
+      "hex": "#696a6a",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8605/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8606",
+      "name": "ساکورا ۸۰۵",
+      "code": "8606",
+      "hex": "#736c60",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8606/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8607",
+      "name": "ساکورا ۸۰۰",
+      "code": "8607",
+      "hex": "#090909",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8607/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 1,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8608",
+      "name": "ساکورا ۶۰۲",
+      "code": "8608",
+      "hex": "#19222d",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8608/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8609",
+      "name": "ساکورا ۶۰۱",
+      "code": "8609",
+      "hex": "#10121c",
+      "collectionId": "col-sakura",
+      "textures": [
+        "/images/fabrics/8609/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 1,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8780",
+      "name": "کالیته ساده آبشاری ونکوور",
+      "code": "8780",
+      "hex": "#645851",
+      "collectionId": "col-calite-abshari",
+      "textures": [
+        "/images/fabrics/8780/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8782",
+      "name": "کالیته ساده آبشاری آدولف",
+      "code": "8782",
+      "hex": "#655850",
+      "collectionId": "col-calite-abshari",
+      "textures": [
+        "/images/fabrics/8782/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8792",
+      "name": "مدلین ۱۰۲",
+      "code": "8792",
+      "hex": "#2c2520",
+      "collectionId": "col-madeline",
+      "textures": [
+        "/images/fabrics/8792/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8812",
+      "name": "مدلین ۱۰۱",
+      "code": "8812",
+      "hex": "#56514c",
+      "collectionId": "col-madeline",
+      "textures": [
+        "/images/fabrics/8812/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8813",
+      "name": "مدلین ۲۰۴",
+      "code": "8813",
+      "hex": "#622825",
+      "collectionId": "col-madeline",
+      "textures": [
+        "/images/fabrics/8813/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8814",
+      "name": "مدلین ۵۰۱",
+      "code": "8814",
+      "hex": "#353421",
+      "collectionId": "col-madeline",
+      "textures": [
+        "/images/fabrics/8814/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8815",
+      "name": "مدلین ۵۰۳",
+      "code": "8815",
+      "hex": "#2d261c",
+      "collectionId": "col-madeline",
+      "textures": [
+        "/images/fabrics/8815/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8816",
+      "name": "مدلین ۸۰۱",
+      "code": "8816",
+      "hex": "#474546",
+      "collectionId": "col-madeline",
+      "textures": [
+        "/images/fabrics/8816/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 2,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8817",
+      "name": "فرانسیس ۹۵۴",
+      "code": "8817",
+      "hex": "#b3a596",
+      "collectionId": "col-francis",
+      "textures": [
+        "/images/fabrics/8817/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8818",
+      "name": "فرانسیس ۲۵۸",
+      "code": "8818",
+      "hex": "#be9f8d",
+      "collectionId": "col-francis",
+      "textures": [
+        "/images/fabrics/8818/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8819",
+      "name": "فرانسیس ۸۵۶",
+      "code": "8819",
+      "hex": "#a3998c",
+      "collectionId": "col-francis",
+      "textures": [
+        "/images/fabrics/8819/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8820",
+      "name": "فرانسیس ۸۵۵",
+      "code": "8820",
+      "hex": "#9a948b",
+      "collectionId": "col-francis",
+      "textures": [
+        "/images/fabrics/8820/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8821",
+      "name": "فرانسیس ۵۵۶",
+      "code": "8821",
+      "hex": "#a28d74",
+      "collectionId": "col-francis",
+      "textures": [
+        "/images/fabrics/8821/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8822",
+      "name": "دنیس ۹۲۷",
+      "code": "8822",
+      "hex": "#b3a8a2",
+      "collectionId": "col-denis",
+      "textures": [
+        "/images/fabrics/8822/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8823",
+      "name": "دنیس ۲۲۸",
+      "code": "8823",
+      "hex": "#ae9d97",
+      "collectionId": "col-denis",
+      "textures": [
+        "/images/fabrics/8823/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 4,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8824",
+      "name": "دنیس ۶۲۶",
+      "code": "8824",
+      "hex": "#948c89",
+      "collectionId": "col-denis",
+      "textures": [
+        "/images/fabrics/8824/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 3
+      }
+    },
+    {
+      "id": "fab-8825",
+      "name": "دنیس ۱۲۲",
+      "code": "8825",
+      "hex": "#706159",
+      "collectionId": "col-denis",
+      "textures": [
+        "/images/fabrics/8825/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 4
+      }
+    },
+    {
+      "id": "fab-8830",
+      "name": "مدلین ۵۰۵",
+      "code": "8830",
+      "hex": "#6b5e28",
+      "collectionId": "col-madeline",
+      "textures": [
+        "/images/fabrics/8830/1.jpg"
+      ],
+      "properties": {
+        "durability": 4,
+        "lightness": 3,
+        "warmth": 5
+      }
+    }
+  ]
+}

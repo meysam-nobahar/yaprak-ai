@@ -19,7 +19,7 @@ export interface ICatalogService {
 const STYLE_FA: Record<string, string> = { minimal: 'مینیمال', modern: 'مدرن', classic: 'کلاسیک', scandinavian: 'اسکاندیناوی', japandi: 'ژاپندی', rustic: 'روستیک' }
 const matchesStyle = (p: Product, style: string) => p.tags.includes(style) || p.tags.includes(STYLE_FA[style] ?? '')
 
-const RECOMMENDED_FABRIC_IDS = ['fab-306', 'fab-410', 'fab-407']
+const RECOMMENDED_FABRIC_IDS = ['fab-8543', 'fab-8544', 'fab-8545']
 
 const activeProducts = () => catalogDb.products.filter((p) => p.status === 'active').map((p) => ({ ...p, categoryId: p.categoryId ?? guessCategoryId(p) }))
 
