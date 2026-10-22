@@ -65,6 +65,7 @@ export const publicCatalog = {
   categories: async () => (await apiFetch<ShopCategory[]>('/api/catalog/categories')).map(readShopCategory),
   products: async () => (await apiFetch<WireProduct[]>('/api/catalog/products')).map(readProduct),
   fabrics: async () => (await apiFetch<WireFabric[]>('/api/catalog/fabrics')).map(readFabric),
+  collections: async () => (await apiFetch<WireCollection[]>('/api/catalog/collections')).map(readCollection),
 }
 
 export const adminApi = {

@@ -8,7 +8,8 @@
  *   8780_کالیته_ساده_آبشاری_ونکوور_1.jpg → name "کالیته ساده آبشاری", shade "ونکوور"
  * The first .jpg of each folder is the flat, front-on photo of the cloth: the only one kept (it shows weave, pattern and scale, which is what the image model copies; the draped and twisted shots and the .png product renders add nothing for that);
  * the .png files are product renders and are not used.
- * Output: resized textures in ../yaprak-studio/public/images/fabrics/<code>/ and fabrics.json for the API and the offline demo.
+ * The first .png of each folder (the cloth on a pouf) becomes render.webp: it is shown next to the texture in the customer's catalog.
+ * Output: resized textures, a 320 px thumb.jpg for the grid and the render in ../yaprak-studio/public/images/fabrics/<code>/ and fabrics.json for the API and the offline demo.
  */
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -95,11 +96,18 @@ for (const code of folders) {
     await sharp(path.join(SRC, code, p.f)).rotate().resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 82, mozjpeg: true }).toFile(out)
     textures.push(`/images/fabrics/${code}/${i + 1}.jpg`)
   }
+  await sharp(path.join(OUT_IMG, code, '1.jpg')).resize(320, 320, { fit: 'cover' }).jpeg({ quality: 78, mozjpeg: true }).toFile(path.join(OUT_IMG, code, 'thumb.jpg'))
+  const gallery = []
+  const renderSrc = (await readdir(path.join(SRC, code))).filter((f) => /.png$/i.test(f)).sort((a, b) => parse(a).index - parse(b).index)[0]
+  if (renderSrc) {
+    await sharp(path.join(SRC, code, renderSrc)).resize({ width: 640, height: 640, fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toFile(path.join(OUT_IMG, code, 'render.webp'))
+    gallery.push(`/images/fabrics/${code}/render.webp`)
+  }
   const c = await colour(path.join(OUT_IMG, code, '1.jpg'))
 
   const id = `col-${slug}`
   if (!collections.has(id)) collections.set(id, { id, name: collectionName, description: `رنگ‌ها و بافت‌های ${collectionName}.`, cover: textures[0] })
-  fabrics.push({ id: `fab-${code}`, name: displayName, code, hex: c.hex, collectionId: id, textures, properties: { durability: 4, lightness: c.lightness, warmth: c.warmth } })
+  fabrics.push({ id: `fab-${code}`, name: displayName, code, hex: c.hex, collectionId: id, textures, ...(gallery.length ? { gallery } : {}), properties: { durability: 4, lightness: c.lightness, warmth: c.warmth } })
 }
 
 const body = JSON.stringify({ collections: [...collections.values()], fabrics }, null, 2) + '\n'

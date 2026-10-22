@@ -74,6 +74,8 @@ export const FabricSchema = z.object({
   collectionId: z.string(),
   texture: z.string().optional(),
   textures: z.array(z.string()).default([]),
+  /** Extra pictures for customers (the cloth on a piece of furniture); the image model never receives them. */
+  gallery: z.array(z.string()).optional(),
   tagline: z.string().optional(),
   palette: z.array(z.string()).optional(),
   commercial: CommercialSchema.optional(),

@@ -15,9 +15,18 @@ export const productCover = (p: Pick<Product, 'images'>): string | undefined => 
 
 export const fabricPrimaryTexture = (f: Pick<Fabric, 'texture' | 'textures'>): string | undefined => f.textures?.[0] ?? f.texture
 
+/**
+ * Small picture of a fabric for grids: the 320 px thumb next to the supplier photo (/images/fabrics/<code>/1.jpg), or the
+ * texture itself for any fabric the team uploaded.
+ */
+export function fabricThumb(f: Pick<Fabric, 'texture' | 'textures'>): string | undefined {
+  const tex = fabricPrimaryTexture(f)
+  return tex ? tex.replace(/^(\/images\/fabrics\/[^/]+)\/1\.jpg$/, '$1/thumb.jpg') : undefined
+}
+
 /** Swatch background: the texture photo when there is one, otherwise the flat colour. */
 export function fabricSwatchStyle(f: Pick<Fabric, 'hex' | 'texture' | 'textures'>): CSSProperties {
-  const tex = fabricPrimaryTexture(f)
+  const tex = fabricThumb(f)
   return tex
     ? { backgroundColor: f.hex, backgroundImage: `url(${tex})`, backgroundSize: 'cover', backgroundPosition: 'center' }
     : { backgroundColor: f.hex }

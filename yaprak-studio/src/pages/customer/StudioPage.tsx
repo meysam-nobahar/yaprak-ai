@@ -7,7 +7,11 @@ import { useFreeQuota } from '@/hooks/useFreeQuota'
 import { useGenerate } from '@/hooks/useGenerate'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { ActionBar } from '@/components/Layout/ActionBar'
-import { FabricPicker, NotesField, SofaPicker } from '@/components/Customer/StudioPanels'
+import { NotesField } from '@/components/Customer/StudioPanels'
+import { CatalogBrowser } from '@/components/Catalog/CatalogBrowser'
+import { StudioFabricPanel, StudioSofaPanel } from '@/components/Catalog/StudioCatalogPanels'
+import { useCatalogBrowse } from '@/components/Catalog/useCatalogBrowse'
+import type { BrowseTab } from '@/components/Catalog/useCatalogBrowse'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -17,7 +21,7 @@ import { projectService } from '@/services/project.service'
 import { useProjectStore } from '@/store/project.store'
 import { toFa } from '@/utils/format'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
-import type { Fabric, Product, ShopCategory } from '@/types/models'
+import type { Fabric, FabricCollection, Product, ShopCategory } from '@/types/models'
 
 export function StudioPage() {
   const navigate = useNavigate()
@@ -28,7 +32,9 @@ export function StudioPage() {
   const [products, setProducts] = useState<Product[] | null>(null)
   const [fabrics, setFabrics] = useState<Fabric[] | null>(null)
   const [categories, setCategories] = useState<ShopCategory[]>([])
-  const [filters, setFilters] = useState<string[]>([])
+  const [collections, setCollections] = useState<FabricCollection[]>([])
+  const [browseCollection, setBrowseCollection] = useState<string | undefined>()
+  const browse = useCatalogBrowse()
   const [tab, setTab] = useState('fabric')
   const [zoom, setZoom] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -37,6 +43,7 @@ export function StudioPage() {
     catalogService.getProducts().then(setProducts)
     catalogService.getFabrics().then(setFabrics)
     catalogService.getCategories().then(setCategories).catch(() => undefined)
+    catalogService.getCollections().then(setCollections).catch(() => undefined)
   }, [])
 
   const product = products?.find((p) => p.id === productId)
@@ -44,13 +51,8 @@ export function StudioPage() {
 
   const visibleFabrics = useMemo(
     () =>
-      (fabrics ?? []).filter(
-        (f) =>
-          (!product || product.compatibleFabrics.length === 0 || product.compatibleFabrics.includes(f.id)) &&
-          (!filters.includes('antiStain') || f.properties.antiStain) &&
-          (!filters.includes('petFriendly') || f.properties.petFriendly)
-      ),
-    [fabrics, product, filters]
+      (fabrics ?? []).filter((f) => !product || product.compatibleFabrics.length === 0 || product.compatibleFabrics.includes(f.id)),
+    [fabrics, product]
   )
 
   useEffect(() => {
@@ -84,10 +86,13 @@ export function StudioPage() {
   const roomImage = photo?.url ?? '/images/room-studio.jpg'
   const selectionLabel = `${product?.name ?? '—'} · ${fabric?.name ?? '—'}`
 
-  const sofa = <SofaPicker products={products} selectedId={productId} onSelect={selectProduct} layout={isDesktop ? 'panel' : 'sheet'} categories={categories} initialCategoryId={useProjectStore.getState().profile.categoryId} />
-  const fabricPanel = (
-    <FabricPicker fabrics={fabrics} visible={visibleFabrics} selectedId={fabricId} onSelect={selectFabric} filters={filters} onFiltersChange={setFilters} />
-  )
+  const profile = useProjectStore((s) => s.profile)
+  const openBrowser = (tab: BrowseTab, collectionId?: string) => {
+    setBrowseCollection(collectionId)
+    browse.open(tab)
+  }
+  const sofa = <StudioSofaPanel products={products} selectedId={productId} profile={profile} onSelect={selectProduct} onBrowse={openBrowser} />
+  const fabricPanel = <StudioFabricPanel fabrics={fabrics} pool={visibleFabrics} collections={collections} selectedId={fabricId} profile={profile} onSelect={selectFabric} onBrowse={openBrowser} />
   const notesField = <NotesField notes={notes} onChange={setNotes} />
 
   const buildButton = (
@@ -154,6 +159,26 @@ export function StudioPage() {
         <ActionBar spacer={false}>{buildButton}</ActionBar>
         {buildDialog}
         {zoomDialog}
+        {browse.tab && (
+          <CatalogBrowser
+            open
+            tab={browse.tab}
+            onTabChange={browse.setTab}
+            onClose={browse.close}
+            products={products}
+            fabrics={fabrics}
+            collections={collections}
+            categories={categories}
+            profile={profile}
+            productId={productId}
+            fabricId={fabricId}
+            onSelectProduct={selectProduct}
+            onSelectFabric={selectFabric}
+            primaryLabel="ساخت پیش‌نمایش"
+            onPrimary={() => { browse.close(); build() }}
+            initialCollectionId={browseCollection}
+          />
+        )}
       </CustomerShell>
     )
   }
@@ -210,6 +235,26 @@ export function StudioPage() {
 
       {buildDialog}
       {zoomDialog}
+      {browse.tab && (
+        <CatalogBrowser
+          open
+          tab={browse.tab}
+          onTabChange={browse.setTab}
+          onClose={browse.close}
+          products={products}
+          fabrics={fabrics}
+          collections={collections}
+          categories={categories}
+          profile={profile}
+          productId={productId}
+          fabricId={fabricId}
+          onSelectProduct={selectProduct}
+          onSelectFabric={selectFabric}
+          primaryLabel="ساخت پیش‌نمایش"
+          onPrimary={() => { browse.close(); build() }}
+          initialCollectionId={browseCollection}
+        />
+      )}
     </CustomerShell>
   )
 }

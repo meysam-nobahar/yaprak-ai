@@ -1,4 +1,4 @@
-import type { Fabric, Product, ShopCategory } from '@/types/models'
+import type { Fabric, FabricCollection, Product, ShopCategory } from '@/types/models'
 import { guessCategoryId, OFFLINE_CATEGORIES } from '@/lib/categories'
 import { productCover } from '@/lib/catalog'
 import type { StyleKey } from '@/types/journey'
@@ -13,6 +13,8 @@ export interface ICatalogService {
   getCategories(): Promise<ShopCategory[]>
   getRecommendedProducts(style: StyleKey | 'all'): Promise<Product[]>
   getFabrics(): Promise<Fabric[]>
+  /** Fabric collections (the groups customers browse by). */
+  getCollections(): Promise<FabricCollection[]>
   getRecommendedFabrics(): Promise<Fabric[]>
 }
 
@@ -40,6 +42,7 @@ const mockCatalogService: ICatalogService = {
     return delay(structuredClone(list.slice(0, 3)))
   },
   getFabrics: () => delay(structuredClone(catalogDb.fabrics)),
+  getCollections: () => delay(structuredClone(catalogDb.collections)),
   getRecommendedFabrics: () => {
     const picked = catalogDb.fabrics.filter((f) => RECOMMENDED_FABRIC_IDS.includes(f.id))
     return delay(structuredClone(picked.length ? picked : catalogDb.fabrics.slice(0, 3)))
@@ -56,6 +59,7 @@ const httpCatalogService: ICatalogService = {
   getCategories: () => publicCatalog.categories(),
   getRecommendedProducts: async (style) => (await publicCatalog.products()).filter((p) => style === 'all' || matchesStyle(p, style)).slice(0, 3),
   getFabrics: () => publicCatalog.fabrics(),
+  getCollections: () => publicCatalog.collections(),
   getRecommendedFabrics: async () => pick(await publicCatalog.fabrics()),
 }
 

@@ -13,7 +13,7 @@ const base = { createdAt: NOW, updatedAt: NOW }
  * The fabric catalog: 67 fabrics in 10 collections, built from the supplier photos by scripts/import-fabrics.mjs
  * (one flat photo of each cloth in yaprak-studio/public/images/fabrics/<code>/1.jpg).
  */
-type FabricRow = Pick<Fabric, 'id' | 'name' | 'code' | 'hex' | 'collectionId' | 'textures' | 'properties'>
+type FabricRow = Pick<Fabric, 'id' | 'name' | 'code' | 'hex' | 'collectionId' | 'textures' | 'gallery' | 'properties'>
 const fabricData = fabricsJson as { collections: (Omit<Collection, 'createdAt'> & { cover?: string })[]; fabrics: FabricRow[] }
 
 export const seedCollections: Collection[] = fabricData.collections.map((c) => ({ ...c, createdAt: NOW }))

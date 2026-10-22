@@ -71,6 +71,9 @@
       "textures": [
         "/images/fabrics/7855/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/7855/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 4,
@@ -85,6 +88,9 @@
       "collectionId": "col-madeline",
       "textures": [
         "/images/fabrics/8541/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8541/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -101,6 +107,9 @@
       "textures": [
         "/images/fabrics/8542/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8542/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 2,
@@ -115,6 +124,9 @@
       "collectionId": "col-madeline",
       "textures": [
         "/images/fabrics/8543/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8543/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -131,6 +143,9 @@
       "textures": [
         "/images/fabrics/8544/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8544/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 2,
@@ -145,6 +160,9 @@
       "collectionId": "col-madeline",
       "textures": [
         "/images/fabrics/8545/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8545/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -161,6 +179,9 @@
       "textures": [
         "/images/fabrics/8546/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8546/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 3,
@@ -175,6 +196,9 @@
       "collectionId": "col-madeline",
       "textures": [
         "/images/fabrics/8547/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8547/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -191,6 +215,9 @@
       "textures": [
         "/images/fabrics/8548/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8548/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 1,
@@ -205,6 +232,9 @@
       "collectionId": "col-atlas",
       "textures": [
         "/images/fabrics/8560/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8560/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -221,6 +251,9 @@
       "textures": [
         "/images/fabrics/8561/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8561/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 3,
@@ -235,6 +268,9 @@
       "collectionId": "col-steven",
       "textures": [
         "/images/fabrics/8566/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8566/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -251,6 +287,9 @@
       "textures": [
         "/images/fabrics/8567/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8567/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 4,
@@ -265,6 +304,9 @@
       "collectionId": "col-steven",
       "textures": [
         "/images/fabrics/8568/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8568/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -281,6 +323,9 @@
       "textures": [
         "/images/fabrics/8569/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8569/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 3,
@@ -295,6 +340,9 @@
       "collectionId": "col-steven",
       "textures": [
         "/images/fabrics/8570/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8570/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -311,6 +359,9 @@
       "textures": [
         "/images/fabrics/8571/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8571/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 4,
@@ -325,6 +376,9 @@
       "collectionId": "col-steven",
       "textures": [
         "/images/fabrics/8572/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8572/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -341,6 +395,9 @@
       "textures": [
         "/images/fabrics/8573/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8573/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 2,
@@ -355,6 +412,9 @@
       "collectionId": "col-zelda",
       "textures": [
         "/images/fabrics/8574/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8574/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -371,6 +431,9 @@
       "textures": [
         "/images/fabrics/8575/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8575/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 4,
@@ -385,6 +448,9 @@
       "collectionId": "col-zelda",
       "textures": [
         "/images/fabrics/8576/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8576/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -401,6 +467,9 @@
       "textures": [
         "/images/fabrics/8577/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8577/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 4,
@@ -415,6 +484,9 @@
       "collectionId": "col-zelda",
       "textures": [
         "/images/fabrics/8578/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8578/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -431,6 +503,9 @@
       "textures": [
         "/images/fabrics/8579/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8579/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 4,
@@ -445,6 +520,9 @@
       "collectionId": "col-atlas",
       "textures": [
         "/images/fabrics/8580/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8580/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -461,6 +539,9 @@
       "textures": [
         "/images/fabrics/8581/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8581/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 4,
@@ -475,6 +556,9 @@
       "collectionId": "col-tricia",
       "textures": [
         "/images/fabrics/8582/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8582/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -491,6 +575,9 @@
       "textures": [
         "/images/fabrics/8583/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8583/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 4,
@@ -505,6 +592,9 @@
       "collectionId": "col-tricia",
       "textures": [
         "/images/fabrics/8584/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8584/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -521,6 +611,9 @@
       "textures": [
         "/images/fabrics/8591/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8591/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 3,
@@ -535,6 +628,9 @@
       "collectionId": "col-sakura",
       "textures": [
         "/images/fabrics/8592/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8592/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -551,6 +647,9 @@
       "textures": [
         "/images/fabrics/8593/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8593/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 3,
@@ -565,6 +664,9 @@
       "collectionId": "col-sakura",
       "textures": [
         "/images/fabrics/8594/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8594/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -581,6 +683,9 @@
       "textures": [
         "/images/fabrics/8595/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8595/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 2,
@@ -595,6 +700,9 @@
       "collectionId": "col-sakura",
       "textures": [
         "/images/fabrics/8596/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8596/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -611,6 +719,9 @@
       "textures": [
         "/images/fabrics/8597/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8597/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 2,
@@ -625,6 +736,9 @@
       "collectionId": "col-sakura",
       "textures": [
         "/images/fabrics/8598/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8598/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -641,6 +755,9 @@
       "textures": [
         "/images/fabrics/8599/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8599/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 3,
@@ -655,6 +772,9 @@
       "collectionId": "col-sakura",
       "textures": [
         "/images/fabrics/8600/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8600/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -671,6 +791,9 @@
       "textures": [
         "/images/fabrics/8601/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8601/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 2,
@@ -685,6 +808,9 @@
       "collectionId": "col-sakura",
       "textures": [
         "/images/fabrics/8602/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8602/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -701,6 +827,9 @@
       "textures": [
         "/images/fabrics/8603/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8603/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 4,
@@ -715,6 +844,9 @@
       "collectionId": "col-sakura",
       "textures": [
         "/images/fabrics/8604/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8604/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -731,6 +863,9 @@
       "textures": [
         "/images/fabrics/8605/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8605/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 3,
@@ -745,6 +880,9 @@
       "collectionId": "col-sakura",
       "textures": [
         "/images/fabrics/8606/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8606/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -761,6 +899,9 @@
       "textures": [
         "/images/fabrics/8607/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8607/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 1,
@@ -776,6 +917,9 @@
       "textures": [
         "/images/fabrics/8608/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8608/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 2,
@@ -790,6 +934,9 @@
       "collectionId": "col-sakura",
       "textures": [
         "/images/fabrics/8609/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8609/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -836,6 +983,9 @@
       "textures": [
         "/images/fabrics/8792/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8792/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 2,
@@ -850,6 +1000,9 @@
       "collectionId": "col-madeline",
       "textures": [
         "/images/fabrics/8812/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8812/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -866,6 +1019,9 @@
       "textures": [
         "/images/fabrics/8813/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8813/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 2,
@@ -880,6 +1036,9 @@
       "collectionId": "col-madeline",
       "textures": [
         "/images/fabrics/8814/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8814/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -896,6 +1055,9 @@
       "textures": [
         "/images/fabrics/8815/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8815/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 2,
@@ -910,6 +1072,9 @@
       "collectionId": "col-madeline",
       "textures": [
         "/images/fabrics/8816/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8816/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -926,6 +1091,9 @@
       "textures": [
         "/images/fabrics/8817/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8817/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 4,
@@ -940,6 +1108,9 @@
       "collectionId": "col-francis",
       "textures": [
         "/images/fabrics/8818/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8818/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -956,6 +1127,9 @@
       "textures": [
         "/images/fabrics/8819/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8819/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 4,
@@ -970,6 +1144,9 @@
       "collectionId": "col-francis",
       "textures": [
         "/images/fabrics/8820/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8820/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -986,6 +1163,9 @@
       "textures": [
         "/images/fabrics/8821/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8821/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 3,
@@ -1000,6 +1180,9 @@
       "collectionId": "col-denis",
       "textures": [
         "/images/fabrics/8822/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8822/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -1016,6 +1199,9 @@
       "textures": [
         "/images/fabrics/8823/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8823/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 4,
@@ -1030,6 +1216,9 @@
       "collectionId": "col-denis",
       "textures": [
         "/images/fabrics/8824/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8824/render.webp"
       ],
       "properties": {
         "durability": 4,
@@ -1046,6 +1235,9 @@
       "textures": [
         "/images/fabrics/8825/1.jpg"
       ],
+      "gallery": [
+        "/images/fabrics/8825/render.webp"
+      ],
       "properties": {
         "durability": 4,
         "lightness": 3,
@@ -1060,6 +1252,9 @@
       "collectionId": "col-madeline",
       "textures": [
         "/images/fabrics/8830/1.jpg"
+      ],
+      "gallery": [
+        "/images/fabrics/8830/render.webp"
       ],
       "properties": {
         "durability": 4,

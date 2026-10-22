@@ -18,9 +18,13 @@ import { countRefined, REFINE_KEYS, useProjectStore } from '@/store/project.stor
 import { fabricSwatchStyle, formatSize, productCover } from '@/lib/catalog'
 import { pickFabrics, pickProducts, usedSignals } from '@/lib/recommend'
 import { gsap, popOnce, prefersReducedMotion, useGSAP } from '@/lib/motion'
-import type { Fabric, Product, ShopCategory } from '@/types/models'
+import type { Fabric, FabricCollection, Product, ShopCategory } from '@/types/models'
 import { pickableCategories, productsInCategory } from '@/lib/categories'
 import { ChoiceChips } from '@/components/Customer/ChoiceChips'
+import { CatalogBrowser } from '@/components/Catalog/CatalogBrowser'
+import { useCatalogBrowse } from '@/components/Catalog/useCatalogBrowse'
+import type { BrowseTab } from '@/components/Catalog/useCatalogBrowse'
+import { fabricThumb } from '@/lib/catalog'
 import { toFa } from '@/utils/format'
 import { cn } from '@/lib/utils'
 
@@ -45,12 +49,17 @@ export function RecommendationsPage() {
   const [compareOpen, setCompareOpen] = useState(false)
   const [refineOpen, setRefineOpen] = useState(false)
   const [request, setRequest] = useState('')
+  const [collections, setCollections] = useState<FabricCollection[]>([])
+  const [bsel, setBsel] = useState<{ productId: string; fabricId: string } | null>(null)
+  const [browseCollection, setBrowseCollection] = useState<string | undefined>()
+  const browse = useCatalogBrowse()
   const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     catalogService.getProducts().then(setProducts).catch(() => setProducts([]))
     catalogService.getFabrics().then(setFabrics).catch(() => setFabrics([]))
     catalogService.getCategories().then(setCategories).catch(() => setCategories([]))
+    catalogService.getCollections().then(setCollections).catch(() => setCollections([]))
   }, [])
 
   // recomputed on every answer, so the sheet of extra questions visibly changes this list
@@ -71,6 +80,44 @@ export function RecommendationsPage() {
     const own = chosenFabric[p.id]
     if (own) return own
     return fabrics ? pickFabrics(profile, fabrics, p.compatibleFabrics)[0]?.fabric.id : undefined
+  }
+
+  /** Opens the whole catalog, starting from this sofa (or the one in focus) and the cloth it would get. */
+  const openBrowser = (tab: BrowseTab, opts?: { productId?: string; collectionId?: string }) => {
+    const pid = opts?.productId ?? focus?.product.id ?? products?.[0]?.id ?? ''
+    const prod = products?.find((x) => x.id === pid)
+    setBsel({ productId: pid, fabricId: (prod && fabricFor(prod)) ?? fabrics?.[0]?.id ?? '' })
+    setBrowseCollection(opts?.collectionId)
+    browse.open(tab)
+  }
+
+  // opened by a link or a reload: start from the same place
+  useEffect(() => {
+    if (browse.tab && !bsel && products && fabrics && products.length > 0) {
+      const prod = focus?.product ?? products[0]!
+      setBsel({ productId: prod.id, fabricId: fabricFor(prod) ?? fabrics[0]?.id ?? '' })
+    }
+  })
+
+  const pickInBrowser = {
+    product: (id: string) =>
+      setBsel((s) => {
+        const prod = products?.find((x) => x.id === id)
+        const allowed = prod?.compatibleFabrics ?? []
+        const keep = s && (allowed.length === 0 || allowed.includes(s.fabricId)) ? s.fabricId : (prod && fabricFor(prod)) ?? s?.fabricId ?? ''
+        return { productId: id, fabricId: keep }
+      }),
+    fabric: (id: string) => {
+      setBsel((s) => (s ? { ...s, fabricId: id } : s))
+      if (bsel && picks?.some((x) => x.product.id === bsel.productId)) setChosenFabric((c) => ({ ...c, [bsel.productId]: id }))
+    },
+    build: () => {
+      if (!bsel) return
+      const { selectProduct, selectFabric } = useProjectStore.getState()
+      selectProduct(bsel.productId)
+      selectFabric(bsel.fabricId)
+      navigate('/studio', { state: { autoBuild: true } })
+    },
   }
 
   useGSAP(
@@ -222,7 +269,8 @@ export function RecommendationsPage() {
                               )
                             })}
                           </div>
-                          <span className="truncate text-caption font-semibold text-text-secondary">{fabrics.find((f) => f.id === fabricFor(p))?.name}</span>
+                          <button type="button" aria-label="پارچه‌های بیشتر" title="پارچه‌های بیشتر" onClick={(e) => { e.stopPropagation(); openBrowser('fabrics', { productId: p.id }) }} className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-dashed border-border-default text-caption font-bold text-brand-green transition-colors hover:bg-accent">+{toFa(Math.max(0, (fabrics?.length ?? 0) - 4))}</button>
+                          <span className="hidden truncate text-caption font-semibold text-text-secondary sm:inline">{fabrics.find((f) => f.id === fabricFor(p))?.name}</span>
                         </div>
                       )}
                       <div className="flex flex-wrap items-center gap-2">
@@ -243,6 +291,34 @@ export function RecommendationsPage() {
               )
             })}
           </div>
+
+          {products && fabrics && products.length > 0 && (
+            <section data-anim="block" aria-label="همهٔ مدل‌ها و پارچه‌ها" className="flex flex-col gap-3">
+              <h2 className="text-body-lg font-bold tracking-tight">بیشتر ببینید</h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <button type="button" onClick={() => openBrowser('sofas')} className="lift group flex cursor-pointer items-center gap-4 rounded-2xl border border-border-soft bg-surface p-3 text-start outline-none transition-colors hover:border-brand-green/40 focus-visible:ring-2 focus-visible:ring-brand-green">
+                  <span className="grid size-20 shrink-0 grid-cols-2 gap-1 overflow-hidden rounded-xl bg-[linear-gradient(135deg,#f4f0e6,#e6dfce)] p-1">
+                    {products.slice(0, 4).map((x) => <ProductImage key={x.id} src={productCover(x)} className="size-full rounded-md object-contain mix-blend-multiply" />)}
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="text-body-lg font-bold">همهٔ مبل‌ها</span>
+                    <span className="text-caption text-text-muted">{toFa(products.length)} مدل · جستجو و فیلتر</span>
+                  </span>
+                  <ArrowLeft className="size-5 shrink-0 text-text-secondary transition-transform group-hover:-translate-x-0.5" aria-hidden />
+                </button>
+                <button type="button" onClick={() => openBrowser('fabrics')} className="lift group flex cursor-pointer items-center gap-4 rounded-2xl border border-border-soft bg-surface p-3 text-start outline-none transition-colors hover:border-brand-green/40 focus-visible:ring-2 focus-visible:ring-brand-green">
+                  <span className="grid size-20 shrink-0 grid-cols-2 gap-1 overflow-hidden rounded-xl p-0">
+                    {fabrics.slice(0, 4).map((x) => <span key={x.id} className="block size-full rounded-md bg-cover bg-center" style={{ backgroundColor: x.hex, backgroundImage: fabricThumb(x) ? `url(${fabricThumb(x)})` : undefined }} />)}
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="text-body-lg font-bold">همهٔ پارچه‌ها</span>
+                    <span className="text-caption text-text-muted">{toFa(fabrics.length)} پارچه{collections.length > 0 ? ` در ${toFa(collections.length)} کلکسیون` : ''}</span>
+                  </span>
+                  <ArrowLeft className="size-5 shrink-0 text-text-secondary transition-transform group-hover:-translate-x-0.5" aria-hidden />
+                </button>
+              </div>
+            </section>
+          )}
         </div>
 
         <aside data-anim="aside" className="flex flex-col gap-4 xl:sticky xl:top-4 xl:self-start">
@@ -280,7 +356,7 @@ export function RecommendationsPage() {
                       </button>
                     )
                   })}
-              <Button variant="secondary" className="mt-2 w-full" onClick={() => focus && choose(focus.product, false)}>
+              <Button variant="secondary" className="mt-2 w-full" onClick={() => openBrowser('fabrics')}>
                 همهٔ پارچه‌ها را ببینم
               </Button>
             </div>
@@ -354,6 +430,27 @@ export function RecommendationsPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {browse.tab && bsel && (
+        <CatalogBrowser
+          open
+          tab={browse.tab}
+          onTabChange={browse.setTab}
+          onClose={browse.close}
+          products={products}
+          fabrics={fabrics}
+          collections={collections}
+          categories={categories}
+          profile={profile}
+          productId={bsel.productId}
+          fabricId={bsel.fabricId}
+          onSelectProduct={pickInBrowser.product}
+          onSelectFabric={pickInBrowser.fabric}
+          primaryLabel="ببین در اتاق من"
+          onPrimary={pickInBrowser.build}
+          initialCollectionId={browseCollection}
+        />
+      )}
 
       <ProfileRefine open={refineOpen} onOpenChange={setRefineOpen} />
     </CustomerShell>

@@ -52,6 +52,8 @@ export interface Fabric {
   texture?: string;
   /** All texture photos; the first one is the primary. */
   textures?: string[];
+  /** Pictures for customers only (the cloth on a piece of furniture). */
+  gallery?: string[];
   tagline?: string;
   palette?: string[];
   commercial?: Commercial;
