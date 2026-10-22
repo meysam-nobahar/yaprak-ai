@@ -264,10 +264,10 @@ ${link}`)}`, '_blank', 'noopener')
 
           {alternatives.length > 0 && (
             <section data-anim="block" aria-label="مبل‌های دیگر مناسب شما" className="flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-h3 font-bold">مبل‌های دیگری که به شما می‌آید</h2>
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <h2 className="text-body-lg font-bold sm:text-h3">مبل‌های دیگری که به شما می‌آید</h2>
                 <button type="button" onClick={() => setPersonalizeOpen(true)} className="flex cursor-pointer items-center gap-2 text-caption font-semibold text-brand-green hover:underline">
-                  <SlidersHorizontal className="size-3.5" aria-hidden /> شخصی‌ترش کن ({toFa(countRefined(profile))} از {toFa(REFINE_KEYS.length)})
+                  <SlidersHorizontal className="size-3.5" aria-hidden /> دقیق‌ترش کنید <span className="text-text-muted">{toFa(countRefined(profile))} از {toFa(REFINE_KEYS.length)}</span>
                 </button>
               </div>
               <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 scrollbar-none lg:mx-0 lg:px-0">

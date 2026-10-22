@@ -311,3 +311,13 @@ Known limits / next:
 - Headings on the start page one step smaller; body text weight 480, captions 520.
 - Tufting and weave patterns at about half their previous strength.
 - v1.17.1: hero room caption moved beside its progress bars (the chat button covered it); from 768 px the floating "continue" pill replaces the full-width bar; outlined step numerals removed; tufting pattern fainter again; the three step photos load eagerly so the first change never shows a blank.
+
+## 2026-10-22: Customer journey redesign and richer sign-up (v1.18.0)
+
+- **Shell** (`CustomerShell`): full width with a sticky glass header; new `JourneyStepper` (a stitched seam with a knot per step and every label visible); chat moved into the header (the floating chat button is gone); inside the four steps the phone bottom menu is hidden so only the step's own button remains; `ActionBar` is a floating glass pill on tablets and small laptops; page titles (`PageHeading`) use the start-page kicker, smaller titles and one short line; product photos stand on a neutral `bg-stage`; footer on account and legal pages.
+- **Taste** (`/taste`): the room size is the one required question, with `RoomSizer` (large steppers, small/medium/large presets, a live floor plan and the sofa length that fits). Style, sofa kind, room and light are folded into an optional "سلیقه و جزئیات" panel; styles are shown as whole rooms.
+- **Recommendations**: showroom cards (large photo on a stage, rank number, champagne "best for you", reasons as chips, swatches, compare toggle) with a room-fit hint from `lib/roomFit.ts`; a floating compare tray; the personalise card became a small chip.
+- **Studio**: two columns from 1024 px (`useIsDesktop` now switches at 1024); calmer generation screen.
+- **Result**: curtain reveal, film-strip versions, a `VisitCard` with both showrooms (call, route, book a visit). The edit dialog uses the new catalog panels and can open the whole catalog; the old `SofaPicker` / `FabricPicker` were removed.
+- **Sign-up**: name, mobile, province + city (city required; list of 31 provinces in `data/iranCities.ts`, any city can be typed), optional street address and optional Jalali birth date (day / Iranian month / year pickers, `ProfileFields.tsx`); the code is entered in one box per digit; two-column dialog with a room photo on wide screens. The API stores `province`, `city`, `address`, `birthDate` on the customer, works out the age from the birth date, requires the city (`CITY_REQUIRED`), and `auth.ageRequired` now defaults to off. The account page edits them and the CRM panel shows them.
+- Tests: API 263, studio 31.
