@@ -76,7 +76,7 @@ export function SofaTile({ product, selected, recommended, onOpen }: SofaTilePro
     >
       <span
         className={cn(
-          'relative block aspect-[4/3] w-full overflow-hidden rounded-2xl border-2 bg-[linear-gradient(135deg,#f4f0e6,#e6dfce)] transition-[transform,box-shadow,border-color] duration-150 ease-out group-active:scale-[0.97] group-focus-visible:ring-2 group-focus-visible:ring-brand-green motion-reduce:transition-none motion-reduce:group-active:scale-100',
+          'relative block aspect-[4/3] w-full overflow-hidden rounded-2xl border-2 bg-stage transition-[transform,box-shadow,border-color] duration-150 ease-out group-active:scale-[0.97] group-focus-visible:ring-2 group-focus-visible:ring-brand-green motion-reduce:transition-none motion-reduce:group-active:scale-100',
           selected ? 'border-brand-green shadow-[0_0_0_3px_rgba(31,61,46,0.14)]' : 'border-transparent group-hover:border-border-default'
         )}
       >

@@ -43,7 +43,7 @@ export function StudioSofaPanel({ products, selectedId, profile, onSelect, onBro
     <section className="flex flex-col gap-5" aria-label="انتخاب مبل">
       {selected && (
         <Summary
-          image={<span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[linear-gradient(135deg,#f4f0e6,#e6dfce)]"><ProductImage src={productCover(selected)} className="size-full object-contain p-1 mix-blend-multiply" /></span>}
+          image={<span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-stage"><ProductImage src={productCover(selected)} className="size-full object-contain p-1 mix-blend-multiply" /></span>}
           title={selected.name}
           meta={[selected.seats, formatSize(selected, 'wd') && `${formatSize(selected, 'wd')} سانتی‌متر`].filter(Boolean).join(' · ') || selected.collection}
         />

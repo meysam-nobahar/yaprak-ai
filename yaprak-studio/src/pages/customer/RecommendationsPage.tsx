@@ -208,7 +208,7 @@ export function RecommendationsPage() {
                 <div key={p.id} data-rec-card className="@container">
                   <Card className={cn('grid grid-cols-1 gap-3 overflow-hidden p-3 transition-shadow @xl:grid-cols-2', active ? 'ring-2 ring-brand-green/40' : '')} onClick={() => setFocusId(p.id)}>
                     <div className="relative order-1 overflow-hidden rounded-lg @xl:order-2">
-                      <div className="bg-[linear-gradient(135deg,#f4f0e6,#e6dfce)]">
+                      <div className="bg-stage">
                         <ProductImage src={productCover(p)} alt={`مبل ${p.name}`} className="aspect-[16/9] w-full object-contain p-3 mix-blend-multiply @xl:aspect-auto @xl:h-full @xl:min-h-56" />
                       </div>
                       <button
@@ -297,7 +297,7 @@ export function RecommendationsPage() {
               <h2 className="text-body-lg font-bold tracking-tight">بیشتر ببینید</h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 <button type="button" onClick={() => openBrowser('sofas')} className="lift group flex cursor-pointer items-center gap-4 rounded-2xl border border-border-soft bg-surface p-3 text-start outline-none transition-colors hover:border-brand-green/40 focus-visible:ring-2 focus-visible:ring-brand-green">
-                  <span className="grid size-20 shrink-0 grid-cols-2 gap-1 overflow-hidden rounded-xl bg-[linear-gradient(135deg,#f4f0e6,#e6dfce)] p-1">
+                  <span className="grid size-20 shrink-0 grid-cols-2 gap-1 overflow-hidden rounded-xl bg-stage p-1">
                     {products.slice(0, 4).map((x) => <ProductImage key={x.id} src={productCover(x)} className="size-full rounded-md object-contain mix-blend-multiply" />)}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">

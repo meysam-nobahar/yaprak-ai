@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Headset, MessageCircle, Sparkles } from 'lucide-react'
+import { Headset, Sparkles } from 'lucide-react'
 import { ChatPanel } from '@/components/Customer/ChatPanel'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useAssistantChat } from '@/hooks/useAssistantChat'
@@ -9,7 +9,6 @@ import { chatService } from '@/services/chat.service'
 import { useChatDock } from '@/store/chatDock.store'
 import { useCustomerStore } from '@/store/customer.store'
 import { useProjectStore } from '@/store/project.store'
-import { toFa } from '@/utils/format'
 import { cn } from '@/lib/utils'
 
 /** How many unread replies are waiting, checked now and then while the panel is closed. */
@@ -68,31 +67,14 @@ function DockPanel() {
   )
 }
 
-/** The floating chat button (tablet and desktop; phones have it in the bottom bar) and the panel it opens. */
+/** The chat panel; it is opened from the header button or the phone bottom bar. */
 export function ChatDock() {
   const open = useChatDock((s) => s.open)
   const setOpen = useChatDock((s) => s.setOpen)
-  const unread = useUnreadChat()
   const wide = useMediaQuery('(min-width: 768px)')
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={unread ? `گفتگو با دستیار، ${toFa(unread)} پیام تازه` : 'گفتگو با دستیار و کارشناس'}
-        className={cn(
-          'group fixed bottom-[calc(var(--action-bar-h,0px)+1.5rem)] end-6 z-40 hidden h-14 items-center gap-3 rounded-full bg-brand-green ps-5 pe-4 text-white shadow-lg transition-[transform,box-shadow] duration-200 hover:shadow-xl active:scale-95 md:flex',
-          open && 'pointer-events-none opacity-0'
-        )}
-      >
-        <span className="text-label font-bold">گفتگو با ما</span>
-        <span className="relative flex size-8 items-center justify-center rounded-full bg-white/15">
-          <MessageCircle className="size-[18px]" aria-hidden />
-          {unread > 0 && <span className="absolute -end-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-warning px-1 text-[11px] font-bold text-text-primary">{toFa(unread)}</span>}
-        </span>
-      </button>
-
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
           side={wide ? 'left' : 'bottom'}

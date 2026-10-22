@@ -234,7 +234,7 @@ export function SofaQuickLook({ product, reasons, selected, origin, onClose, onC
         </div>
       }
     >
-      <div className="bg-[linear-gradient(135deg,#f4f0e6,#e6dfce)]">
+      <div className="bg-stage">
         <ProductImage src={productCover(product)} alt={`مبل ${product.name}`} className="mx-auto aspect-[4/3] w-full max-w-[720px] object-contain p-4 mix-blend-multiply" />
       </div>
       <div className="flex flex-col gap-4 p-4">

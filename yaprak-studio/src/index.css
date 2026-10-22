@@ -362,3 +362,9 @@
   background-repeat: no-repeat;
   background-position: center;
 }
+
+/* the soft lit stage a product photo stands on (photos are multiplied onto it, so their white backdrop disappears) */
+@utility bg-stage {
+  background-color: #F3F4EE;
+  background-image: radial-gradient(ellipse 80% 70% at 50% 38%, #FFFFFF 0%, #F5F6F0 55%, #ECEEE5 100%);
+}

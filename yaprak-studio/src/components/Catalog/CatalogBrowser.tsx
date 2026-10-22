@@ -115,7 +115,7 @@ function Body(props: CatalogBrowserProps) {
 
       <div className="glass relative z-10 flex shrink-0 items-center gap-3 rounded-none border-x-0 border-b-0 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-none">
         <div className="flex min-w-0 flex-1 items-center gap-3" aria-live="polite">
-          <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[linear-gradient(135deg,#f4f0e6,#e6dfce)]">
+          <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-stage">
             {product ? <ProductImage src={productCover(product)} className="size-full object-contain p-0.5 mix-blend-multiply" /> : null}
           </span>
           <span className="size-11 shrink-0 rounded-xl border border-border-soft" style={fabric ? fabricSwatchStyle(fabric) : undefined} aria-hidden />
