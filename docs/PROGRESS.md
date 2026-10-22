@@ -293,3 +293,12 @@ Known limits / next:
   - Lahzeh files removed from `public/fonts/`.
 - Branch Instagram accounts: Delavaran `@yaprak_accessory`, Pasdaran (Hayat Sabz) `@fidatigroup`, shown on each branch card and in the footer.
 - Hero no longer slides under the header on short desktop screens: it grows with its content, and the headline scales with screen height.
+
+## 2026-10-22: Logo green, silk buttons, upholstery patterns, new "three steps" (v1.16.0)
+
+- Brand colour is now the green of the Yaprak logo (`#A2AA83`, sampled from `logo.png`): deep tone `#6B7650` for buttons and text on white (AA with white text), hover `#5E6845`, logo tone and `leaf-soft` for washes; gradients `bg-brand-gradient` / `text-brand-gradient`; champagne `#C9A974` for seams and ornaments. Canvas a little whiter (`#FBFAF7`). The printed quote sheet keeps its own colours.
+- Abar is used in its low-contrast cut everywhere (headings too), body weight 450.
+- Important buttons get `btn-silk`: the gradient drifts slowly like light on fabric, a fine champagne highlight circles the edge (`@property --silk-angle`), and a soft wide sheen passes about every 9 s. `shine` is the same slow sheen for surfaces. All still under reduced motion.
+- Upholstery patterns: `bg-tufting` (chesterfield diamonds and buttons), `bg-weave` (herringbone cloth), `stitch` (dashed seam); section kickers (`Eyebrow`) carry a small line-drawn piece of furniture.
+- "Three steps" rebuilt: arched photo alcove in a champagne frame, a stitched seam that fills step by step, outlined numerals, gradient keywords, detail chips.
+- Hero headline: looser leading and a mask that only cuts below the words, so dots and marks are no longer clipped; no negative tracking on Persian headings.

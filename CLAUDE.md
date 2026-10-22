@@ -132,13 +132,13 @@ npm run lint
 See full system at root `ROADMAP.md` — key points:
 
 **Colors:**
-- Brand Green: `#1F3D2E` (primary action)
-- Canvas: `#F6F4EE` (page background)
+- Brand green = the green of the logo (`#A2AA83`); its deep tone `#6B7650` carries white text (primary action), gradient `bg-brand-gradient` / `text-brand-gradient`; champagne `#C9A974` for seams and ornaments
+- Canvas: `#FBFAF7` (page background)
 - Surface: `#FFFFFF` (cards)
 - Text: `#191C18` (primary), `#80857D` (muted)
 
 **Typography:**
-- Font: **Abar** (variable, one file `public/fonts/abar/Abar-VF.woff2`: weight 100-950, contrast axis CNTR 0-100). Body: low contrast, weight 450 (never thinner). Headings (h1-h4, or `type-mid` on display text): mid contrast (CNTR 50), bold 700. Licensed from fontiran.com; the full package lives in `abar pro v2/` and is git-ignored
+- Font: **Abar** (variable, one file `public/fonts/abar/Abar-VF.woff2`: weight 100-950, contrast axis CNTR 0-100). Low contrast (CNTR 0) everywhere; body weight 450 (never thinner), headings bold 700. Licensed from fontiran.com; the full package lives in `abar pro v2/` and is git-ignored
 - H1: 32px / 700
 - Body: 14px / 400
 - Label: 13px / 600

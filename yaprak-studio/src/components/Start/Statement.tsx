@@ -1,6 +1,8 @@
+import { Armchair } from 'lucide-react'
 import { useRef } from 'react'
 import { gsap, useGSAP } from '@/lib/motion'
 import { MOTION_OK } from '@/lib/scroll'
+import { Eyebrow } from '@/components/Start/Eyebrow'
 
 const TEXT = 'مبلی که انتخاب می‌کنید، سال‌ها با شما می‌ماند. پس پیش از خرید، آن را در نور خانهٔ خودتان و کنار فرش و دیوار خودتان ببینید.'
 
@@ -24,8 +26,8 @@ export function Statement() {
   return (
     <section ref={root} className="mx-auto grid max-w-7xl items-center gap-10 px-5 sm:px-10 lg:grid-cols-[1.15fr_1fr] lg:gap-20 lg:px-16">
       <div className="flex flex-col gap-6">
-        <p className="flex items-center gap-3 text-label font-semibold text-[#8a6d3f]"><span aria-hidden className="h-px w-10 bg-[#C9A974]" /> فلسفهٔ ما</p>
-        <p data-sw-wrap className="type-mid text-[26px] font-bold leading-[1.6] tracking-tight text-text-primary sm:text-[34px] lg:text-[40px]">
+        <Eyebrow icon={Armchair}>فلسفهٔ ما</Eyebrow>
+        <p data-sw-wrap className="text-[26px] font-bold leading-[1.6] text-text-primary sm:text-[34px] lg:text-[40px]">
           {TEXT.split(' ').map((w, i) => <span key={i} data-sw className="inline">{w} </span>)}
         </p>
       </div>

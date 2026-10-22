@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ChevronLeft } from 'lucide-react'
+import { Camera, ChevronLeft } from 'lucide-react'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { ActionBar } from '@/components/Layout/ActionBar'
 import { Button } from '@/components/Common'
@@ -20,6 +20,7 @@ import { projectService } from '@/services/project.service'
 import { useCustomerStore } from '@/store/customer.store'
 import { useProjectStore } from '@/store/project.store'
 import type { SampleRoom } from '@/types/journey'
+import { Eyebrow } from '@/components/Start/Eyebrow'
 
 const wrap = 'mx-auto w-full max-w-7xl px-5 sm:px-10 lg:px-16'
 
@@ -48,8 +49,8 @@ export function UploadRoomPage() {
             </Link>
           )}
           <Reveal className="flex flex-col gap-3">
-            <p className="flex items-center gap-3 text-label font-semibold text-[#8a6d3f]"><span aria-hidden className="h-px w-10 bg-[#C9A974]" /> از اینجا شروع کنید</p>
-            <h2 id="up-h" className="text-[30px] font-bold leading-tight tracking-tight sm:text-[40px]">عکس اتاقتان را بگذارید</h2>
+            <Eyebrow icon={Camera}>از اینجا شروع کنید</Eyebrow>
+            <h2 id="up-h" className="text-[30px] font-bold leading-[1.45] sm:text-[40px]">عکس اتاقتان را بگذارید</h2>
           </Reveal>
           <Reveal delay={80}><RoomDropzone /></Reveal>
           <div ref={samplesRef} className="flex scroll-mt-24 flex-col gap-5">
@@ -65,19 +66,25 @@ export function UploadRoomPage() {
         <HorizontalGallery />
         <FabricShowcase />
 
-        <div className={`${wrap} flex flex-col gap-16`}>
+        <div className="relative isolate py-4">
+          <span aria-hidden className="bg-weave absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,transparent,black_20%,black_80%,transparent)]" />
+          <div className={`${wrap} flex flex-col gap-16`}>
           <Reveal><StatsStrip /></Reveal>
           <ShowroomStrip />
+          </div>
         </div>
 
         <FinalCta onUpload={() => goTo(uploadRef.current)} />
 
-        <div className={`${wrap} pb-10`}><SiteFooter /></div>
+        <div className="relative isolate">
+          <span aria-hidden className="bg-tufting absolute inset-0 -z-10 [mask-image:linear-gradient(to_top,black,transparent)]" />
+          <div className={`${wrap} pb-10`}><SiteFooter /></div>
+        </div>
       </div>
 
       {photo && (
         <ActionBar className="xl:hidden">
-          <Button variant="primary" size="lg" onClick={() => navigate('/taste')} className="w-full">ادامه</Button>
+          <Button variant="primary" size="lg" onClick={() => navigate('/taste')} className="btn-silk w-full">ادامه</Button>
         </ActionBar>
       )}
       {photo && (
@@ -85,7 +92,7 @@ export function UploadRoomPage() {
           <div className="glass flex items-center gap-4 rounded-full py-2 pe-2 ps-2 shadow-[0_20px_50px_-20px_rgba(25,28,24,0.45)]">
             <img src={photo.url} alt="" className="size-11 rounded-full object-cover" />
             <span className="max-w-56 truncate text-label font-semibold">{photo.label}</span>
-            <Button variant="primary" size="lg" onClick={() => navigate('/taste')} className="rounded-full">ادامه</Button>
+            <Button variant="primary" size="lg" onClick={() => navigate('/taste')} className="btn-silk rounded-full">ادامه</Button>
           </div>
         </div>
       )}

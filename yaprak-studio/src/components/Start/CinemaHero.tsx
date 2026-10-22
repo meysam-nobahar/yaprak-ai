@@ -69,15 +69,16 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
 
       <div data-hero-copy className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end gap-6 px-5 pb-24 pt-14 sm:px-10 sm:pb-28 lg:gap-7 lg:px-16">
         <p data-hero-fade className="flex items-center gap-3 text-label font-semibold tracking-wide text-white/80">
-          <span data-hero-bar aria-hidden className="h-px w-10 bg-[#C9A974]" /> یاپراک گالری · تهران
+          <span data-hero-bar aria-hidden className="stitch h-px w-10" /> یاپراک گالری · تهران
         </p>
-        <h1 className="max-w-3xl text-[38px] font-bold leading-[1.22] tracking-tight sm:text-[clamp(44px,7.5vh,56px)] lg:text-[clamp(48px,min(5vw,8.5vh),72px)]">
+        <h1 className="max-w-3xl text-[38px] font-bold leading-[1.5] sm:text-[clamp(44px,7.5vh,56px)] lg:text-[clamp(48px,min(5vw,8.5vh),72px)]">
           {LINES.map((line, li) => (
             <span key={line} className="block">
               {line.split(' ').map((w, wi) => (
                 <Fragment key={`${li}-${wi}`}>
                   {wi > 0 && ' '}
-                  <span className="inline-block overflow-hidden pb-[0.12em] align-bottom">
+                  {/* the mask only cuts below the word (where it rises from); dots and marks above and below the letters stay whole */}
+                  <span className="-mb-[0.4em] inline-block pb-[0.4em] align-bottom [clip-path:inset(-1em_-0.3em_0_-0.3em)]">
                     <span data-word className="inline-block">{w}</span>
                   </span>
                 </Fragment>
@@ -87,7 +88,7 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
         </h1>
         <p data-hero-fade className="max-w-md text-body-lg text-white/80 sm:text-[18px]">یک عکس از اتاقتان کافی است.</p>
         <div data-hero-fade className="flex flex-col gap-3 sm:flex-row">
-          <button type="button" onClick={onUpload} className="group inline-flex h-14 cursor-pointer items-center justify-center gap-3 rounded-full bg-white px-8 text-body font-bold text-[#1F3D2E] transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]">
+          <button type="button" onClick={onUpload} className="btn-silk group inline-flex h-14 cursor-pointer items-center justify-center gap-3 rounded-full px-8 text-body font-bold text-white transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]">
             عکس اتاق را بگذارید
             <span aria-hidden className="inline-block transition-transform duration-300 group-hover:-translate-x-1">←</span>
           </button>

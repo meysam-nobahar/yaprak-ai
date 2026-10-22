@@ -6,16 +6,19 @@
 
 export const colors = {
   brand: {
-    green: '#1F3D2E',
-    greenHover: '#294936',
-    greenSecondary: '#4A674F',
-    sage: '#A7B89A',
+    green: '#6B7650',
+    greenHover: '#5E6845',
+    greenSecondary: '#8A9468',
+    sage: '#A2AA83',
+    leaf: '#A2AA83',
+    leafSoft: '#F0F2E8',
+    champagne: '#C9A974',
   },
   background: {
-    canvas: '#F6F4EE',
+    canvas: '#FBFAF7',
     surface: '#FFFFFF',
-    surfaceSoft: '#FAF9F5',
-    surfaceSelected: '#F3F6EF',
+    surfaceSoft: '#F8F9F3',
+    surfaceSelected: '#F2F4EC',
   },
   text: {
     primary: '#191C18',
@@ -23,8 +26,8 @@ export const colors = {
     muted: '#80857D',
   },
   border: {
-    default: '#DEE1D8',
-    soft: '#ECEDE7',
+    default: '#E2E5DA',
+    soft: '#EEF0E8',
   },
   semantic: {
     success: '#16733B',

@@ -7,7 +7,7 @@ export function ShowroomStrip() {
   return (
     <Reveal as="section" className="flex flex-col gap-5" >
       <div className="flex flex-col gap-1">
-        <h2 className="text-h2 font-bold tracking-tight">یاپراک را از نزدیک ببینید</h2>
+        <h2 className="text-h2 font-bold">یاپراک را از نزدیک ببینید</h2>
         <p className="text-label text-text-secondary">دو شعبه در تهران، پذیرای شما.</p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">

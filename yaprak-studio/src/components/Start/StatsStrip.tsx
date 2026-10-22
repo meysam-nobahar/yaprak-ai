@@ -38,11 +38,11 @@ function CountUp({ to }: { to: number }) {
 /** Four quiet numbers about the gallery. */
 export function StatsStrip() {
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-border-soft bg-border-soft sm:grid-cols-4">
+    <dl className="shine grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-border-soft bg-border-soft sm:grid-cols-4">
       {STATS.map((s) => (
         <div key={s.label} className="flex flex-col items-center gap-1 bg-surface px-4 py-6 text-center">
           <dt className="order-2 text-caption text-text-muted">{s.label}</dt>
-          <dd className="order-1 text-[32px] font-extrabold leading-none tracking-tight text-brand-green"><CountUp to={s.value} /></dd>
+          <dd className="order-1 text-brand-gradient text-[36px] font-bold leading-[1.3]"><CountUp to={s.value} /></dd>
         </div>
       ))}
     </dl>

@@ -5,22 +5,26 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --color-brand-green: #1F3D2E;
-  --color-brand-green-hover: #294936;
-  --color-brand-green-secondary: #4A674F;
-  --color-brand-sage: #A7B89A;
+  /* the green of the Yaprak logo (#A2AA83): its deep tone carries white text (AA), the logo tone and lighter ones are for gradients, washes and accents */
+  --color-brand-green: #6B7650;
+  --color-brand-green-hover: #5E6845;
+  --color-brand-green-secondary: #8A9468;
+  --color-brand-sage: #A2AA83;
+  --color-leaf: #A2AA83;
+  --color-leaf-soft: #F0F2E8;
+  --color-champagne: #C9A974;
 
-  --color-canvas: #F6F4EE;
+  --color-canvas: #FBFAF7;
   --color-surface: #FFFFFF;
-  --color-surface-soft: #FAF9F5;
-  --color-surface-selected: #F3F6EF;
+  --color-surface-soft: #F8F9F3;
+  --color-surface-selected: #F2F4EC;
 
   --color-text-primary: #191C18;
   --color-text-secondary: #555A53;
   --color-text-muted: #80857D;
 
-  --color-border-default: #DEE1D8;
-  --color-border-soft: #ECEDE7;
+  --color-border-default: #E2E5DA;
+  --color-border-soft: #EEF0E8;
 
   --color-success: #16733B;
   --color-warning: #A96405;
@@ -143,7 +147,7 @@
   --sidebar-accent-foreground: var(--color-text-primary);
   --sidebar-border: var(--color-border-soft);
   --sidebar-ring: var(--color-brand-green-secondary);
-  --chart-1: #1F3D2E;
+  --chart-1: #6B7650;
   --chart-2: #7E9B6C;
   --chart-3: #C9A45C;
   --chart-4: #35758A;
@@ -171,12 +175,8 @@
     -webkit-text-size-adjust: 100%;
   }
   body { @apply bg-background text-foreground; margin: 0; }
-  /* Abar: low stroke contrast and a touch above regular weight for everything read at small sizes (thin strokes fade on screens),
-     mid contrast in bold for headings. --cntr is inherited; the setting is re-applied on every element so a heading can change it */
-  :root { --cntr: 0; }
-  body { font-weight: 450; }
-  *, ::before, ::after { font-variation-settings: 'CNTR' var(--cntr); }
-  h1, h2, h3, h4 { --cntr: 50; }
+  /* Abar in its low-contrast cut everywhere, a touch above regular weight so small text never looks thin */
+  body { font-weight: 450; font-variation-settings: 'CNTR' 0; }
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
   }
@@ -188,8 +188,6 @@
   :focus-visible { outline: 2px solid var(--color-brand-green); outline-offset: 2px; }
 }
 
-/* heading look (mid contrast) for large display text that is not a heading element */
-@utility type-mid { --cntr: 50; }
 
 @layer components {
   .glass {
@@ -204,10 +202,10 @@
 @layer components {
   .ambient { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
   .ambient > span { position: absolute; border-radius: 9999px; filter: blur(70px); will-change: transform; }
-  .ambient > span:nth-child(1) { width: 38rem; height: 38rem; inset-block-start: -12rem; inset-inline-start: -10rem; background: radial-gradient(circle, rgba(167, 184, 154, 0.55), transparent 68%); }
-  .ambient > span:nth-child(2) { width: 32rem; height: 32rem; inset-block-end: -10rem; inset-inline-end: -8rem; background: radial-gradient(circle, rgba(74, 103, 79, 0.22), transparent 68%); }
+  .ambient > span:nth-child(1) { width: 38rem; height: 38rem; inset-block-start: -12rem; inset-inline-start: -10rem; background: radial-gradient(circle, rgba(162, 170, 131, 0.4), transparent 68%); }
+  .ambient > span:nth-child(2) { width: 32rem; height: 32rem; inset-block-end: -10rem; inset-inline-end: -8rem; background: radial-gradient(circle, rgba(107, 118, 80, 0.16), transparent 68%); }
   .ambient > span:nth-child(3) { width: 26rem; height: 26rem; inset-block-start: 38%; inset-inline-start: 42%; background: radial-gradient(circle, rgba(222, 205, 176, 0.5), transparent 70%); }
-  .ambient::after { content: ''; position: absolute; inset: 0; opacity: 0.5; background-image: radial-gradient(rgba(31, 61, 46, 0.09) 1px, transparent 1.2px); background-size: 22px 22px; mask-image: linear-gradient(to bottom, black, transparent 70%); }
+  .ambient::after { content: ''; position: absolute; inset: 0; opacity: 0.5; background-image: radial-gradient(rgba(107, 118, 80, 0.09) 1px, transparent 1.2px); background-size: 22px 22px; mask-image: linear-gradient(to bottom, black, transparent 70%); }
   @media (prefers-reduced-motion: no-preference) {
     .ambient > span:nth-child(1) { animation: drift-a 26s ease-in-out infinite alternate; }
     .ambient > span:nth-child(2) { animation: drift-b 32s ease-in-out infinite alternate; }
@@ -297,3 +295,99 @@
 /* fills the bar under the hero photograph that is on screen; ends the scene */
 .scene-progress { width: 0; animation-name: scene-progress; animation-timing-function: linear; animation-fill-mode: forwards; }
 @keyframes scene-progress { to { width: 100%; } }
+
+/* ---------- logo-green finish: gradients, moving wave, shine, upholstery patterns ---------- */
+
+@utility bg-brand-gradient {
+  background-image: linear-gradient(135deg, #5E6845 0%, #7C8759 50%, #A2AA83 100%);
+}
+@utility text-brand-gradient {
+  background-image: linear-gradient(120deg, #5E6845 0%, #8A9468 55%, #A2AA83 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* silk: the finish of an important button. The gradient drifts slowly like light moving over a fabric, a fine champagne
+   highlight travels round the edge, and a soft, wide sheen crosses it now and then. */
+@property --silk-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+@utility btn-silk {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-image: linear-gradient(120deg, #5E6845 0%, #7C8759 30%, #A2AA83 50%, #7C8759 70%, #5E6845 100%);
+  background-size: 250% 100%;
+  background-position: 0% 50%;
+  box-shadow: 0 18px 44px -20px rgba(107, 118, 80, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  /* the travelling edge: a thin ring cut out of a slowly turning conic gradient */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--silk-angle), transparent 0deg, transparent 250deg, rgba(232, 214, 176, 0.95) 300deg, #fff 320deg, rgba(232, 214, 176, 0.95) 340deg, transparent 360deg);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+  /* the sheen: wide, soft and slow */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -20% -40%;
+    z-index: -1;
+    background: linear-gradient(100deg, transparent 38%, rgba(255, 255, 255, 0.10) 44%, rgba(255, 255, 255, 0.32) 50%, rgba(255, 255, 255, 0.10) 56%, transparent 62%);
+    filter: blur(6px);
+    transform: translateX(-75%);
+    pointer-events: none;
+  }
+}
+
+/* the same slow sheen across a surface (badges, cards) */
+@utility shine {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -20% -40%;
+    background: linear-gradient(100deg, transparent 38%, rgba(255, 255, 255, 0.12) 44%, rgba(255, 255, 255, 0.45) 50%, rgba(255, 255, 255, 0.12) 56%, transparent 62%);
+    filter: blur(6px);
+    transform: translateX(-75%);
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn-silk { animation: silk-drift 9s ease-in-out infinite alternate; }
+  .btn-silk::before { animation: silk-edge 7s linear infinite; }
+  .btn-silk::after { animation: sheen 9s cubic-bezier(0.45, 0, 0.25, 1) infinite 1.5s; }
+  .shine::after { animation: sheen 10s cubic-bezier(0.45, 0, 0.25, 1) infinite 3s; }
+  @keyframes silk-drift { to { background-position: 100% 50%; } }
+  @keyframes silk-edge { to { --silk-angle: 360deg; } }
+  /* one unhurried pass (about 3 s), then a long rest */
+  @keyframes sheen { 0% { transform: translateX(-75%); } 32%, 100% { transform: translateX(75%); } }
+}
+
+/* chesterfield tufting: the diamond quilting and buttons of a classic sofa, as a quiet background */
+@utility bg-tufting {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%238A9468' stroke-opacity='.22' stroke-width='.8'%3E%3Cpath d='M0 28 28 0 56 28 28 56Z'/%3E%3C/g%3E%3Cg fill='%23C9A974' fill-opacity='.38'%3E%3Ccircle cx='0' cy='28' r='1.6'/%3E%3Ccircle cx='56' cy='28' r='1.6'/%3E%3Ccircle cx='28' cy='0' r='1.6'/%3E%3Ccircle cx='28' cy='56' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 56px 56px;
+}
+/* fine herringbone, like a woven upholstery cloth */
+@utility bg-weave {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M0 6 6 0M6 24 18 12M18 0 24 6M12 12 24 24M0 18 6 24M6 0 18 12' stroke='%236B7650' stroke-opacity='.07' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: 24px 24px;
+}
+/* an upholstery seam: a dashed stitch line */
+@utility stitch {
+  background-image: repeating-linear-gradient(to left, var(--color-champagne) 0 6px, transparent 6px 11px);
+  background-size: 100% 1px;
+  background-repeat: no-repeat;
+  background-position: center;
+}

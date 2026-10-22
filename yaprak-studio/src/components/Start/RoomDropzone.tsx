@@ -50,7 +50,7 @@ export function RoomDropzone() {
         onDrop={(e) => { e.preventDefault(); setDragging(false); acceptFile(e.dataTransfer.files[0]) }}
         className={cn(
           '@container relative flex min-h-72 flex-col items-center justify-center gap-5 overflow-hidden rounded-[28px] border border-dashed p-6 text-center transition-[transform,background-color,border-color] duration-300 md:min-h-80',
-          dragging ? 'scale-[1.01] border-brand-green bg-accent' : 'border-border bg-surface'
+          dragging ? 'scale-[1.01] border-brand-green bg-accent' : 'bg-weave border-champagne/60 bg-surface'
         )}
       >
         {userPhoto ? (
@@ -69,7 +69,7 @@ export function RoomDropzone() {
               <p className="text-caption text-text-muted">JPG یا PNG، تا ۱۰ مگابایت</p>
             </div>
             <div className="flex w-full flex-col justify-center gap-3 @lg:w-auto @lg:flex-row">
-              <Button variant="primary" size="lg" onClick={() => fileRef.current?.click()}><ImageUp data-icon="inline-start" aria-hidden /> انتخاب عکس</Button>
+              <Button variant="primary" size="lg" className="btn-silk" onClick={() => fileRef.current?.click()}><ImageUp data-icon="inline-start" aria-hidden /> انتخاب عکس</Button>
               <Button variant="secondary" size="lg" onClick={() => cameraRef.current?.click()}><Camera data-icon="inline-start" aria-hidden /> دوربین</Button>
             </div>
             <p className="max-w-80 text-[11px] leading-relaxed text-text-muted">عکس شما خصوصی می‌ماند و فقط برای ساخت همین پیش‌نمایش استفاده می‌شود. <Link to="/privacy" className="font-semibold text-brand-green hover:underline">حریم خصوصی</Link></p>

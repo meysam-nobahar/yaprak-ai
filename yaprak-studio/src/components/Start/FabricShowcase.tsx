@@ -1,8 +1,10 @@
+import { Scissors } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { catalogService } from '@/services/catalog.service'
 import { fabricThumb } from '@/lib/catalog'
 import { ScrollTrigger } from '@/lib/scroll'
 import type { Fabric } from '@/types/models'
+import { Eyebrow } from '@/components/Start/Eyebrow'
 
 function Row({ fabrics, reverse }: { fabrics: Fabric[]; reverse?: boolean }) {
   return (
@@ -38,8 +40,8 @@ export function FabricShowcase() {
   return (
     <section aria-labelledby="fab-h" className="flex flex-col gap-10">
       <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-3 px-5 text-center sm:px-10">
-        <p className="flex items-center gap-3 text-label font-semibold text-[#8a6d3f]"><span aria-hidden className="h-px w-10 bg-[#C9A974]" /> پارچه‌ها <span aria-hidden className="h-px w-10 bg-[#C9A974]" /></p>
-        <h2 id="fab-h" className="text-[30px] font-bold leading-tight tracking-tight sm:text-[40px]">لمسش را ببینید</h2>
+        <Eyebrow icon={Scissors} center>پارچه‌ها</Eyebrow>
+        <h2 id="fab-h" className="text-[30px] font-bold leading-[1.45] sm:text-[40px]">لمسش را ببینید</h2>
         <p className="text-body-lg text-text-secondary">هر کدام را روی مبل خودتان امتحان کنید.</p>
       </div>
       <div className="flex flex-col gap-6 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
