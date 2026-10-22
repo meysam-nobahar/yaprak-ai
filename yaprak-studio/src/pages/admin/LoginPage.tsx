@@ -90,7 +90,7 @@ export function LoginPage() {
           </div>
 
           <div data-anim="head" className="flex flex-col gap-2">
-            <h1 className="text-h1 font-extrabold">ورود به پنل مدیریت</h1>
+            <h1 className="text-h1 font-bold">ورود به پنل مدیریت</h1>
             <p className="text-body text-text-secondary">برای مدیریت مشتریان، گفتگوها و محصولات وارد شوید.</p>
           </div>
 

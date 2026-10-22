@@ -48,7 +48,7 @@ function LegalPage({ kind }: { kind: 'terms' | 'privacy' }) {
       <article className="mx-auto flex max-w-2xl flex-col gap-6 rounded-2xl bg-surface p-6 shadow-sm sm:p-10">
         <header className="flex flex-col gap-3">
           <Link to="/start" className="flex w-fit items-center gap-2 text-label font-semibold text-brand-green hover:underline"><ArrowRight className="size-4" aria-hidden /> بازگشت به یاپراک</Link>
-          <h1 className="flex items-center gap-3 text-h1 font-extrabold"><FileText className="size-7 text-brand-green" aria-hidden /> {kind === 'terms' ? 'شرایط استفاده' : 'حریم خصوصی'}</h1>
+          <h1 className="flex items-center gap-3 text-h1 font-bold"><FileText className="size-7 text-brand-green" aria-hidden /> {kind === 'terms' ? 'شرایط استفاده' : 'حریم خصوصی'}</h1>
         </header>
         {!legal && !failed && <Skeleton className="h-64 rounded-lg" />}
         {failed && <p role="alert" className="rounded-lg bg-surface-soft p-4 text-label text-text-secondary">متن در دسترس نیست. کمی بعد دوباره امتحان کنید.</p>}

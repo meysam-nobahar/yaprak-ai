@@ -22,7 +22,7 @@ export function FinalCta({ onUpload }: { onUpload: () => void }) {
       <img data-fc-img src="/images/start/scene-3.webp" alt="" loading="lazy" className="absolute inset-x-0 -top-[15%] -z-10 h-[130%] w-full object-cover" />
       <span aria-hidden className="absolute inset-0 -z-10 bg-black/45" />
       <div data-fc-copy className="flex min-h-[460px] flex-col items-center justify-center gap-6 px-6 py-20 text-center text-white sm:min-h-[560px]">
-        <h2 className="text-[34px] font-extrabold leading-tight tracking-tight sm:text-[52px]">اتاقتان منتظر است.</h2>
+        <h2 className="text-[34px] font-bold leading-tight tracking-tight sm:text-[52px]">اتاقتان منتظر است.</h2>
         <p className="max-w-md text-body-lg text-white/80">یک عکس، دو انتخاب، و مبل در خانهٔ خودتان.</p>
         <button type="button" onClick={onUpload} className="inline-flex h-14 cursor-pointer items-center justify-center rounded-full bg-white px-9 text-body font-bold text-[#1F3D2E] transition-transform duration-300 hover:scale-[1.04] active:scale-[0.98]">عکس اتاق را بگذارید</button>
       </div>

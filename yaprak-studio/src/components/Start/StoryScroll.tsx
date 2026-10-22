@@ -31,7 +31,7 @@ export function StoryScroll() {
     <section className="mx-auto max-w-7xl px-5 sm:px-10 lg:px-16" aria-labelledby="story-h">
       <div className="mb-10 flex flex-col gap-3 lg:mb-0">
         <p className="flex items-center gap-3 text-label font-semibold text-[#8a6d3f]"><span aria-hidden className="h-px w-10 bg-[#C9A974]" /> چطور کار می‌کند</p>
-        <h2 id="story-h" className="text-[30px] font-extrabold leading-tight tracking-tight sm:text-[40px]">سه قدم تا اتاق رؤیایی</h2>
+        <h2 id="story-h" className="text-[30px] font-bold leading-tight tracking-tight sm:text-[40px]">سه قدم تا اتاق رؤیایی</h2>
       </div>
       <div className="grid gap-12 lg:grid-cols-2 lg:gap-20">
         <ol className="flex flex-col gap-14 lg:gap-0">
@@ -40,10 +40,10 @@ export function StoryScroll() {
               <img src={s.image} alt="" loading="lazy" className="aspect-[16/10] w-full rounded-[28px] object-cover lg:hidden" />
               <div className={cn('flex flex-col gap-4 transition-opacity duration-500 lg:opacity-30', active === i && 'lg:opacity-100')}>
                 <span className="flex items-center gap-4">
-                  <span className="text-[56px] font-extrabold leading-none text-[#C9A974]/70">{toFa(i + 1)}</span>
+                  <span className="text-[56px] font-bold leading-none text-[#C9A974]/70">{toFa(i + 1)}</span>
                   <span className="flex size-12 items-center justify-center rounded-full border border-border-soft bg-surface text-brand-green"><s.icon className="size-5" strokeWidth={1.5} aria-hidden /></span>
                 </span>
-                <h3 className="text-[26px] font-extrabold tracking-tight sm:text-[32px]">{s.title}</h3>
+                <h3 className="text-[26px] font-bold tracking-tight sm:text-[32px]">{s.title}</h3>
                 <p className="max-w-md text-body-lg leading-relaxed text-text-secondary">{s.text}</p>
               </div>
             </li>

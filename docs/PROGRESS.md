@@ -283,3 +283,13 @@ Known limits / next:
 - `CustomerShell` landing variant is now full width with a sticky glass header; a floating "continue" pill on desktop once a room is chosen.
 - All motion is off under `prefers-reduced-motion` (still photo, no autoplay, swipeable rows).
 - Removed the stock hero and mood photos from v1.13.0; the three sample-room photos stay.
+
+## 2026-10-22: Abar typeface, branch Instagram, hero fit (v1.15.0)
+
+- Typeface switched from Lahzeh to **Abar** (Reza Bakhtiarifard, fontiran.com), using the variable web font (`public/fonts/abar/Abar-VF.woff2`, 150 KB, preloaded): one file carries every weight (100-950) and the contrast axis `CNTR` (0 low, 50 mid, 100 high).
+  - Body and UI: low contrast, weight 450 so small text never looks thin.
+  - Headings (`h1`-`h4`, and `type-mid` for large display text that is not a heading): mid contrast, bold 700. `--text-h1` weight 800 → 700, `font-extrabold` headings → `font-bold`.
+  - The licensed package (`abar pro v2/`) is git-ignored; only the web file is in the app. A web licence from fontiran.com is needed for the live site.
+  - Lahzeh files removed from `public/fonts/`.
+- Branch Instagram accounts: Delavaran `@yaprak_accessory`, Pasdaran (Hayat Sabz) `@fidatigroup`, shown on each branch card and in the footer.
+- Hero no longer slides under the header on short desktop screens: it grows with its content, and the headline scales with screen height.

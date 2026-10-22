@@ -1,7 +1,7 @@
 # YAPRAK AI Studio — Project Context for Claude
 
 **Product:** YAPRAK — AI-powered interior furniture design platform  
-**Status:** Phase 1 — Frontend MVP (React + Tailwind + Lahzeh)  
+**Status:** Phase 1 — Frontend MVP (React + Tailwind + Abar)  
 **Updated:** 2026-10-02
 
 ---
@@ -10,7 +10,7 @@
 
 - **Language:** Persian (فارسی) — RTL-first  
 - **Framework:** React 19 + TypeScript + Vite  
-- **Styling:** Tailwind CSS v4 (CSS-first: tokens live in `@theme` in `src/index.css`, there is no tailwind.config.js) + Lahzeh font  
+- **Styling:** Tailwind CSS v4 (CSS-first: tokens live in `@theme` in `src/index.css`, there is no tailwind.config.js) + Abar font  
 - **Spacing:** standard 4px Tailwind scale (`p-4` = 16px); design grid values are multiples of 4  
 - **UI kit:** shadcn/ui (radix, RTL) in `src/components/ui/`, mapped to YAPRAK tokens via `:root` vars; `src/components/Common/` are thin wrappers  
 - **Motion:** GSAP + `@gsap/react` via `src/lib/motion.ts` (`usePageEnter`, `popOnce`, `tweenWidth`); always respects `prefers-reduced-motion`  
@@ -138,8 +138,8 @@ See full system at root `ROADMAP.md` — key points:
 - Text: `#191C18` (primary), `#80857D` (muted)
 
 **Typography:**
-- Font: **Lahzeh** (all weights, hosted locally in `public/fonts/`)
-- H1: 32px / 800
+- Font: **Abar** (variable, one file `public/fonts/abar/Abar-VF.woff2`: weight 100-950, contrast axis CNTR 0-100). Body: low contrast, weight 450 (never thinner). Headings (h1-h4, or `type-mid` on display text): mid contrast (CNTR 50), bold 700. Licensed from fontiran.com; the full package lives in `abar pro v2/` and is git-ignored
+- H1: 32px / 700
 - Body: 14px / 400
 - Label: 13px / 600
 
@@ -179,7 +179,7 @@ See full system at root `ROADMAP.md` — key points:
 
 ### Debug a Style Issue
 - Check if component is using `cn()` utility correctly
-- Verify Lahzeh is loading (check browser DevTools > Fonts)
+- Verify Abar is loading (check browser DevTools > Fonts)
 - Check Tailwind config for color/radius definition
 - Ensure not using bare Tailwind classes without MASTER tokens
 
@@ -193,7 +193,7 @@ See full system at root `ROADMAP.md` — key points:
 - Create nested cards (one card per level)
 - Add glass to regular cards (glass only for overlays)
 - Use purple/blue AI tropes
-- Mix serif + sans-serif fonts (Lahzeh only, no fallbacks to system fonts for Persian text)
+- Mix serif + sans-serif fonts (Abar only, no fallbacks to system fonts for Persian text)
 - Leave TODO: comments for backend (all services mocked)
 
 ✅ **DO:**
@@ -235,7 +235,7 @@ git init
 npm install react-router-dom tailwindcss postcss zustand zod axios lucide-react
 ```
 
-Then proceed to checkpoint 1A-2 (Lahzeh fonts + tokens).
+Then proceed to checkpoint 1A-2 (Abar fonts + tokens).
 
 ---
 

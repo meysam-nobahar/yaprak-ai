@@ -1,4 +1,4 @@
-import { MapPin, Phone } from 'lucide-react'
+import { AtSign, MapPin, Phone } from 'lucide-react'
 import { Reveal } from '@/components/Start/Reveal'
 import { BRANCHES } from '@/lib/brand'
 
@@ -7,7 +7,7 @@ export function ShowroomStrip() {
   return (
     <Reveal as="section" className="flex flex-col gap-5" >
       <div className="flex flex-col gap-1">
-        <h2 className="text-h2 font-extrabold tracking-tight">یاپراک را از نزدیک ببینید</h2>
+        <h2 className="text-h2 font-bold tracking-tight">یاپراک را از نزدیک ببینید</h2>
         <p className="text-label text-text-secondary">دو شعبه در تهران، پذیرای شما.</p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
@@ -22,6 +22,7 @@ export function ShowroomStrip() {
               {b.phones.map((p) => (
                 <a key={p.tel} href={`tel:${p.tel}`} dir="ltr" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-soft bg-surface-soft px-4 text-label font-semibold transition-colors hover:bg-accent"><Phone className="size-4" strokeWidth={1.5} aria-hidden />{p.label}</a>
               ))}
+              <a href={`https://instagram.com/${b.instagram}`} target="_blank" rel="noreferrer" dir="ltr" aria-label={`اینستاگرام ${b.name}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-soft bg-surface-soft px-4 text-label font-semibold transition-colors hover:bg-accent"><AtSign className="size-4" strokeWidth={1.5} aria-hidden />{b.instagram}</a>
               <a href={b.map} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-green px-4 text-label font-semibold text-white transition-opacity hover:opacity-90"><MapPin className="size-4" strokeWidth={1.5} aria-hidden />مسیریابی</a>
             </div>
           </article>

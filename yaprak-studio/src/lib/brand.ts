@@ -5,12 +5,12 @@ export interface Branch {
   address: string
   phones: { label: string; tel: string }[]
   map: string
+  instagram: string
 }
 
 export const BRAND = {
   name: 'یاپراک گالری',
   tagline: 'تجربهٔ یک خرید ارزشمند',
-  instagram: 'yaprak_accessory',
 } as const
 
 export const BRANCHES: Branch[] = [
@@ -24,6 +24,7 @@ export const BRANCHES: Branch[] = [
       { label: '۰۲۱-۷۷۴۵۰۱۵۵', tel: '+982177450155' },
     ],
     map: 'https://maps.google.com/?q=' + encodeURIComponent('یاپراک گالری دلاوران تهران'),
+    instagram: 'yaprak_accessory',
   },
   {
     id: 'pasdaran',
@@ -32,5 +33,6 @@ export const BRANCHES: Branch[] = [
     address: 'تهران، پاسداران، حیات سبز',
     phones: [{ label: '۰۲۱-۲۶۳۷۱۲۵۷', tel: '+982126371257' }],
     map: 'https://maps.google.com/?q=' + encodeURIComponent('یاپراک گالری پاسداران حیات سبز تهران'),
+    instagram: 'fidatigroup',
   },
 ]

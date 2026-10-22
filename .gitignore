@@ -15,3 +15,6 @@ dist-ssr/
 *.local
 yaprak-api/data/
 yaprak-studio/.claude/
+
+# licensed font package (commercial, not for the repository); the web file the app needs is in yaprak-studio/public/fonts/abar
+abar pro v2/

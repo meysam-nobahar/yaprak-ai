@@ -52,7 +52,7 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
   const next = () => setActive((a) => (a + 1) % SCENES.length)
 
   return (
-    <section ref={root} aria-label="یاپراک گالری" className="relative isolate h-[calc(100svh-3.5rem-var(--bottom-nav-h)-var(--action-bar-h,0px))] min-h-[560px] overflow-hidden bg-[#1b1a16] text-white sm:h-[calc(100svh-5rem-var(--bottom-nav-h)-var(--action-bar-h,0px))] md:h-[calc(100svh-5rem-var(--action-bar-h,0px))]">
+    <section ref={root} aria-label="یاپراک گالری" className="relative isolate flex min-h-[max(560px,calc(100svh-3.5rem-var(--bottom-nav-h)-var(--action-bar-h,0px)))] flex-col overflow-hidden bg-[#1b1a16] text-white sm:min-h-[max(560px,calc(100svh-5rem-var(--bottom-nav-h)-var(--action-bar-h,0px)))] md:min-h-[max(560px,calc(100svh-5rem-var(--action-bar-h,0px)))]">
       <div data-hero-media className="absolute inset-0 -z-10">
         {SCENES.map((s, i) => (
           <img
@@ -67,11 +67,11 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
       <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/25 to-black/20" />
       <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-l from-black/55 via-transparent to-transparent max-md:hidden" />
 
-      <div data-hero-copy className="mx-auto flex h-full max-w-7xl flex-col justify-end gap-7 px-5 pb-28 sm:px-10 sm:pb-32 lg:px-16">
+      <div data-hero-copy className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end gap-6 px-5 pb-24 pt-14 sm:px-10 sm:pb-28 lg:gap-7 lg:px-16">
         <p data-hero-fade className="flex items-center gap-3 text-label font-semibold tracking-wide text-white/80">
           <span data-hero-bar aria-hidden className="h-px w-10 bg-[#C9A974]" /> یاپراک گالری · تهران
         </p>
-        <h1 className="max-w-3xl text-[38px] font-extrabold leading-[1.22] tracking-tight sm:text-[56px] lg:text-[72px]">
+        <h1 className="max-w-3xl text-[38px] font-bold leading-[1.22] tracking-tight sm:text-[clamp(44px,7.5vh,56px)] lg:text-[clamp(48px,min(5vw,8.5vh),72px)]">
           {LINES.map((line, li) => (
             <span key={line} className="block">
               {line.split(' ').map((w, wi) => (

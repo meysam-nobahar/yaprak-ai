@@ -49,7 +49,7 @@ export function UploadRoomPage() {
           )}
           <Reveal className="flex flex-col gap-3">
             <p className="flex items-center gap-3 text-label font-semibold text-[#8a6d3f]"><span aria-hidden className="h-px w-10 bg-[#C9A974]" /> از اینجا شروع کنید</p>
-            <h2 id="up-h" className="text-[30px] font-extrabold leading-tight tracking-tight sm:text-[40px]">عکس اتاقتان را بگذارید</h2>
+            <h2 id="up-h" className="text-[30px] font-bold leading-tight tracking-tight sm:text-[40px]">عکس اتاقتان را بگذارید</h2>
           </Reveal>
           <Reveal delay={80}><RoomDropzone /></Reveal>
           <div ref={samplesRef} className="flex scroll-mt-24 flex-col gap-5">
