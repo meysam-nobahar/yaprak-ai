@@ -205,7 +205,7 @@ export class SettingsService {
       auth: {
         freeGenerations: s.auth?.freeGenerations ?? c.FREE_GENERATIONS,
         askAge: s.auth?.askAge ?? true,
-        ageRequired: s.auth?.ageRequired ?? true,
+        ageRequired: s.auth?.ageRequired ?? false,
         minAge: s.auth?.minAge ?? 15,
         otpLength: s.auth?.otpLength ?? 5,
         otpTtlSeconds: s.auth?.otpTtlSeconds ?? 120,

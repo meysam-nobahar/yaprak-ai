@@ -42,7 +42,7 @@ describe('sign-up and sign-in with a verification code', () => {
 
   it('does not create the account until the code is confirmed', async () => {
     const { app, db } = await makeApp()
-    await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, mobile: '09123456789', name: 'سارا', age: 24 })
+    await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, city: 'تهران', mobile: '09123456789', name: 'سارا', age: 24 })
     expect(db.customers.list()).toHaveLength(0)
   })
 
@@ -53,22 +53,35 @@ describe('sign-up and sign-in with a verification code', () => {
     await signUp(app, sms as MockSms, '09351112233', 'علی', 30)
     const unknown = await post(app, '/api/auth/otp/request', { intent: 'login', mobile: '09190000000' })
     expect(unknown.statusCode).toBe(404)
-    const again = await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, mobile: '09351112233', name: 'علی', age: 30 })
+    const again = await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, city: 'تهران', mobile: '09351112233', name: 'علی', age: 30 })
     expect(again.statusCode).toBe(409)
     expect(again.json().error.code).toBe('ALREADY_REGISTERED')
   })
 
   it('rate-limits resends per number and rejects bad input', async () => {
     const { app } = await makeApp()
-    const ok = await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, mobile: '09123456789', name: 'سارا', age: 24 })
+    const ok = await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, city: 'تهران', mobile: '09123456789', name: 'سارا', age: 24 })
     expect(ok.statusCode).toBe(200)
-    const resend = await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, mobile: '09123456789', name: 'سارا', age: 24 })
+    const resend = await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, city: 'تهران', mobile: '09123456789', name: 'سارا', age: 24 })
     expect(resend.statusCode).toBe(429)
     expect(resend.json().error.code).toBe('OTP_COOLDOWN')
-    expect((await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, mobile: '12345', name: 'سارا', age: 24 })).statusCode).toBe(400)
-    expect((await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, mobile: '09121112222', age: 24 })).json().error.code).toBe('NAME_REQUIRED')
-    expect((await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, mobile: '09121112222', name: 'سارا' })).json().error.code).toBe('AGE_REQUIRED')
-    expect((await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, mobile: '09121112222', name: 'سارا', age: 9 })).statusCode).toBe(400)
+    expect((await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, city: 'تهران', mobile: '12345', name: 'سارا', age: 24 })).statusCode).toBe(400)
+    expect((await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, city: 'تهران', mobile: '09121112222', age: 24 })).json().error.code).toBe('NAME_REQUIRED')
+    // the city is the one place question that must be answered; age is optional by default
+    expect((await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, mobile: '09121112222', name: 'سارا', age: 24 })).json().error.code).toBe('CITY_REQUIRED')
+    expect((await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, city: 'تهران', mobile: '09121112222', name: 'سارا', age: 9 })).statusCode).toBe(400)
+  })
+
+  it('keeps the place and the Jalali birth date, and works out the age from it', async () => {
+    const { app, sms } = await makeApp()
+    const req = await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, mobile: '09125556677', name: 'نیما', province: 'فارس', city: 'شیراز', address: 'خیابان زند', birthDate: '۱۳۷۰/۶/۲۱' })
+    expect(req.statusCode).toBe(200)
+    const res = await post(app, '/api/auth/otp/verify', { mobile: '09125556677', code: (sms as MockSms).outbox.filter((m) => m.mobile === '09125556677' && m.otp).at(-1)!.text })
+    const c = res.json().customer
+    expect(c).toMatchObject({ province: 'فارس', city: 'شیراز', address: 'خیابان زند', birthDate: '1370/06/21' })
+    expect(c.age).toBeGreaterThanOrEqual(33)
+    // a month 13 does not exist
+    expect((await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, city: 'شیراز', mobile: '09121112233', name: 'سارا', birthDate: '1399/13/01' })).statusCode).toBe(400)
   })
 
   it('applies the minimum age from the admin settings', async () => {
@@ -76,18 +89,18 @@ describe('sign-up and sign-in with a verification code', () => {
     const token = (await post(app, '/api/auth/login', { email: ADMIN_EMAIL, password: ADMIN_PASSWORD })).json().token as string
     const put = await app.inject({ method: 'PUT', url: '/api/admin/settings', headers: { authorization: `Bearer ${token}` }, payload: { auth: { minAge: 18 } } })
     expect(put.json().auth.minAge).toBe(18)
-    const young = await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, mobile: '09121112222', name: 'سارا', age: 16 })
+    const young = await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, city: 'تهران', mobile: '09121112222', name: 'سارا', age: 16 })
     expect(young.json().error.code).toBe('AGE_TOO_LOW')
     // when age is switched off the form stops asking for it
     await app.inject({ method: 'PUT', url: '/api/admin/settings', headers: { authorization: `Bearer ${token}` }, payload: { auth: { askAge: false } } })
     const cfg = (await app.inject('/api/auth/config')).json()
     expect(cfg.askAge).toBe(false)
-    expect((await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, mobile: '09121112222', name: 'سارا' })).statusCode).toBe(200)
+    expect((await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, city: 'تهران', mobile: '09121112222', name: 'سارا' })).statusCode).toBe(200)
   })
 
   it('blocks a code after too many wrong guesses and after it is used', async () => {
     const { app, sms } = await makeApp()
-    await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, mobile: '09123456789', name: 'سارا', age: 24 })
+    await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, city: 'تهران', mobile: '09123456789', name: 'سارا', age: 24 })
     const code = (sms as MockSms).outbox.at(-1)!.text
     const wrong = code === '55555' ? '44444' : '55555'
     for (let i = 0; i < 5; i++) expect((await post(app, '/api/auth/otp/verify', { mobile: '09123456789', code: wrong })).json().error.code).toBe('OTP_INVALID')
@@ -102,14 +115,14 @@ describe('sign-up and sign-in with a verification code', () => {
 
   it('reads Persian digits in the code and shows the code only in development with the offline sender', async () => {
     const { app, sms } = await makeApp()
-    const req = await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, mobile: '09123456789', name: 'سارا', age: 24 })
+    const req = await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, city: 'تهران', mobile: '09123456789', name: 'سارا', age: 24 })
     const code = (sms as MockSms).outbox.at(-1)!.text
     expect(req.json().devCode).toBe(code)
     const persian = code.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)])
     expect((await post(app, '/api/auth/otp/verify', { mobile: '۰۹۱۲۳۴۵۶۷۸۹', code: persian })).statusCode).toBe(201)
 
     const prod = await makeApp({ config: { NODE_ENV: 'production', JWT_SECRET: 'j'.repeat(40), ADMIN_PASSWORD, ASSETS_DIR: '../yaprak-studio/public' } })
-    const res = await post(prod.app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, mobile: '09123456789', name: 'سارا', age: 24 })
+    const res = await post(prod.app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, city: 'تهران', mobile: '09123456789', name: 'سارا', age: 24 })
     expect(res.statusCode).toBe(200)
     expect(res.json().devCode).toBeUndefined()
   })

@@ -83,7 +83,7 @@ export function ChatDock() {
           className={cn('gap-0 p-0', wide ? 'w-full sm:max-w-md' : 'h-[88dvh] rounded-t-3xl')}
         >
           <SheetHeader className="gap-1 border-b border-border-soft p-5 pe-14">
-            <SheetTitle className="flex items-center gap-2 text-h3"><Sparkles className="size-5 text-brand-green" aria-hidden /> گفتگو با یاپراک</SheetTitle>
+            <SheetTitle className="flex items-center gap-3 text-h3"><span className="bg-brand-gradient flex size-9 items-center justify-center rounded-full text-white"><Sparkles className="size-[18px]" aria-hidden /></span> گفتگو با یاپراک</SheetTitle>
             <SheetDescription className="flex items-center gap-2"><Headset className="size-4" aria-hidden /> دستیار هوشمند همیشه آنلاین است؛ هر وقت خواستید کارشناس را صدا کنید.</SheetDescription>
           </SheetHeader>
           <div className="min-h-0 flex-1 p-4">{open && <DockPanel />}</div>

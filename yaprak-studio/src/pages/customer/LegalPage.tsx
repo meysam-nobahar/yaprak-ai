@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowRight, FileText } from 'lucide-react'
+import { FileText } from 'lucide-react'
+import { CustomerShell } from '@/components/Layout/CustomerShell'
+import { PageHeading } from '@/components/Layout/PageHeading'
 import { Skeleton } from '@/components/ui/skeleton'
 import { API_ENABLED, apiFetch } from '@/lib/api'
 
@@ -44,17 +45,14 @@ function LegalPage({ kind }: { kind: 'terms' | 'privacy' }) {
   }, [kind])
 
   return (
-    <main dir="rtl" lang="fa" className="min-h-dvh bg-canvas px-4 py-8 sm:py-12">
-      <article className="mx-auto flex max-w-2xl flex-col gap-6 rounded-2xl bg-surface p-6 shadow-sm sm:p-10">
-        <header className="flex flex-col gap-3">
-          <Link to="/start" className="flex w-fit items-center gap-2 text-label font-semibold text-brand-green hover:underline"><ArrowRight className="size-4" aria-hidden /> بازگشت به یاپراک</Link>
-          <h1 className="flex items-center gap-3 text-h1 font-bold"><FileText className="size-7 text-brand-green" aria-hidden /> {kind === 'terms' ? 'شرایط استفاده' : 'حریم خصوصی'}</h1>
-        </header>
-        {!legal && !failed && <Skeleton className="h-64 rounded-lg" />}
-        {failed && <p role="alert" className="rounded-lg bg-surface-soft p-4 text-label text-text-secondary">متن در دسترس نیست. کمی بعد دوباره امتحان کنید.</p>}
+    <CustomerShell step={0} heading={kind === 'terms' ? 'شرایط استفاده' : 'حریم خصوصی'} backTo="/start">
+      <article className="mx-auto flex max-w-2xl flex-col gap-6 rounded-[28px] border border-border-soft bg-surface p-6 sm:p-10">
+        <PageHeading eyebrow="یاپراک گالری" icon={FileText} title={kind === 'terms' ? 'شرایط استفاده' : 'حریم خصوصی'} />
+        {!legal && !failed && <Skeleton className="h-64 rounded-2xl" />}
+        {failed && <p role="alert" className="rounded-2xl bg-surface-soft p-4 text-label text-text-secondary">متن در دسترس نیست. کمی بعد دوباره امتحان کنید.</p>}
         {legal && <Body text={kind === 'terms' ? legal.terms : legal.privacy} />}
       </article>
-    </main>
+    </CustomerShell>
   )
 }
 

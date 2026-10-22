@@ -33,8 +33,22 @@ export interface CodeRequest {
   mobile: string
   name?: string
   age?: number
+  /** Sign-up only: where the person lives (the city is required) and, optionally, the Jalali birth date. */
+  province?: string
+  city?: string
+  address?: string
+  birthDate?: string
   /** Sign-up only: the person agreed to the terms and the privacy statement. */
   acceptTerms?: boolean
+}
+
+export interface ProfilePatch {
+  name?: string
+  age?: number | null
+  province?: string | null
+  city?: string
+  address?: string | null
+  birthDate?: string | null
 }
 
 export interface CodeSent {
@@ -52,7 +66,7 @@ export interface ICustomerAuthService {
   session(): Promise<Session>
   requestCode(input: CodeRequest): Promise<CodeSent>
   verifyCode(mobile: string, code: string): Promise<AuthResult>
-  updateProfile(patch: { name?: string; age?: number | null }): Promise<Customer>
+  updateProfile(patch: ProfilePatch): Promise<Customer>
   /** Erases the account and everything tied to it. */
   deleteAccount(): Promise<void>
 }
@@ -74,7 +88,7 @@ const offline: ICustomerAuthService = {
   session: async () => ({ signedIn: false, freeLimit: 1000, freeUsed: 0 }),
   requestCode: async () => delay({ ttlSeconds: 120, resendSeconds: 30, length: 5, devCode: '12345' }, 300),
   verifyCode: async (mobile) => delay({ customer: { id: 'local', mobile, name: 'مهمان' }, token: 'local', isNew: true }, 300),
-  updateProfile: async (patch) => ({ id: 'local', mobile: '', name: patch.name ?? 'مهمان', age: patch.age }),
+  updateProfile: async (patch) => ({ id: 'local', mobile: '', name: patch.name ?? 'مهمان', age: patch.age, province: patch.province, city: patch.city, address: patch.address, birthDate: patch.birthDate }),
   deleteAccount: async () => undefined,
 }
 

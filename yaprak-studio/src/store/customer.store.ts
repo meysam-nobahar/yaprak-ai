@@ -6,6 +6,11 @@ export interface Customer {
   mobile: string
   name: string
   age?: number | null
+  province?: string | null
+  city?: string | null
+  address?: string | null
+  /** Jalali, "1375/06/21". */
+  birthDate?: string | null
 }
 
 /** Why the sign-in form was opened; changes the wording at the top of it. */

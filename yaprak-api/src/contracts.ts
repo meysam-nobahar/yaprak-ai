@@ -217,6 +217,12 @@ export interface Customer {
   mobile: string
   name: string
   age?: number
+  /** Where the customer lives: the province and city are asked at sign-up (city required), the street address is optional. */
+  province?: string
+  city?: string
+  address?: string
+  /** Optional, Jalali "1375/06/21". */
+  birthDate?: string
   createdAt: string
   lastLoginAt?: string
   /** CRM: where the customer is in the sales funnel. */
@@ -324,7 +330,18 @@ export interface OtpRecord {
   day: string
   sendsToday: number
   /** Sign-up details held until the code is confirmed. */
-  profile?: { name: string; age?: number; termsAcceptedAt?: string }
+  profile?: SignupProfile
+}
+
+/** What a new customer filled in at sign-up, held with the code until it is confirmed. */
+export interface SignupProfile {
+  name: string
+  age?: number
+  province?: string
+  city?: string
+  address?: string
+  birthDate?: string
+  termsAcceptedAt?: string
 }
 
 export interface SmsLogEntry {

@@ -72,6 +72,10 @@ function crmView(db: Db, c: Customer) {
     notes: c.notes ?? [],
     source: c.source ?? (c.lead ? 'ثبت دستی' : 'سایت'),
     age: c.age ?? null,
+    city: c.city ?? null,
+    province: c.province ?? null,
+    address: c.address ?? null,
+    birthDate: c.birthDate ?? null,
     registered: !c.lead,
     previews: jobs.length,
   }

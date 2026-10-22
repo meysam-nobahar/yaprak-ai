@@ -34,6 +34,11 @@ export interface CrmCustomer {
   source?: string
   /** Set by the server for real customers. */
   age?: number | null
+  city?: string | null
+  province?: string | null
+  address?: string | null
+  /** Jalali, "1375/06/21". */
+  birthDate?: string | null
   /** False for a lead added by hand who has not signed up. */
   registered?: boolean
   /** How many previews this customer has built. */

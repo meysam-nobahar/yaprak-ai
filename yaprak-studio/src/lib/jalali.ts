@@ -110,3 +110,8 @@ export function parseJalali(text: string): JalaliDate | null {
   if (jy < 1300 || jy > 1600 || jm < 1 || jm > 12 || jd < 1 || jd > jalaliMonthLength(jy, jm)) return null
   return { jy, jm, jd }
 }
+
+export const JALALI_MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند']
+
+/** A complete Jalali date ("1375/06/21"), or nothing. */
+export const completeJalali = (v: string) => (/^\d{4}\/\d{2}\/\d{2}$/.test(v) ? v : '')

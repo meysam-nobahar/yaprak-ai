@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import type { Customer } from '../contracts'
+import type { Customer, SignupProfile } from '../contracts'
+import { jalaliMonthLength, jalaliOf } from '../quotes/jalali'
 import { AppError, badRequest, conflict, notFound, unauthorized } from '../lib/errors'
 import { normalizeMobile, toAsciiDigits } from '../sms/mobile'
 import { legalVersion } from '../legal'
@@ -20,11 +21,35 @@ const MobileField = z
 
 const AgeField = z.preprocess((v) => (typeof v === 'string' ? Number(toAsciiDigits(v)) : v), z.number().int().min(10, 'سن واردشده معتبر نیست.').max(100, 'سن واردشده معتبر نیست.'))
 
+/** A Jalali date as "1375/06/21" (Persian digits allowed), a real day of the calendar, between 1300 and this year. */
+const BirthDateField = z
+  .string()
+  .transform((s) => toAsciiDigits(s).trim().replace(/-/g, '/'))
+  .refine((s) => {
+    const m = /^(1[34]\d{2})\/(\d{1,2})\/(\d{1,2})$/.exec(s)
+    if (!m) return false
+    const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
+    return mo >= 1 && mo <= 12 && d >= 1 && d <= jalaliMonthLength(y, mo) && y <= jalaliOf().jy
+  }, 'تاریخ تولد معتبر نیست.')
+  .transform((s) => s.split('/').map((p, i) => (i === 0 ? p : p.padStart(2, '0'))).join('/'))
+
+/** Full years from a Jalali birth date to today in Tehran. */
+export function ageFromBirthDate(birthDate: string, today = jalaliOf()): number {
+  const [y, m, d] = birthDate.split('/').map(Number) as [number, number, number]
+  return today.jy - y - (today.jm < m || (today.jm === m && today.jd < d) ? 1 : 0)
+}
+
+const PlaceField = z.string().trim().min(2, 'نام شهر را کامل بنویسید.').max(40)
+
 export const OtpRequestSchema = z.object({
   intent: z.enum(['signup', 'login']),
   mobile: MobileField,
   name: z.string().trim().min(2, 'نام را کامل بنویسید.').max(60).optional(),
   age: AgeField.optional(),
+  province: PlaceField.optional(),
+  city: PlaceField.optional(),
+  address: z.string().trim().max(300).optional(),
+  birthDate: BirthDateField.optional(),
   /** Sign-up only: the customer agreed to the terms and privacy statement. */
   acceptTerms: z.boolean().optional(),
 })
@@ -50,7 +75,15 @@ export async function customerIdOf(req: FastifyRequest): Promise<string | undefi
   }
 }
 
-export const customerView = (c: Customer) => ({ id: c.id, mobile: c.mobile, name: c.name, age: c.age ?? null })
+/** The place and birth date of a sign-up, only the parts that were filled in. */
+const placeOf = (p: SignupProfile) => ({
+  ...(p.province ? { province: p.province } : {}),
+  ...(p.city ? { city: p.city } : {}),
+  ...(p.address ? { address: p.address } : {}),
+  ...(p.birthDate ? { birthDate: p.birthDate } : {}),
+})
+
+export const customerView = (c: Customer) => ({ id: c.id, mobile: c.mobile, name: c.name, age: c.age ?? null, province: c.province ?? null, city: c.city ?? null, address: c.address ?? null, birthDate: c.birthDate ?? null })
 
 export function registerCustomers(app: FastifyInstance, { db, config, settings, sms: smsSender, otp, conversations, storage: ctxStorage }: Ctx) {
   const sign = (id: string) => app.jwt.sign({ sub: id, role: 'customer' } satisfies CustomerClaims, { expiresIn: '30d' })
@@ -92,14 +125,17 @@ export function registerCustomers(app: FastifyInstance, { db, config, settings, 
     const a = settings.effective().auth
     const existing = byMobile(input.mobile)
 
-    let profile: { name: string; age?: number; termsAcceptedAt?: string } | undefined
+    let profile: SignupProfile | undefined
     if (input.intent === 'signup') {
       if (existing) throw conflict('ALREADY_REGISTERED', 'این شماره قبلاً ثبت‌نام کرده است. وارد شوید.')
       if (!input.name) throw badRequest('NAME_REQUIRED', 'نام را وارد کنید.')
       if (!input.acceptTerms) throw badRequest('TERMS_REQUIRED', 'برای ثبت‌نام باید شرایط استفاده و حریم خصوصی را بپذیرید.')
-      if (a.askAge && a.ageRequired && input.age === undefined) throw badRequest('AGE_REQUIRED', 'سن را وارد کنید.')
-      if (a.askAge && input.age !== undefined && input.age < a.minAge) throw badRequest('AGE_TOO_LOW', `این سرویس برای افراد ${a.minAge} سال به بالا است.`)
-      profile = { name: input.name, age: a.askAge ? input.age : undefined, termsAcceptedAt: new Date().toISOString() }
+      if (!input.city) throw badRequest('CITY_REQUIRED', 'شهر خود را انتخاب کنید.')
+      // the birth date, when given, is the source of the age
+      const age = input.birthDate ? ageFromBirthDate(input.birthDate) : input.age
+      if (a.askAge && a.ageRequired && age === undefined) throw badRequest('AGE_REQUIRED', 'تاریخ تولد را وارد کنید.')
+      if (a.askAge && age !== undefined && age < a.minAge) throw badRequest('AGE_TOO_LOW', `این سرویس برای افراد ${a.minAge} سال به بالا است.`)
+      profile = { name: input.name, age: a.askAge ? age : undefined, province: input.province, city: input.city, address: input.address || undefined, birthDate: input.birthDate, termsAcceptedAt: new Date().toISOString() }
     } else if (!existing) {
       throw notFound('با این شماره ثبت‌نام نکرده‌اید. ابتدا ثبت‌نام کنید.')
     }
@@ -121,8 +157,8 @@ export function registerCustomers(app: FastifyInstance, { db, config, settings, 
       const lead = anyByMobile(input.mobile)
       // the person was added by the team earlier: keep that record (stage, notes, owner) and make it an account
       customer = lead
-        ? { ...lead, lead: false, name: profile.name, age: profile.age, termsAcceptedAt: profile.termsAcceptedAt ?? now, termsVersion: legalVersion(settings.effective().legal) }
-        : { id: `cus-${randomUUID().slice(0, 8)}`, mobile: input.mobile, name: profile.name, age: profile.age, createdAt: now, termsAcceptedAt: profile.termsAcceptedAt ?? now, termsVersion: legalVersion(settings.effective().legal) }
+        ? { ...lead, lead: false, ...placeOf(profile), name: profile.name, age: profile.age, termsAcceptedAt: profile.termsAcceptedAt ?? now, termsVersion: legalVersion(settings.effective().legal) }
+        : { id: `cus-${randomUUID().slice(0, 8)}`, mobile: input.mobile, ...placeOf(profile), name: profile.name, age: profile.age, createdAt: now, termsAcceptedAt: profile.termsAcceptedAt ?? now, termsVersion: legalVersion(settings.effective().legal) }
       isNew = true
     }
     customer = db.customers.upsert({ ...customer, lastLoginAt: now })
@@ -165,10 +201,28 @@ export function registerCustomers(app: FastifyInstance, { db, config, settings, 
     const id = await customerIdOf(req)
     const customer = id ? db.customers.get(id) : undefined
     if (!customer) throw unauthorized()
-    const body = z.object({ name: z.string().trim().min(2, 'نام را کامل بنویسید.').max(60).optional(), age: AgeField.nullable().optional() }).parse(req.body)
+    const body = z
+      .object({
+        name: z.string().trim().min(2, 'نام را کامل بنویسید.').max(60).optional(),
+        age: AgeField.nullable().optional(),
+        province: PlaceField.nullable().optional(),
+        city: PlaceField.optional(),
+        address: z.string().trim().max(300).nullable().optional(),
+        birthDate: BirthDateField.nullable().optional(),
+      })
+      .parse(req.body)
+    if (body.birthDate) body.age = ageFromBirthDate(body.birthDate)
     const a = settings.effective().auth
     if (body.age !== undefined && body.age !== null && body.age < a.minAge) throw badRequest('AGE_TOO_LOW', `این سرویس برای افراد ${a.minAge} سال به بالا است.`)
-    const next = db.customers.upsert({ ...customer, ...(body.name ? { name: body.name } : {}), ...(body.age !== undefined ? { age: body.age ?? undefined } : {}) })
+    const next = db.customers.upsert({
+      ...customer,
+      ...(body.name ? { name: body.name } : {}),
+      ...(body.age !== undefined ? { age: body.age ?? undefined } : {}),
+      ...(body.province !== undefined ? { province: body.province ?? undefined } : {}),
+      ...(body.city ? { city: body.city } : {}),
+      ...(body.address !== undefined ? { address: body.address || undefined } : {}),
+      ...(body.birthDate !== undefined ? { birthDate: body.birthDate ?? undefined } : {}),
+    })
     return { customer: customerView(next) }
   })
 }

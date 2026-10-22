@@ -137,9 +137,12 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
           {view.registered === false ? <ToneBadge tone="gray">ثبت دستی · بدون حساب</ToneBadge> : <ToneBadge tone="green">عضو سایت</ToneBadge>}
           {view.badge && <ToneBadge tone={view.badge.tone}>{view.badge.label}</ToneBadge>}
           {typeof view.age === 'number' && <Badge variant="secondary" className="h-6 rounded-full px-3 text-caption">{toFa(view.age)} ساله</Badge>}
+          {view.city && <Badge variant="secondary" className="h-6 rounded-full px-3 text-caption">{view.province && view.province !== view.city ? `${view.city}، ${view.province}` : view.city}</Badge>}
+          {view.birthDate && <Badge variant="secondary" className="h-6 rounded-full px-3 text-caption">متولد {toFa(view.birthDate)}</Badge>}
           {view.source && <Badge variant="secondary" className="h-6 rounded-full px-3 text-caption">{view.source}</Badge>}
           {view.registeredBy && <Badge variant="outline" className="h-6 rounded-full px-3 text-caption">ثبت‌شده توسط {view.registeredBy.name}</Badge>}
         </div>
+        {view.address && <p className="text-caption leading-relaxed text-text-secondary">نشانی: {view.address}</p>}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 [&>*]:min-w-0">
           <Button asChild variant="outline" size="sm" className="flex-1"><a href={`tel:${view.phone}`}><Phone data-icon="inline-start" aria-hidden /> تماس</a></Button>
           {API_ENABLED && <SendSmsDialog customer={view} onSent={() => void load()} />}

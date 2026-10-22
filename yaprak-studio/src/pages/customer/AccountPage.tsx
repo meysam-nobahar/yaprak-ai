@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Check, Clock3, Download, FolderOpen, Headset, ImageOff, LogOut, MessageCircle, Pencil, Plus, Sparkles, UserRound } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Check, Clock3, Download, FolderOpen, Headset, ImageOff, LogOut, MapPin, MessageCircle, Pencil, Plus, Sparkles, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { DeleteAccount } from '@/components/Customer/DeleteAccount'
+import { JalaliDateField, PlaceFields } from '@/components/Customer/ProfileFields'
+import type { Place } from '@/components/Customer/ProfileFields'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { PageHeading } from '@/components/Layout/PageHeading'
 import { Badge } from '@/components/ui/badge'
@@ -10,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { JALALI_MONTHS, completeJalali } from '@/lib/jalali'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BotLinkCard } from '@/components/Customer/BotLinkCard'
 import { useFreeQuota } from '@/hooks/useFreeQuota'
@@ -52,7 +55,8 @@ export function AccountPage() {
   const [chat, setChat] = useState<Snapshot | null>(null)
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState('')
-  const [age, setAge] = useState('')
+  const [place, setPlace] = useState<Place>({ province: '', city: '', address: '' })
+  const [birth, setBirth] = useState('')
   const [saving, setSaving] = useState(false)
   const [zoom, setZoom] = useState<PastPreview | null>(null)
 
@@ -74,7 +78,8 @@ export function AccountPage() {
 
   const startEdit = () => {
     setName(customer?.name ?? '')
-    setAge(customer?.age ? String(customer.age) : '')
+    setPlace({ province: customer?.province ?? '', city: customer?.city ?? '', address: customer?.address ?? '' })
+    setBirth(customer?.birthDate ?? '')
     setEditing(true)
   }
 
@@ -82,8 +87,13 @@ export function AccountPage() {
     if (!customer || !token) return
     setSaving(true)
     try {
-      const digits = age.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).trim()
-      const next = await customerAuthService.updateProfile({ name: name.trim(), age: digits ? Number(digits) : null })
+      const next = await customerAuthService.updateProfile({
+        name: name.trim(),
+        province: place.province || null,
+        ...(place.city.trim().length >= 2 ? { city: place.city.trim() } : {}),
+        address: place.address.trim() || null,
+        birthDate: completeJalali(birth) || null,
+      })
       signIn({ ...customer, ...next }, token)
       setEditing(false)
       toast.success('اطلاعات شما ذخیره شد')
@@ -104,56 +114,56 @@ export function AccountPage() {
         <PageHeading eyebrow="حساب من" title={customer ? `سلام ${customer.name}` : 'حساب شما'} description="پروفایل، پیش‌نمایش‌های ساخته‌شده و گفتگوهایتان با یاپراک، همه یک‌جا." />
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-          <Card data-anim="block" className="gap-5 p-5 sm:p-6">
+          <section data-anim="block" className="relative isolate flex flex-col gap-5 overflow-hidden rounded-[28px] border border-border-soft bg-surface p-5 sm:p-6">
+            <span aria-hidden className="bg-tufting absolute inset-0 -z-10 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_60%)]" />
             {customer ? (
               <>
                 <div className="flex items-center gap-4">
-                  <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-brand-green text-h2 font-bold text-white">{customer.name.charAt(0).toUpperCase()}</span>
+                  <span className="bg-brand-gradient flex size-16 shrink-0 items-center justify-center rounded-full text-h2 font-bold text-white shadow-[0_12px_30px_-12px_rgba(87,97,64,0.8)]">{customer.name.charAt(0).toUpperCase()}</span>
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <h2 className="truncate text-h3 font-bold">{customer.name}</h2>
                     <bdi dir="ltr" className="w-fit text-label text-text-muted">{formatPhoneFa(customer.mobile)}</bdi>
                   </div>
                   {!editing && (
-                    <Button variant="outline" size="sm" onClick={startEdit}><Pencil data-icon="inline-start" aria-hidden /> ویرایش</Button>
+                    <Button variant="outline" size="sm" className="rounded-full" onClick={startEdit}><Pencil data-icon="inline-start" aria-hidden /> ویرایش</Button>
                   )}
                 </div>
                 {editing ? (
-                  <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void save() }}>
+                  <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); void save() }}>
                     <label className="flex flex-col gap-2 text-label font-semibold">
-                      نام
-                      <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} className="h-12" />
+                      نام و نام خانوادگی
+                      <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} className="h-12 rounded-2xl" />
                     </label>
-                    <label className="flex flex-col gap-2 text-label font-semibold">
-                      سن (اختیاری)
-                      <Input value={age} onChange={(e) => setAge(e.target.value)} inputMode="numeric" maxLength={3} className="h-12" />
-                    </label>
-                    <p className="text-caption text-text-muted sm:col-span-2">شمارهٔ موبایل همان ورود شماست و از اینجا تغییر نمی‌کند.</p>
-                    <div className="flex gap-2 sm:col-span-2">
+                    <PlaceFields value={place} onChange={setPlace} />
+                    <JalaliDateField value={birth} onChange={setBirth} />
+                    <p className="text-caption text-text-muted">شمارهٔ موبایل همان ورود شماست و از اینجا تغییر نمی‌کند.</p>
+                    <div className="flex gap-2">
                       <Button type="submit" disabled={saving || name.trim().length < 2}><Check data-icon="inline-start" aria-hidden /> {saving ? 'در حال ذخیره…' : 'ذخیره'}</Button>
                       <Button type="button" variant="ghost" onClick={() => setEditing(false)}>انصراف</Button>
                     </div>
                   </form>
                 ) : (
-                  <dl className="grid grid-cols-2 gap-3 text-label">
-                    <div className="flex flex-col gap-1 rounded-lg bg-surface-soft p-3"><dt className="text-text-muted">سن</dt><dd className="font-bold">{customer.age ? toFa(customer.age) : '—'}</dd></div>
-                    <div className="flex flex-col gap-1 rounded-lg bg-surface-soft p-3"><dt className="text-text-muted">پیش‌نمایش‌ها</dt><dd className="font-bold">{previews ? toFa(previews.length) : '…'}</dd></div>
+                  <dl className="grid grid-cols-3 gap-2 text-label">
+                    <div className="flex flex-col gap-1 rounded-2xl border border-border-soft bg-surface/80 p-3"><dt className="flex items-center gap-1.5 text-caption text-text-muted"><MapPin className="size-3.5" aria-hidden /> شهر</dt><dd className="truncate font-bold">{customer.city ?? '—'}</dd></div>
+                    <div className="flex flex-col gap-1 rounded-2xl border border-border-soft bg-surface/80 p-3"><dt className="flex items-center gap-1.5 text-caption text-text-muted"><CalendarDays className="size-3.5" aria-hidden /> تولد</dt><dd className="truncate font-bold">{customer.birthDate ? `${toFa(Number(customer.birthDate.split('/')[2]))} ${JALALI_MONTHS[Number(customer.birthDate.split('/')[1]) - 1]}` : '—'}</dd></div>
+                    <div className="flex flex-col gap-1 rounded-2xl border border-border-soft bg-surface/80 p-3"><dt className="flex items-center gap-1.5 text-caption text-text-muted"><Sparkles className="size-3.5" aria-hidden /> پیش‌نمایش</dt><dd className="font-bold">{previews ? toFa(previews.length) : '…'}</dd></div>
                   </dl>
                 )}
               </>
             ) : (
               <div className="flex flex-col items-start gap-4">
-                <span className="flex size-14 items-center justify-center rounded-full bg-accent text-brand-green"><UserRound className="size-7" aria-hidden /></span>
+                <span className="flex size-14 items-center justify-center rounded-full bg-leaf-soft text-brand-green"><UserRound className="size-7" strokeWidth={1.6} aria-hidden /></span>
                 <div className="flex flex-col gap-1">
                   <h2 className="text-h3 font-bold">وارد حساب خود شوید</h2>
-                  <p className="text-label leading-relaxed text-text-secondary">با شمارهٔ موبایل وارد شوید تا پیش‌نمایش‌ها و گفتگوهایتان روی هر دستگاهی با شما باشد.</p>
+                  <p className="text-label leading-relaxed text-text-secondary">پیش‌نمایش‌ها و گفتگوهایتان روی هر دستگاهی با شما می‌ماند.</p>
                 </div>
                 <Button size="lg" onClick={() => openAuth()}>ورود / ثبت‌نام</Button>
                 {quota && <p className="text-caption text-text-muted">{quota.left > 0 ? `${toFa(quota.left)} ساخت رایگان در این دستگاه باقی مانده است.` : 'ساخت‌های رایگان این دستگاه تمام شده است.'}</p>}
               </div>
             )}
-          </Card>
+          </section>
 
-          <Card data-anim="block" className="gap-4 p-5 sm:p-6">
+          <Card data-anim="block" className="gap-4 rounded-[28px] border-border-soft p-5 sm:p-6">
             <div className="flex items-center justify-between gap-3">
               <h2 className="flex items-center gap-2 text-body-lg font-bold"><MessageCircle className="size-5 text-brand-green" aria-hidden /> گفتگو با یاپراک</h2>
               {status && <span className={cn('rounded-full px-3 py-1 text-caption font-semibold', status.tone)}>{status.label}</span>}
@@ -178,8 +188,8 @@ export function AccountPage() {
         <div data-anim="block"><BotLinkCard variant="account" /></div>
 
         {photo && (
-          <Card data-anim="block" className="flex-row items-center gap-4 p-4 sm:p-5">
-            <img src={current?.imageUrl ?? photo.url} alt="" className="size-20 shrink-0 rounded-lg object-cover sm:size-24" />
+          <Card data-anim="block" className="flex-row items-center gap-4 rounded-[28px] border-border-soft p-4 sm:p-5">
+            <img src={current?.imageUrl ?? photo.url} alt="" className="size-20 shrink-0 rounded-2xl object-cover sm:size-24" />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <p className="text-caption font-semibold text-brand-green">پروژهٔ در جریان</p>
               <h2 className="truncate text-body-lg font-bold">{title}</h2>
@@ -195,9 +205,9 @@ export function AccountPage() {
             <Button asChild variant="outline" size="sm"><Link to="/start"><Plus data-icon="inline-start" aria-hidden /> پروژهٔ تازه</Link></Button>
           </div>
           {previews === null ? (
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="aspect-[4/3] rounded-xl" />)}</div>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="aspect-[4/3] rounded-[22px]" />)}</div>
           ) : previews.length === 0 ? (
-            <Card className="items-center gap-3 p-8 text-center">
+            <Card className="items-center gap-3 rounded-[28px] border-border-soft p-8 text-center">
               <span className="flex size-12 items-center justify-center rounded-full bg-accent text-brand-green"><Sparkles className="size-6" aria-hidden /></span>
               <p className="text-body-lg font-bold">هنوز پیش‌نمایشی نساخته‌اید</p>
               <p className="max-w-sm text-label text-text-secondary">عکس اتاقتان را بدهید تا در چند ثانیه مبل مناسب را روی همان اتاق ببینید.</p>
@@ -206,12 +216,12 @@ export function AccountPage() {
           ) : (
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
               {previews.map((p) => (
-                <button key={p.id} type="button" onClick={() => setZoom(p)} className="lift group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-border-soft bg-surface text-start">
-                  <span className="relative block aspect-[4/3] overflow-hidden bg-surface-soft">
-                    <img src={p.imageUrl} alt={`${p.productName} در اتاق شما`} loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" onError={(e) => { e.currentTarget.style.display = 'none' }} />
+                <button key={p.id} type="button" onClick={() => setZoom(p)} className="group flex cursor-pointer flex-col overflow-hidden rounded-[22px] border border-border-soft bg-surface p-1.5 text-start transition-shadow hover:shadow-[0_24px_50px_-34px_rgba(25,28,24,0.45)]">
+                  <span className="relative block aspect-[4/3] overflow-hidden rounded-[17px] bg-surface-soft">
+                    <img src={p.imageUrl} alt={`${p.productName} در اتاق شما`} loading="lazy" className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]" onError={(e) => { e.currentTarget.style.display = 'none' }} />
                     <ImageOff className="absolute inset-0 -z-0 m-auto size-6 text-text-muted" aria-hidden />
                   </span>
-                  <span className="flex flex-col gap-1 p-3">
+                  <span className="flex flex-col gap-1 px-2 py-2.5">
                     <span className="flex items-center gap-2 text-label font-bold"><span className="size-3 shrink-0 rounded-full border border-border-soft" style={{ backgroundColor: p.fabricHex }} aria-hidden /> <span className="truncate">{p.productName} · {p.fabricName}</span></span>
                     <span className="flex items-center gap-1 text-caption text-text-muted"><Clock3 className="size-3" aria-hidden /> {timeAgoFa(p.createdAt)}</span>
                   </span>
