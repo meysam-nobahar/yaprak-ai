@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { ShowroomStrip } from '@/components/Start/ShowroomStrip'
 import { StatsStrip } from '@/components/Start/StatsStrip'
-import { StartHero } from '@/components/Start/StartHero'
+import { CinemaHero } from '@/components/Start/CinemaHero'
 import { BRANCHES } from '@/lib/brand'
 
 describe('start page sections', () => {
@@ -27,7 +27,7 @@ describe('start page sections', () => {
     let clicked = ''
     render(
       <MemoryRouter>
-        <StartHero onUpload={() => (clicked = 'upload')} onSample={() => (clicked = 'sample')} />
+        <CinemaHero onUpload={() => (clicked = 'upload')} onSample={() => (clicked = 'sample')} />
       </MemoryRouter>
     )
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('در خانهٔ خودتان ببینیدش')
@@ -35,5 +35,10 @@ describe('start page sections', () => {
     expect(clicked).toBe('upload')
     screen.getByRole('button', { name: 'یک اتاق آماده را امتحان کنید' }).click()
     expect(clicked).toBe('sample')
+    // one bar per room photograph, the first one on screen
+    const tabs = screen.getAllByRole('tab')
+    expect(tabs).toHaveLength(4)
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true')
+    tabs[2].click()
   })
 })

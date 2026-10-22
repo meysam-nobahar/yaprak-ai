@@ -4,77 +4,90 @@ import { ChevronLeft } from 'lucide-react'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { ActionBar } from '@/components/Layout/ActionBar'
 import { Button } from '@/components/Common'
+import { CinemaHero } from '@/components/Start/CinemaHero'
 import { FabricShowcase } from '@/components/Start/FabricShowcase'
-import { IdeaMosaic } from '@/components/Start/IdeaMosaic'
-import { JourneySteps } from '@/components/Start/JourneySteps'
+import { FinalCta } from '@/components/Start/FinalCta'
+import { HorizontalGallery } from '@/components/Start/HorizontalGallery'
 import { Reveal } from '@/components/Start/Reveal'
 import { RoomDropzone } from '@/components/Start/RoomDropzone'
 import { SampleRail } from '@/components/Start/SampleRail'
 import { ShowroomStrip } from '@/components/Start/ShowroomStrip'
 import { SiteFooter } from '@/components/Start/SiteFooter'
-import { StartHero } from '@/components/Start/StartHero'
+import { Statement } from '@/components/Start/Statement'
 import { StatsStrip } from '@/components/Start/StatsStrip'
+import { StoryScroll } from '@/components/Start/StoryScroll'
 import { projectService } from '@/services/project.service'
 import { useCustomerStore } from '@/store/customer.store'
 import { useProjectStore } from '@/store/project.store'
 import type { SampleRoom } from '@/types/journey'
 
+const wrap = 'mx-auto w-full max-w-7xl px-5 sm:px-10 lg:px-16'
+
 export function UploadRoomPage() {
   const navigate = useNavigate()
   const photo = useProjectStore((s) => s.photo)
   const customer = useCustomerStore((s) => s.customer)
-  const uploadRef = useRef<HTMLDivElement>(null)
-  const samplesRef = useRef<HTMLElement>(null)
+  const uploadRef = useRef<HTMLElement>(null)
+  const samplesRef = useRef<HTMLDivElement>(null)
   const [samples, setSamples] = useState<SampleRoom[] | null>(null)
 
   useEffect(() => { projectService.getSampleRooms().then(setSamples) }, [])
 
-  const goTo = (el: HTMLElement | null) => el?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
+  const goTo = (el: HTMLElement | null) => el?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
 
   return (
     <CustomerShell step={1} variant="landing">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-16 sm:gap-20">
-        {customer && (
-          <Link to="/account#projects" data-anim="head" className="flex items-center justify-between gap-3 rounded-2xl border border-border-soft bg-surface px-5 py-3 text-label transition-colors hover:bg-accent">
-            <span className="font-semibold">{customer.name ? `${customer.name} عزیز، خوش آمدید` : 'خوش آمدید'}</span>
-            <span className="flex items-center gap-1 text-brand-green">پروژه‌های من <ChevronLeft className="size-4" aria-hidden /></span>
-          </Link>
-        )}
+      <CinemaHero onUpload={() => goTo(uploadRef.current)} onSample={() => goTo(samplesRef.current)} />
 
-        <StartHero onUpload={() => goTo(uploadRef.current)} onSample={() => goTo(samplesRef.current)} />
-
-        <div ref={uploadRef}><RoomDropzone /></div>
-
-        <section ref={samplesRef} className="flex scroll-mt-24 flex-col gap-5" aria-labelledby="samples-h">
-          <div className="flex flex-col gap-1">
-            <h2 id="samples-h" className="text-h2 font-extrabold tracking-tight">عکس ندارید؟</h2>
-            <p className="text-label text-text-secondary">از یک اتاق آماده شروع کنید.</p>
+      <div className="flex flex-col gap-28 pt-16 sm:gap-36 sm:pt-24">
+        <section ref={uploadRef} aria-labelledby="up-h" className={`${wrap} flex scroll-mt-24 flex-col gap-10`}>
+          {customer && (
+            <Link to="/account#projects" className="flex items-center justify-between gap-3 rounded-full border border-border-soft bg-surface px-6 py-3 text-label transition-colors hover:bg-accent">
+              <span className="font-semibold">{customer.name ? `${customer.name} عزیز، خوش برگشتید` : 'خوش برگشتید'}</span>
+              <span className="flex items-center gap-1 text-brand-green">پروژه‌های من <ChevronLeft className="size-4" aria-hidden /></span>
+            </Link>
+          )}
+          <Reveal className="flex flex-col gap-3">
+            <p className="flex items-center gap-3 text-label font-semibold text-[#8a6d3f]"><span aria-hidden className="h-px w-10 bg-[#C9A974]" /> از اینجا شروع کنید</p>
+            <h2 id="up-h" className="text-[30px] font-extrabold leading-tight tracking-tight sm:text-[40px]">عکس اتاقتان را بگذارید</h2>
+          </Reveal>
+          <Reveal delay={80}><RoomDropzone /></Reveal>
+          <div ref={samplesRef} className="flex scroll-mt-24 flex-col gap-5">
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="text-h3 font-bold">عکس ندارید؟ یک اتاق آماده</h3>
+            </div>
+            <SampleRail samples={samples} />
           </div>
-          <SampleRail samples={samples} />
         </section>
 
-        <Reveal as="section" className="flex flex-col gap-5">
-          <h2 className="text-h2 font-extrabold tracking-tight">سه قدم تا اتاق رؤیایی</h2>
-          <JourneySteps />
-        </Reveal>
-
-        <IdeaMosaic />
+        <Statement />
+        <StoryScroll />
+        <HorizontalGallery />
         <FabricShowcase />
-        <Reveal><StatsStrip /></Reveal>
-        <ShowroomStrip />
 
-        <Reveal className="flex flex-col items-center gap-5 rounded-[32px] bg-brand-green px-6 py-14 text-center text-white">
-          <h2 className="text-h1 font-extrabold tracking-tight">اتاقتان منتظر است.</h2>
-          <Button variant="secondary" size="lg" onClick={() => goTo(uploadRef.current)} className="bg-white text-brand-green hover:bg-white/90">عکس اتاق را بگذارید</Button>
-        </Reveal>
+        <div className={`${wrap} flex flex-col gap-16`}>
+          <Reveal><StatsStrip /></Reveal>
+          <ShowroomStrip />
+        </div>
 
-        <SiteFooter />
+        <FinalCta onUpload={() => goTo(uploadRef.current)} />
+
+        <div className={`${wrap} pb-10`}><SiteFooter /></div>
       </div>
 
       {photo && (
-        <ActionBar>
-          <Button variant="primary" size="lg" onClick={() => navigate('/taste')} className="w-full xl:w-auto xl:min-w-56">ادامه</Button>
+        <ActionBar className="xl:hidden">
+          <Button variant="primary" size="lg" onClick={() => navigate('/taste')} className="w-full">ادامه</Button>
         </ActionBar>
+      )}
+      {photo && (
+        <div className="fixed inset-x-0 bottom-8 z-40 mx-auto hidden w-fit xl:block">
+          <div className="glass flex items-center gap-4 rounded-full py-2 pe-2 ps-2 shadow-[0_20px_50px_-20px_rgba(25,28,24,0.45)]">
+            <img src={photo.url} alt="" className="size-11 rounded-full object-cover" />
+            <span className="max-w-56 truncate text-label font-semibold">{photo.label}</span>
+            <Button variant="primary" size="lg" onClick={() => navigate('/taste')} className="rounded-full">ادامه</Button>
+          </div>
+        </div>
       )}
     </CustomerShell>
   )

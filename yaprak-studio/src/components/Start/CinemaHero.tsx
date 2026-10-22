@@ -1,0 +1,127 @@
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { ShieldCheck } from 'lucide-react'
+import { gsap, prefersReducedMotion, useGSAP } from '@/lib/motion'
+import { MOTION_OK } from '@/lib/scroll'
+import { cn } from '@/lib/utils'
+import { toFa } from '@/utils/format'
+
+const SCENES = [
+  { src: '/images/start/scene-1.webp', caption: 'بوکلهٔ کرم، نور عصر' },
+  { src: '/images/start/scene-3.webp', caption: 'دیوار زیتونی، آرامش گرم' },
+  { src: '/images/start/scene-4.webp', caption: 'کلاسیک مدرن، جزئیات طلایی' },
+  { src: '/images/start/scene-2.webp', caption: 'سقف بلند، نور سفید' },
+]
+
+const SCENE_MS = 6500
+const LINES = ['پیش از آنکه بخرید،', 'در خانهٔ خودتان ببینیدش.']
+
+/**
+ * The first screen, edge to edge: four rooms cross-fade with a slow camera push, the headline rises word by word,
+ * and the whole hero sinks back as the page scrolls. With reduced motion it is one still photograph.
+ */
+export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSample: () => void }) {
+  const root = useRef<HTMLElement>(null)
+  const [active, setActive] = useState(0)
+  const [still] = useState(prefersReducedMotion)
+  const [paused, setPaused] = useState(false)
+
+  // no slideshow in a background tab: it would jump several scenes at once on return
+  useEffect(() => {
+    const onVis = () => setPaused(document.visibilityState !== 'visible')
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia()
+      mm.add(MOTION_OK, () => {
+        const tl = gsap.timeline({ defaults: { ease: 'expo.out' } })
+        tl.from('[data-word]', { yPercent: 115, rotate: 4, duration: 1.2, stagger: 0.07 }, 0.15)
+          .from('[data-hero-fade]', { autoAlpha: 0, y: 24, duration: 1, stagger: 0.1 }, 0.7)
+          .from('[data-hero-bar]', { scaleX: 0, transformOrigin: 'right', duration: 1.2 }, 0.9)
+        // scrolling away: the copy lifts and fades, the photograph settles deeper
+        gsap.to('[data-hero-copy]', { yPercent: -18, autoAlpha: 0, ease: 'none', scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: true } })
+        gsap.to('[data-hero-media]', { scale: 1.08, yPercent: 8, ease: 'none', scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: true } })
+      })
+      return () => mm.revert()
+    },
+    { scope: root }
+  )
+
+  const next = () => setActive((a) => (a + 1) % SCENES.length)
+
+  return (
+    <section ref={root} aria-label="یاپراک گالری" className="relative isolate h-[calc(100svh-3.5rem-var(--bottom-nav-h)-var(--action-bar-h,0px))] min-h-[560px] overflow-hidden bg-[#1b1a16] text-white sm:h-[calc(100svh-5rem-var(--bottom-nav-h)-var(--action-bar-h,0px))] md:h-[calc(100svh-5rem-var(--action-bar-h,0px))]">
+      <div data-hero-media className="absolute inset-0 -z-10">
+        {SCENES.map((s, i) => (
+          <img
+            key={s.src}
+            src={s.src}
+            alt=""
+            fetchPriority={i === 0 ? 'high' : 'low'}
+            className={cn('absolute inset-0 size-full object-cover transition-opacity duration-[1600ms] ease-out', i === active ? 'opacity-100' : 'opacity-0', !still && i === active && 'kenburns')}
+          />
+        ))}
+      </div>
+      <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/25 to-black/20" />
+      <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-l from-black/55 via-transparent to-transparent max-md:hidden" />
+
+      <div data-hero-copy className="mx-auto flex h-full max-w-7xl flex-col justify-end gap-7 px-5 pb-28 sm:px-10 sm:pb-32 lg:px-16">
+        <p data-hero-fade className="flex items-center gap-3 text-label font-semibold tracking-wide text-white/80">
+          <span data-hero-bar aria-hidden className="h-px w-10 bg-[#C9A974]" /> یاپراک گالری · تهران
+        </p>
+        <h1 className="max-w-3xl text-[38px] font-extrabold leading-[1.22] tracking-tight sm:text-[56px] lg:text-[72px]">
+          {LINES.map((line, li) => (
+            <span key={line} className="block">
+              {line.split(' ').map((w, wi) => (
+                <Fragment key={`${li}-${wi}`}>
+                  {wi > 0 && ' '}
+                  <span className="inline-block overflow-hidden pb-[0.12em] align-bottom">
+                    <span data-word className="inline-block">{w}</span>
+                  </span>
+                </Fragment>
+              ))}
+            </span>
+          ))}
+        </h1>
+        <p data-hero-fade className="max-w-md text-body-lg text-white/80 sm:text-[18px]">یک عکس از اتاقتان کافی است.</p>
+        <div data-hero-fade className="flex flex-col gap-3 sm:flex-row">
+          <button type="button" onClick={onUpload} className="group inline-flex h-14 cursor-pointer items-center justify-center gap-3 rounded-full bg-white px-8 text-body font-bold text-[#1F3D2E] transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]">
+            عکس اتاق را بگذارید
+            <span aria-hidden className="inline-block transition-transform duration-300 group-hover:-translate-x-1">←</span>
+          </button>
+          <button type="button" onClick={onSample} className="inline-flex h-14 cursor-pointer items-center justify-center rounded-full border border-white/35 bg-white/10 px-8 text-body font-bold text-white backdrop-blur-md transition-colors duration-300 hover:bg-white/20">
+            یک اتاق آماده را امتحان کنید
+          </button>
+        </div>
+        <p data-hero-fade className="flex items-center gap-2 text-caption text-white/70"><ShieldCheck className="size-4" strokeWidth={1.5} aria-hidden /> عکس شما خصوصی می‌ماند.</p>
+      </div>
+
+      {/* scene index: a thin bar per room, the current one fills over its time on screen */}
+      <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-7xl items-end justify-between gap-6 px-5 pb-8 sm:px-10 lg:px-16">
+        <div className="flex flex-1 gap-2 sm:max-w-sm" role="tablist" aria-label="عکس‌های نمونه">
+          {SCENES.map((s, i) => (
+            <button key={s.src} type="button" role="tab" aria-selected={i === active} aria-label={s.caption} onClick={() => setActive(i)} className="group flex h-6 flex-1 cursor-pointer items-center">
+              <span className="relative h-[3px] w-full overflow-hidden rounded-full bg-white/25">
+                {i === active && (
+                  <span
+                    key={`${active}-${paused}`}
+                    className={cn('absolute inset-y-0 right-0 rounded-full bg-white', still ? 'w-full' : 'scene-progress')}
+                    style={{ animationDuration: `${SCENE_MS}ms`, animationPlayState: paused ? 'paused' : 'running' }}
+                    onAnimationEnd={next}
+                  />
+                )}
+                {i < active && <span className="absolute inset-0 bg-white/60" />}
+              </span>
+            </button>
+          ))}
+        </div>
+        <p className="hidden items-center gap-3 text-caption text-white/75 sm:flex" aria-live="polite">
+          <span key={active} className="caption-in">{SCENES[active].caption}</span>
+          <span className="tabular-nums text-white/50">{toFa(active + 1)} / {toFa(SCENES.length)}</span>
+        </p>
+      </div>
+    </section>
+  )
+}

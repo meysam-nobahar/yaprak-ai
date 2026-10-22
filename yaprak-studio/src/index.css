@@ -356,6 +356,14 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hero-drift { animation: hero-drift 24s ease-out both; }
-  @keyframes hero-drift { from { transform: scale(1.08); } to { transform: scale(1); } }
+  /* slow camera push on the hero photograph that is on screen */
+  .kenburns { animation: kenburns 9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  @keyframes kenburns { from { transform: scale(1.14) translate3d(1.5%, 1%, 0); } to { transform: scale(1.02) translate3d(0, 0, 0); } }
+  .caption-in { animation: caption-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  @keyframes caption-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .marquee { animation: marquee 60s linear infinite; }
+  @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(calc(-50% - 0.5rem)); } }
 }
+/* fills the bar under the hero photograph that is on screen; ends the scene */
+.scene-progress { width: 0; animation-name: scene-progress; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes scene-progress { to { width: 100%; } }

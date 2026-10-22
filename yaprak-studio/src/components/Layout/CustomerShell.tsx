@@ -49,6 +49,7 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
   const fill = useRef<HTMLDivElement>(null)
   const current = JOURNEY_STEPS[step - 1]
   const back = backTo ?? (step > 1 ? JOURNEY_STEPS[step - 2].path : undefined)
+  const landing = variant === 'landing'
   const inJourney = step > 0 && variant !== 'landing'
 
   useGSAP(() => {
@@ -59,10 +60,10 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
   }, { dependencies: [step] })
 
   return (
-    <div ref={scope} className="min-h-dvh bg-canvas sm:p-3 lg:p-4">
-      <div className="relative isolate mx-auto max-w-[1536px] overflow-clip border-border-soft bg-canvas sm:rounded-2xl sm:border sm:shadow-glass">
-        <div className="ambient" aria-hidden><span /><span /><span /></div>
-        <header className="sticky top-0 z-30 border-b border-border-soft bg-surface/80 backdrop-blur-xl sm:static sm:bg-surface/90">
+    <div ref={scope} className={cn('min-h-dvh bg-canvas', !landing && 'sm:p-3 lg:p-4')}>
+      <div className={cn('relative isolate mx-auto overflow-clip bg-canvas', !landing && 'max-w-[1536px] border-border-soft sm:rounded-2xl sm:border sm:shadow-glass')}>
+        {!landing && <div className="ambient" aria-hidden><span /><span /><span /></div>}
+        <header className={cn('sticky top-0 z-30 border-b border-border-soft bg-surface/80 backdrop-blur-xl', !landing && 'sm:static sm:bg-surface/90')}>
           <div dir="ltr" className="flex h-14 items-center justify-between gap-3 px-3 sm:h-20 sm:px-8">
             <Link to="/start" className="flex items-center" aria-label="صفحه‌ی اول یاپراک گالری">
               <Logo className="h-9 sm:h-14" />
@@ -129,7 +130,7 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
         <main
           dir="rtl"
           lang="fa"
-          className={cn('relative z-10 max-w-full overflow-x-clip', variant === 'studio' ? 'p-0 xl:p-8' : 'px-4 pb-[calc(1.5rem+var(--action-bar-h,0px)+var(--bottom-nav-h))] pt-6 sm:px-6 sm:pt-6 sm:pb-[calc(1.5rem+var(--action-bar-h,0px)+var(--bottom-nav-h))] md:pb-[calc(1.5rem+var(--action-bar-h,0px))] xl:p-8 xl:pb-10')}
+          className={cn('relative z-10 max-w-full overflow-x-clip', variant === 'studio' ? 'p-0 xl:p-8' : landing ? 'p-0 pb-[calc(var(--action-bar-h,0px)+var(--bottom-nav-h))] md:pb-[var(--action-bar-h,0px)]' : 'px-4 pb-[calc(1.5rem+var(--action-bar-h,0px)+var(--bottom-nav-h))] pt-6 sm:px-6 sm:pt-6 sm:pb-[calc(1.5rem+var(--action-bar-h,0px)+var(--bottom-nav-h))] md:pb-[calc(1.5rem+var(--action-bar-h,0px))] xl:p-8 xl:pb-10')}
         >
           {children}
         </main>

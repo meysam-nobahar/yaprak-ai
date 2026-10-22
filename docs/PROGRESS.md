@@ -275,3 +275,11 @@ Known limits / next:
 - Motion: scroll reveal (IntersectionObserver), count-up, slow hero drift, hover zoom; all off under `prefers-reduced-motion`.
 - Demo photos are free-licence stock (Pexels / Unsplash, no attribution needed) in `public/images/start/`: hero (Unsplash `Hnec2oEbbxk`), rooms (Pexels 5982764, 7534561, 6970047), ideas (Pexels 6510974, Unsplash 2cfj0Y5ch00, 6ybDmGNE2Yg). Replace with real showroom photos when available.
 - Open: confirm Instagram handle (`yaprak_accessory`), map links, branch hours.
+
+## 2026-10-22: Start page, cinematic redesign (v1.14.0)
+
+- `/start` rebuilt edge to edge around the five room photographs the owner supplied (`public/images/start/scene-*.webp`): a full-screen hero that cross-fades four rooms with a slow camera push and a progress bar per scene, the headline rising word by word, the hero sinking back on scroll.
+- New scroll-linked sections (GSAP ScrollTrigger, `src/lib/scroll.ts`): a sentence that lights up word by word next to a photograph opening from a narrow frame (`Statement`), a sticky "three steps" story whose photograph changes with the step being read (`StoryScroll`), a pinned sideways gallery of moods on large screens (`HorizontalGallery`), two drifting rows of real fabrics (`FabricShowcase`), a parallax closing call to action (`FinalCta`).
+- `CustomerShell` landing variant is now full width with a sticky glass header; a floating "continue" pill on desktop once a room is chosen.
+- All motion is off under `prefers-reduced-motion` (still photo, no autoplay, swipeable rows).
+- Removed the stock hero and mood photos from v1.13.0; the three sample-room photos stay.
