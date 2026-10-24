@@ -95,7 +95,7 @@ export function RefineDialog({ open, onOpenChange, products, fabrics, base, next
           <span className="bg-brand-gradient flex size-9 items-center justify-center rounded-full text-white"><Sparkles className="size-[18px]" aria-hidden /></span>
           ویرایش پیش‌نمایش
         </h2>
-        <p className="text-caption text-text-muted">تغییر بدهید و نسخه‌ی جدیدی روی همین اتاق بسازید؛ نسخه‌های قبلی می‌مانند.</p>
+        <p className="text-caption text-text-muted">تغییر بدهید و نسخهٔ جدیدی روی همین اتاق بسازید؛ نسخه‌های قبلی می‌مانند.</p>
       </header>
 
       <Tabs value={tab} onValueChange={setTab} dir="rtl" className="min-h-0 flex-1 gap-0">
@@ -151,7 +151,7 @@ export function RefineDialog({ open, onOpenChange, products, fabrics, base, next
         )}
         <Button size="lg" className="w-full" disabled={changeCount === 0} onClick={() => onSubmit(draft)}>
           <Sparkles data-icon="inline-start" aria-hidden />
-          {changeCount === 0 ? 'ابتدا یک تغییر بدهید' : `ساخت نسخه‌ی ${toFa(nextVersion)} (${toFa(changeCount)} تغییر)`}
+          {changeCount === 0 ? 'ابتدا یک تغییر بدهید' : `ساخت نسخهٔ ${toFa(nextVersion)} (${toFa(changeCount)} تغییر)`}
         </Button>
       </footer>
     </div>
@@ -162,7 +162,7 @@ export function RefineDialog({ open, onOpenChange, products, fabrics, base, next
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent dir="rtl" lang="fa" className={cn('flex h-[min(86dvh,760px)] max-w-2xl flex-col gap-0 overflow-hidden rounded-[28px] p-0 sm:max-w-2xl')}>
           <DialogTitle className="sr-only">ویرایش پیش‌نمایش</DialogTitle>
-          <DialogDescription className="sr-only">تغییر مدل مبل، پارچه یا ملاحظات و ساخت نسخه‌ی جدید</DialogDescription>
+          <DialogDescription className="sr-only">تغییر مدل مبل، پارچه یا ملاحظات و ساخت نسخهٔ جدید</DialogDescription>
           {body}
         </DialogContent>
       </Dialog>
@@ -173,7 +173,7 @@ export function RefineDialog({ open, onOpenChange, products, fabrics, base, next
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent dir="rtl" lang="fa" className="h-[92dvh] gap-0 rounded-t-3xl">
         <DrawerTitle className="sr-only">ویرایش پیش‌نمایش</DrawerTitle>
-        <DrawerDescription className="sr-only">تغییر مدل مبل، پارچه یا ملاحظات و ساخت نسخه‌ی جدید</DrawerDescription>
+        <DrawerDescription className="sr-only">تغییر مدل مبل، پارچه یا ملاحظات و ساخت نسخهٔ جدید</DrawerDescription>
         {body}
       </DrawerContent>
     </Drawer>

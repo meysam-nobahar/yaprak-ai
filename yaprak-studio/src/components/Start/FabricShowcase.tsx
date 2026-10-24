@@ -8,7 +8,7 @@ import { Eyebrow } from '@/components/Start/Eyebrow'
 
 function Row({ fabrics, reverse }: { fabrics: Fabric[]; reverse?: boolean }) {
   return (
-    <div dir="ltr" className="group overflow-hidden motion-reduce:overflow-x-auto">
+    <div dir="ltr" className="group overflow-hidden focus-within:[&_ul]:[animation-play-state:paused] motion-reduce:overflow-x-auto">
       {/* the list twice, so the loop has no seam */}
       <ul className="marquee flex w-max gap-4 group-hover:[animation-play-state:paused]" style={{ animationDirection: reverse ? 'reverse' : 'normal' }}>
         {[...fabrics, ...fabrics].map((f, i) => (

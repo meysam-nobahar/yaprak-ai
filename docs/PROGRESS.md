@@ -321,3 +321,20 @@ Known limits / next:
 - **Result**: curtain reveal, film-strip versions, a `VisitCard` with both showrooms (call, route, book a visit). The edit dialog uses the new catalog panels and can open the whole catalog; the old `SofaPicker` / `FabricPicker` were removed.
 - **Sign-up**: name, mobile, province + city (city required; list of 31 provinces in `data/iranCities.ts`, any city can be typed), optional street address and optional Jalali birth date (day / Iranian month / year pickers, `ProfileFields.tsx`); the code is entered in one box per digit; two-column dialog with a room photo on wide screens. The API stores `province`, `city`, `address`, `birthDate` on the customer, works out the age from the birth date, requires the city (`CITY_REQUIRED`), and `auth.ageRequired` now defaults to off. The account page edits them and the CRM panel shows them.
 - Tests: API 263, studio 31.
+
+## 2026-10-25: Bug and quality pass before the room studio (v1.19.0)
+
+Found with an automated end-to-end run (Playwright + axe, iPhone 13 and 1440 px desktop, every customer and admin page, plus admin actions) and the linter. Fixed:
+- **Steps in order** (`JourneyGuard`): `/taste` needs a room photo; `/recommendations` and `/studio` need the photo and the room size; `/result` needs a preview. Otherwise the customer is sent to the first unfinished step with a short message (before, `/recommendations` opened empty and `/studio` bounced silently).
+- The taste page button no longer claims to be disabled while it works (it shows the inline error instead).
+- **Contrast**: the muted text colour went from `#80857D` (3.6:1) to `#6B6F67` (about 4.9:1, WCAG AA) everywhere.
+- **Tap targets** of 44 px: hero scene bars, size presets, footer and privacy links, header buttons, account pill, swatches on sofa cards (wider hit area, same look), compare toggle, before/after switch, showroom call/route buttons, "try it" on the result page.
+- Keyboard access to scrolling rows (mood gallery, CRM board); fabric rows pause while focused.
+- Room size fields stack on phones so the numbers are readable.
+- Result page: no layout jump (CLS 0.46 → 0): the picture frame uses the saved image size, the caption line and the "other sofas" block keep their space while loading; the version strip and counter only show with two or more versions; the build time is no longer shown to customers.
+- **Speed**: hero photos have 828 px versions for phones (about 35 KB instead of 120 KB), only the visible and the next photo load, the first one is preloaded. Mobile LCP 3.6 s → 1.3 s.
+- Code: the catalog sheet selection on the recommendations page is derived instead of being set by an effect that ran on every render; the zoomed fabric photo follows the finger 1:1 (a ref was read during render); a new quote's dates no longer change on every keystroke.
+- Spelling: «نسخهٔ» everywhere on customer pages.
+
+Checked and clean: no console errors, no failed requests, no horizontal overflow on 40 page visits; admin actions (add lead, note, owner, quote draft, product save, new product/fabric forms, settings tabs, search) work; server log has no errors. Tests: API 263, studio 31.
+Left as is on purpose: the faded words of the start-page sentence before they light up on scroll (axe flags them).

@@ -23,7 +23,7 @@ export const colors = {
   text: {
     primary: '#191C18',
     secondary: '#555A53',
-    muted: '#80857D',
+    muted: '#6B6F67',
   },
   border: {
     default: '#E2E5DA',

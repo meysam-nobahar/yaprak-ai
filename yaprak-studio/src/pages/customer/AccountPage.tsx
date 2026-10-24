@@ -202,7 +202,7 @@ export function AccountPage() {
         <section id="projects" aria-label="پیش‌نمایش‌های من" className="flex scroll-mt-24 flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-h3 font-bold"><FolderOpen className="size-5 text-brand-green" aria-hidden /> پیش‌نمایش‌های من</h2>
-            <Button asChild variant="outline" size="sm"><Link to="/start"><Plus data-icon="inline-start" aria-hidden /> پروژهٔ تازه</Link></Button>
+            <Button asChild variant="outline"><Link to="/start"><Plus data-icon="inline-start" aria-hidden /> پروژهٔ تازه</Link></Button>
           </div>
           {previews === null ? (
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="aspect-[4/3] rounded-[22px]" />)}</div>

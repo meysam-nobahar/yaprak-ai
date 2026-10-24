@@ -105,7 +105,7 @@ export function RoomSizer({ value, onChange }: { value: RoomSize; onChange: (v: 
   return (
     <div className="grid gap-8 rounded-[28px] border border-border-soft bg-surface p-5 shadow-[0_30px_60px_-40px_rgba(25,28,24,0.35)] sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center">
       <div className="flex flex-col gap-5">
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-1 xl:grid-cols-2">
           <Side label="طول" value={value.length} onChange={(length) => onChange({ ...value, length })} />
           <Side label="عرض" value={value.width} onChange={(width) => onChange({ ...value, width })} />
         </div>
@@ -114,7 +114,7 @@ export function RoomSizer({ value, onChange }: { value: RoomSize; onChange: (v: 
           {PRESETS.map((p) => {
             const on = p.size.length === value.length && p.size.width === value.width
             return (
-              <button key={p.label} type="button" aria-pressed={on} onClick={() => onChange(p.size)} className={cn('inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-label font-semibold transition-colors', on ? 'border-brand-green bg-leaf-soft text-brand-green' : 'border-border-soft bg-surface-soft text-text-secondary hover:border-border-default')}>
+              <button key={p.label} type="button" aria-pressed={on} onClick={() => onChange(p.size)} className={cn('inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-label font-semibold transition-colors', on ? 'border-brand-green bg-leaf-soft text-brand-green' : 'border-border-soft bg-surface-soft text-text-secondary hover:border-border-default')}>
                 {p.label}
                 <span className="text-caption font-medium text-text-muted">{toFa(p.size.length)}×{toFa(p.size.width)}</span>
               </button>

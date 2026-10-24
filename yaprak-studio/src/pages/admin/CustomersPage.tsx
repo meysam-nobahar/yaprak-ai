@@ -108,7 +108,7 @@ export function CustomersPage() {
 
         <div className={cn('grid items-start gap-6', wide && selected && '2xl:grid-cols-[minmax(0,1fr)_430px]')}>
           {view === 'board' ? (
-            <div data-anim="block" className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0" role="list" aria-label="مسیر فروش">
+            <div data-anim="block" tabIndex={0} className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0" role="list" aria-label="مسیر فروش">
               {STAGES.map((s) => {
                 const rows = customers?.filter((c) => c.stage === s.value) ?? []
                 return (

@@ -9,10 +9,10 @@ export function SiteFooter() {
       <Logo className="h-12" />
       <p className="text-label font-semibold text-text-secondary">{BRAND.tagline}</p>
       <nav aria-label="پیوندهای پایین صفحه" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-caption text-text-muted">
-        <Link to="/privacy" className="hover:text-text-primary">حریم خصوصی</Link>
-        <Link to="/terms" className="hover:text-text-primary">قوانین</Link>
+        <Link to="/privacy" className="inline-flex min-h-11 items-center hover:text-text-primary">حریم خصوصی</Link>
+        <Link to="/terms" className="inline-flex min-h-11 items-center hover:text-text-primary">قوانین</Link>
         {BRANCHES.map((b) => (
-          <a key={b.id} href={`https://instagram.com/${b.instagram}`} target="_blank" rel="noreferrer" aria-label={`اینستاگرام ${b.name}`} dir="ltr" className="inline-flex items-center gap-1.5 hover:text-text-primary"><AtSign className="size-4" strokeWidth={1.5} aria-hidden />{b.instagram}</a>
+          <a key={b.id} href={`https://instagram.com/${b.instagram}`} target="_blank" rel="noreferrer" aria-label={`اینستاگرام ${b.name}`} dir="ltr" className="inline-flex min-h-11 items-center gap-1.5 hover:text-text-primary"><AtSign className="size-4" strokeWidth={1.5} aria-hidden />{b.instagram}</a>
         ))}
       </nav>
     </footer>

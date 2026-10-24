@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import type { ComponentType } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Toaster } from '@/components/ui/sonner'
+import { JourneyGuard } from '@/components/Layout/JourneyGuard'
 import { PageFallback } from '@/components/Layout/PageFallback'
 
 const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) =>
@@ -55,12 +56,12 @@ function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/start" replace />} />
           <Route path="/start" element={<UploadRoomPage />} />
-          <Route path="/taste" element={<ProfilePage />} />
+          <Route path="/taste" element={<JourneyGuard needs={['photo']}><ProfilePage /></JourneyGuard>} />
           <Route path="/profile" element={<Navigate to="/taste" replace />} />
           <Route path="/account" element={<AccountPage />} />
-          <Route path="/recommendations" element={<RecommendationsPage />} />
-          <Route path="/studio" element={<StudioPage />} />
-          <Route path="/result" element={<ResultPage />} />
+          <Route path="/recommendations" element={<JourneyGuard needs={['photo', 'size']}><RecommendationsPage /></JourneyGuard>} />
+          <Route path="/studio" element={<JourneyGuard needs={['photo', 'size']}><StudioPage /></JourneyGuard>} />
+          <Route path="/result" element={<JourneyGuard needs={['result']}><ResultPage /></JourneyGuard>} />
 
           <Route path="/q/:token" element={<PublicQuotePage />} />
           <Route path="/terms" element={<TermsPage />} />

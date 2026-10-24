@@ -66,6 +66,9 @@ export interface GenerationResult {
   /** The room photo exactly as the model received it; present when a real before/after comparison is possible. */
   beforeUrl?: string
   processingSeconds: number
+  /** Pixel size of the picture, known before it loads so its frame never jumps. */
+  width?: number
+  height?: number
   /** What this version was built with, so the result page can describe it after edits. */
   productId: string
   fabricId: string

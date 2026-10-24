@@ -49,7 +49,7 @@ export function RecommendationsPage() {
   const [refineOpen, setRefineOpen] = useState(false)
   const [request, setRequest] = useState('')
   const [collections, setCollections] = useState<FabricCollection[]>([])
-  const [bsel, setBsel] = useState<{ productId: string; fabricId: string } | null>(null)
+  const [picked, setPicked] = useState<{ productId: string; fabricId: string } | null>(null)
   const [browseCollection, setBrowseCollection] = useState<string | undefined>()
   const browse = useCatalogBrowse()
   const listRef = useRef<HTMLDivElement>(null)
@@ -90,13 +90,10 @@ export function RecommendationsPage() {
     browse.open(tab)
   }
 
-  // opened by a link or a reload: start from the same place
-  useEffect(() => {
-    if (browse.tab && !bsel && products && fabrics && products.length > 0) {
-      const prod = focus?.product ?? products[0]!
-      setBsel({ productId: prod.id, fabricId: fabricFor(prod) ?? fabrics[0]?.id ?? '' })
-    }
-  })
+  // opened by a link or a reload, the sheet starts from the sofa in focus and the cloth it would get
+  const fallbackProduct = browse.tab && products && fabrics && products.length > 0 ? (focus?.product ?? products[0]!) : undefined
+  const bsel = picked ?? (fallbackProduct ? { productId: fallbackProduct.id, fabricId: fabricFor(fallbackProduct) ?? fabrics?.[0]?.id ?? '' } : null)
+  const setBsel = (next: typeof picked | ((s: typeof picked) => typeof picked)) => setPicked((prev) => (typeof next === 'function' ? next(prev ?? bsel) : next))
 
   const pickInBrowser = {
     product: (id: string) =>
@@ -257,13 +254,13 @@ export function RecommendationsPage() {
                                   aria-label={f.name}
                                   title={f.name}
                                   onClick={(e) => { setChosenFabric((c) => ({ ...c, [p.id]: f.id })); popOnce(e.currentTarget) }}
-                                  className={cn('size-9 cursor-pointer rounded-full transition-shadow', on ? 'shadow-[0_0_0_2px_var(--color-surface),0_0_0_4px_var(--color-brand-green)]' : 'shadow-[0_0_0_1px_var(--color-border-default)]')}
+                                  className={cn('relative after:absolute after:-inset-1 size-9 cursor-pointer rounded-full transition-shadow', on ? 'shadow-[0_0_0_2px_var(--color-surface),0_0_0_4px_var(--color-brand-green)]' : 'shadow-[0_0_0_1px_var(--color-border-default)]')}
                                   style={fabricSwatchStyle(f)}
                                 />
                               )
                             })}
                           </div>
-                          <button type="button" aria-label="پارچه‌های بیشتر" title="پارچه‌های بیشتر" onClick={(e) => { e.stopPropagation(); openBrowser('fabrics', { productId: p.id }) }} className="flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-dashed border-border-default px-3 text-caption font-bold text-brand-green transition-colors hover:bg-leaf-soft">+{toFa(Math.max(0, (fabrics?.length ?? 0) - 4))}</button>
+                          <button type="button" aria-label="پارچه‌های بیشتر" title="پارچه‌های بیشتر" onClick={(e) => { e.stopPropagation(); openBrowser('fabrics', { productId: p.id }) }} className="flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-dashed border-border-default px-3 text-caption font-bold text-brand-green transition-colors hover:bg-leaf-soft">+{toFa(Math.max(0, (fabrics?.length ?? 0) - 4))}</button>
                           <span className="hidden min-w-0 truncate text-caption font-semibold text-text-secondary sm:inline">{fabrics.find((f) => f.id === fabricFor(p))?.name}</span>
                         </div>
                       )}
@@ -279,7 +276,7 @@ export function RecommendationsPage() {
                           type="button"
                           aria-pressed={inCompare}
                           onClick={(e) => { e.stopPropagation(); toggleCompare(p.id) }}
-                          className={cn('ms-auto inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-caption font-semibold transition-colors', inCompare ? 'border-brand-green bg-leaf-soft text-brand-green' : 'border-border-soft text-text-secondary hover:border-border-default')}
+                          className={cn('ms-auto inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-caption font-semibold transition-colors', inCompare ? 'border-brand-green bg-leaf-soft text-brand-green' : 'border-border-soft text-text-secondary hover:border-border-default')}
                         >
                           <Columns2 className="size-3.5" aria-hidden /> {inCompare ? 'در مقایسه' : 'مقایسه'}
                         </button>

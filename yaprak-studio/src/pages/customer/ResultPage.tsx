@@ -14,6 +14,7 @@ import { ProfileRefine } from '@/components/Customer/ProfileRefine'
 import type { RefineDraft } from '@/components/Customer/RefineDialog'
 import { CompareSlider } from '@/components/Common/CompareSlider'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
@@ -59,7 +60,7 @@ export function ResultPage() {
   const [orderOpen, setOrderOpen] = useState(false)
   const [bookingOpen, setBookingOpen] = useState(false)
   const [personalizeOpen, setPersonalizeOpen] = useState(false)
-  const [ratio, setRatio] = useState(16 / 10)
+  const [measured, setMeasured] = useState(16 / 10)
   const stage = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -84,22 +85,22 @@ export function ResultPage() {
   const hasPrevious = Boolean(previous)
   const effectiveWith: CompareWith = compareWith === 'previous' && !hasPrevious ? 'original' : compareWith
   const beforeUrl = effectiveWith === 'previous' && previous ? previous.imageUrl : originalUrl
-  const beforeLabel = effectiveWith === 'previous' && previous ? `نسخه‌ی ${toFa(previous.versionNumber)}` : 'عکس اصلی'
-  const afterLabel = current ? `نسخه‌ی ${toFa(current.versionNumber)}` : 'بعد'
+  const beforeLabel = effectiveWith === 'previous' && previous ? `نسخهٔ ${toFa(previous.versionNumber)}` : 'عکس اصلی'
+  const afterLabel = current ? `نسخهٔ ${toFa(current.versionNumber)}` : 'بعد'
 
   const { run, building, progress } = useGenerate((result) => {
     setActive(result.versionNumber)
     // After an edit the useful picture is "what changed": new version against the one before it.
     setCompareWith('previous')
     setCompareOn(true)
-    toast.success(`نسخه‌ی ${toFa(result.versionNumber)} آماده شد`, { description: 'با کلید «قبل و بعد» می‌توانید با نسخه‌ی قبلی مقایسه کنید.' })
+    toast.success(`نسخهٔ ${toFa(result.versionNumber)} آماده شد`, { description: 'با کلید «قبل و بعد» می‌توانید با نسخهٔ قبلی مقایسه کنید.' })
   })
 
   // Match the frame to the picture so nothing is cropped on either side of the comparison.
   useEffect(() => {
     if (!current) return
     const img = new Image()
-    img.onload = () => img.naturalWidth && img.naturalHeight && setRatio(Math.min(2.2, Math.max(0.8, img.naturalWidth / img.naturalHeight)))
+    img.onload = () => img.naturalWidth && img.naturalHeight && setMeasured(img.naturalWidth / img.naturalHeight)
     img.src = current.imageUrl
   }, [current])
 
@@ -188,6 +189,8 @@ ${link}`)}`, '_blank', 'noopener')
   if (!current) return <Navigate to="/studio" replace />
 
   const showCompare = compareOn
+  // the saved size gives the frame its final shape at once; older versions without it fall back to measuring
+  const ratio = Math.min(2.2, Math.max(0.8, current.width && current.height ? current.width / current.height : measured))
   const frameStyle = { aspectRatio: String(ratio) }
 
   return (
@@ -200,13 +203,13 @@ ${link}`)}`, '_blank', 'noopener')
               <h1 className="text-[26px] font-bold leading-[1.45] sm:text-[32px]">
                 {productName(current)} <span className="font-medium text-text-secondary">با پارچهٔ {fabricName(current)}</span>
               </h1>
-              <p className="text-caption text-text-muted">
+              {/* the line fills in when the catalog arrives; its height is kept so nothing below jumps */}
+              <p className="min-h-[1.6em] text-caption text-text-muted">
                 {product && <bdi dir="ltr">{product.sku}</bdi>}
                 {fabric && <> · پارچه <bdi dir="ltr">{fabric.code}</bdi></>}
-                {' · '}ساخته‌شده در {toFa(current.processingSeconds)} ثانیه
               </p>
             </div>
-            <span className="inline-flex h-10 items-center rounded-full border border-border-soft bg-surface px-4 text-label font-bold">نسخهٔ {toFa(current.versionNumber)} از {toFa(ordered.length)}</span>
+            {ordered.length > 1 && <span className="inline-flex h-10 items-center rounded-full border border-border-soft bg-surface px-4 text-label font-bold">نسخهٔ {toFa(current.versionNumber)} از {toFa(ordered.length)}</span>}
           </header>
 
           <div ref={stage} key={current.versionNumber} className="relative overflow-hidden rounded-[28px] bg-[#1b1a16] shadow-[0_50px_90px_-50px_rgba(25,28,24,0.7)] ring-1 ring-border-soft">
@@ -217,12 +220,12 @@ ${link}`)}`, '_blank', 'noopener')
             )}
 
             <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
-              <div className="glass flex items-center gap-3 rounded-full py-1.5 pe-3 ps-4">
-                <label htmlFor="compare-toggle" className="flex cursor-pointer items-center gap-2 text-label font-bold">
+              <label htmlFor="compare-toggle" className="glass flex min-h-11 cursor-pointer items-center gap-3 rounded-full py-1.5 pe-3 ps-4">
+                <span className="flex items-center gap-2 text-label font-bold">
                   <Layers className="size-4" aria-hidden /> قبل و بعد
-                </label>
+                </span>
                 <Switch id="compare-toggle" size="sm" checked={showCompare} onCheckedChange={setCompareOn} aria-label="نمایش قبل و بعد" />
-              </div>
+              </label>
               <button type="button" aria-label="نمایش تمام‌صفحه" onClick={() => setFullscreen(true)} className="flex size-11 items-center justify-center rounded-full bg-text-primary/70 text-white backdrop-blur transition-colors hover:bg-text-primary/85">
                 <Maximize2 className="size-[18px]" aria-hidden />
               </button>
@@ -233,13 +236,13 @@ ${link}`)}`, '_blank', 'noopener')
             <div className="flex flex-wrap items-center gap-3 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1">
               <span className="text-caption text-text-muted">مقایسه با</span>
               <ToggleGroup type="single" value={effectiveWith} onValueChange={(v) => v && setCompareWith(v as CompareWith)} variant="outline" size="sm" spacing={0} aria-label="مبنای مقایسه">
-                <ToggleGroupItem value="previous" disabled={!hasPrevious} className="px-4">نسخه‌ی قبلی</ToggleGroupItem>
+                <ToggleGroupItem value="previous" disabled={!hasPrevious} className="px-4">نسخهٔ قبلی</ToggleGroupItem>
                 <ToggleGroupItem value="original" className="px-4">عکس اصلی</ToggleGroupItem>
               </ToggleGroup>
             </div>
           )}
 
-          <section data-anim="block" aria-label="نسخه‌ها" className="flex flex-col gap-3">
+          {ordered.length > 1 && (<section data-anim="block" aria-label="نسخه‌ها" className="flex flex-col gap-3">
             <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 scrollbar-none lg:mx-0 lg:px-0" role="group">
               {[...ordered].reverse().map((r) => {
                 const on = r.versionNumber === current.versionNumber
@@ -253,20 +256,27 @@ ${link}`)}`, '_blank', 'noopener')
                   >
                     <img src={r.imageUrl} alt="" className="h-20 w-full rounded-xl object-cover" loading="lazy" />
                     <span className="flex flex-col px-2 py-2 leading-snug">
-                      <span className="text-caption font-bold">نسخه‌ی {toFa(r.versionNumber)}</span>
+                      <span className="text-caption font-bold">نسخهٔ {toFa(r.versionNumber)}</span>
                       <span className="truncate text-[11px] text-text-muted">{productName(r)} · {fabricName(r)}</span>
                     </span>
                   </button>
                 )
               })}
             </div>
-          </section>
+          </section>)}
 
+          {/* while the catalog loads, a placeholder of the same size keeps the page from jumping */}
+          {(!products || !fabrics) && (
+            <div aria-hidden className="flex flex-col gap-3">
+              <Skeleton className="h-7 w-56 rounded-full" />
+              <div className="-mx-4 flex gap-3 overflow-hidden px-4 lg:mx-0 lg:px-0">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-[262px] w-64 shrink-0 rounded-[24px]" />)}</div>
+            </div>
+          )}
           {alternatives.length > 0 && (
             <section data-anim="block" aria-label="مبل‌های دیگر مناسب شما" className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <h2 className="text-body-lg font-bold sm:text-h3">مبل‌های دیگری که به شما می‌آید</h2>
-                <button type="button" onClick={() => setPersonalizeOpen(true)} className="flex cursor-pointer items-center gap-2 text-caption font-semibold text-brand-green hover:underline">
+                <button type="button" onClick={() => setPersonalizeOpen(true)} className="flex min-h-11 cursor-pointer items-center gap-2 text-caption font-semibold text-brand-green hover:underline">
                   <SlidersHorizontal className="size-3.5" aria-hidden /> دقیق‌ترش کنید <span className="text-text-muted">{toFa(countRefined(profile))} از {toFa(REFINE_KEYS.length)}</span>
                 </button>
               </div>
@@ -279,7 +289,7 @@ ${link}`)}`, '_blank', 'noopener')
                         <p className="text-body font-bold">{a.name}</p>
                         <p className="text-caption leading-relaxed text-text-muted">{reasons[0] ?? 'از پرفروش‌های یاپراک'}</p>
                       </div>
-                      <Button size="sm" variant="secondary" className="mt-auto" disabled={building || !fabricId} onClick={() => fabricId && refine({ productId: a.id, fabricId, notes: current.notes })}>
+                      <Button variant="secondary" className="mt-auto" disabled={building || !fabricId} onClick={() => fabricId && refine({ productId: a.id, fabricId, notes: current.notes })}>
                         <Wand2 data-icon="inline-start" aria-hidden /> امتحانش کن
                       </Button>
                     </div>
@@ -333,7 +343,7 @@ ${link}`)}`, '_blank', 'noopener')
       <OrderDetailsDialog open={orderOpen} onOpenChange={setOrderOpen} busy={consulting} sofa={product?.name} fabric={fabric?.name} onSubmit={(brief) => void requestConsult(brief)} />
       <ProfileRefine open={personalizeOpen} onOpenChange={setPersonalizeOpen} />
       <RefineDialog open={refineOpen} onOpenChange={setRefineOpen} products={products} fabrics={fabrics} base={base} nextVersion={versionCount + 1} onSubmit={refine} />
-      <GenerationOverlay open={building} progress={progress} roomUrl={originalUrl} product={products?.find((p) => p.id === useProjectStore.getState().productId)} fabric={fabrics?.find((f) => f.id === useProjectStore.getState().fabricId)} label={`نسخه‌ی ${toFa(versionCount + 1)}`} />
+      <GenerationOverlay open={building} progress={progress} roomUrl={originalUrl} product={products?.find((p) => p.id === useProjectStore.getState().productId)} fabric={fabrics?.find((f) => f.id === useProjectStore.getState().fabricId)} label={`نسخهٔ ${toFa(versionCount + 1)}`} />
 
       <Dialog open={fullscreen} onOpenChange={setFullscreen}>
         <DialogContent className="max-w-[min(96vw,1100px)] gap-0 overflow-hidden p-0 sm:max-w-[min(96vw,1100px)]" dir="rtl">

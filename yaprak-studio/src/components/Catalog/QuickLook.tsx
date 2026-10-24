@@ -76,6 +76,8 @@ function Frame({ origin, title, onClose, closeRef, children, footer }: { origin:
 function ZoomImage({ src, alt }: { src: string; alt: string }) {
   const [zoom, setZoom] = useState({ on: false, x: 0, y: 0 })
   const drag = useRef<{ px: number; py: number; moved: boolean } | null>(null)
+  // while a finger holds the picture it follows 1:1 (no easing); the easing comes back on release
+  const [dragging, setDragging] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const SCALE = 2.4
 
@@ -84,6 +86,7 @@ function ZoomImage({ src, alt }: { src: string; alt: string }) {
     if (!zoom.on) return
     e.currentTarget.setPointerCapture(e.pointerId)
     drag.current = { px: e.clientX - zoom.x, py: e.clientY - zoom.y, moved: false }
+    setDragging(true)
   }
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current
@@ -93,6 +96,7 @@ function ZoomImage({ src, alt }: { src: string; alt: string }) {
     setZoom({ on: true, x: clamp(e.clientX - d.px, r.width), y: clamp(e.clientY - d.py, r.height) })
   }
   const onUp = () => {
+    setDragging(false)
     window.setTimeout(() => { drag.current = null }, 0)
   }
   const toggle = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -117,7 +121,7 @@ function ZoomImage({ src, alt }: { src: string; alt: string }) {
         alt={alt}
         draggable={false}
         className="size-full object-cover will-change-transform"
-        style={{ transform: zoom.on ? `translate(${zoom.x}px, ${zoom.y}px) scale(${SCALE})` : 'none', transition: drag.current ? 'none' : 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)' }}
+        style={{ transform: zoom.on ? `translate(${zoom.x}px, ${zoom.y}px) scale(${SCALE})` : 'none', transition: dragging ? 'none' : 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)' }}
       />
       {!zoom.on && <span className="pointer-events-none absolute bottom-3 end-3 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm"><ZoomIn className="size-3.5" aria-hidden /> برای دیدن بافت لمس کنید</span>}
     </div>

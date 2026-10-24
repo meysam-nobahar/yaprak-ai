@@ -22,6 +22,9 @@ const LINES = ['پیش از آنکه بخرید،', 'در خانهٔ خودتا�
 export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSample: () => void }) {
   const root = useRef<HTMLElement>(null)
   const [active, setActive] = useState(0)
+  // photographs load as they are about to be needed: the one on screen and the next; never all four at once
+  const [reach, setReach] = useState(1)
+  const show = (i: number) => { setActive(i); setReach((r) => Math.max(r, Math.min(SCENES.length - 1, i + 1))) }
   const [still] = useState(prefersReducedMotion)
   const [paused, setPaused] = useState(false)
 
@@ -49,15 +52,17 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
     { scope: root }
   )
 
-  const next = () => setActive((a) => (a + 1) % SCENES.length)
+  const next = () => show((active + 1) % SCENES.length)
 
   return (
     <section ref={root} aria-label="یاپراک گالری" className="relative isolate flex min-h-[max(560px,calc(100svh-3.5rem-var(--bottom-nav-h)-var(--action-bar-h,0px)))] flex-col overflow-hidden bg-[#1b1a16] text-white sm:min-h-[max(560px,calc(100svh-5rem-var(--bottom-nav-h)-var(--action-bar-h,0px)))] md:min-h-[max(560px,calc(100svh-5rem-var(--action-bar-h,0px)))]">
       <div data-hero-media className="absolute inset-0 -z-10">
-        {SCENES.map((s, i) => (
+        {SCENES.map((s, i) => (i <= reach || i === active) && (
           <img
             key={s.src}
             src={s.src}
+            srcSet={`${s.src.replace('.webp', '-sm.webp')} 828w, ${s.src} 1280w`}
+            sizes="100vw"
             alt=""
             fetchPriority={i === 0 ? 'high' : 'low'}
             className={cn('absolute inset-0 size-full object-cover transition-opacity duration-[1600ms] ease-out', i === active ? 'opacity-100' : 'opacity-0', !still && i === active && 'kenburns')}
@@ -107,7 +112,7 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
         </p>
         <div className="flex w-full gap-2 sm:max-w-sm" role="tablist" aria-label="عکس‌های نمونه">
           {SCENES.map((s, i) => (
-            <button key={s.src} type="button" role="tab" aria-selected={i === active} aria-label={s.caption} onClick={() => setActive(i)} className="group flex h-6 flex-1 cursor-pointer items-center">
+            <button key={s.src} type="button" role="tab" aria-selected={i === active} aria-label={s.caption} onClick={() => show(i)} className="group flex h-11 flex-1 cursor-pointer items-center">
               <span className="relative h-[3px] w-full overflow-hidden rounded-full bg-white/25">
                 {i === active && (
                   <span

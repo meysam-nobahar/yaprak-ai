@@ -14,7 +14,7 @@ export function Statement() {
     () => {
       const mm = gsap.matchMedia()
       mm.add(MOTION_OK, () => {
-        gsap.fromTo('[data-sw]', { opacity: 0.14 }, { opacity: 1, stagger: 0.1, ease: 'none', scrollTrigger: { trigger: '[data-sw-wrap]', start: 'top 80%', end: 'bottom 45%', scrub: true } })
+        gsap.fromTo('[data-sw]', { opacity: 0.28 }, { opacity: 1, stagger: 0.1, ease: 'none', scrollTrigger: { trigger: '[data-sw-wrap]', start: 'top 80%', end: 'bottom 45%', scrub: true } })
         gsap.fromTo('[data-st-frame]', { clipPath: 'inset(16% 22% 16% 22% round 200px)' }, { clipPath: 'inset(0% 0% 0% 0% round 32px)', ease: 'none', scrollTrigger: { trigger: '[data-st-frame]', start: 'top 90%', end: 'center 55%', scrub: true } })
         gsap.fromTo('[data-st-img]', { scale: 1.3, yPercent: -6 }, { scale: 1, yPercent: 6, ease: 'none', scrollTrigger: { trigger: '[data-st-frame]', start: 'top bottom', end: 'bottom top', scrub: true } })
       })

@@ -58,7 +58,7 @@ interface JobResponse {
   status: 'queued' | 'running' | 'succeeded' | 'failed'
   stage: GenerationStage
   progress: number
-  result: { imageUrl: string; durationMs: number } | null
+  result: { imageUrl: string; durationMs: number; width?: number; height?: number } | null
   error: { code: string; message: string } | null
   product?: { id?: string; name: string }
   fabric?: { id?: string; name: string; hex: string }
@@ -132,7 +132,7 @@ export const httpGenerationService: IGenerationService = {
     for (;;) {
       onProgress?.({ stage: job.stage, percent: job.progress })
       if (job.status === 'succeeded' && job.result) {
-        return { versionNumber, imageUrl: apiUrl(job.result.imageUrl), beforeUrl: upload.url ? apiUrl(upload.url) : undefined, uploadId: upload.id, productId: request.productId, fabricId: request.fabricId, notes: request.notes, productName: job.product?.name, fabricName: job.fabric?.name, fabricHex: job.fabric?.hex, processingSeconds: Math.max(1, Math.round(job.result.durationMs / 1000)) }
+        return { versionNumber, imageUrl: apiUrl(job.result.imageUrl), width: job.result.width, height: job.result.height, beforeUrl: upload.url ? apiUrl(upload.url) : undefined, uploadId: upload.id, productId: request.productId, fabricId: request.fabricId, notes: request.notes, productName: job.product?.name, fabricName: job.fabric?.name, fabricHex: job.fabric?.hex, processingSeconds: Math.max(1, Math.round(job.result.durationMs / 1000)) }
       }
       if (job.status === 'failed') throw new GenerationError(job.error?.message ?? 'ساخت تصویر انجام نشد.', job.error?.code ?? 'UNKNOWN')
       if (Date.now() > deadline) throw new GenerationError('ساخت تصویر بیش از حد طول کشید. دوباره امتحان کنید.', 'TIMEOUT')

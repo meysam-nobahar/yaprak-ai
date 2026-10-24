@@ -47,7 +47,7 @@ export function HorizontalGallery() {
         <Eyebrow icon={LampFloor}>الهام بگیرید</Eyebrow>
         <h2 id="hg-h" className="text-[26px] font-bold leading-[1.5] sm:text-[32px]">حال‌وهوای خانهٔ شما کدام است؟</h2>
       </div>
-      <div className="overflow-x-auto scrollbar-none lg:overflow-visible">
+      <div tabIndex={0} role="region" aria-labelledby="hg-h" className="overflow-x-auto scrollbar-none outline-none focus-visible:ring-2 focus-visible:ring-brand-green lg:overflow-visible">
         <div ref={track} className="flex w-max snap-x snap-mandatory gap-4 px-5 sm:gap-6 sm:px-10 lg:snap-none lg:px-16">
           {ITEMS.map((it) => (
             <figure key={it.src} className={`group relative h-[52vh] max-h-[560px] min-h-[340px] shrink-0 snap-start overflow-hidden rounded-[28px] bg-surface-soft ${it.wide ? 'w-[82vw] sm:w-[620px] lg:w-[min(56vw,820px)]' : 'w-[62vw] sm:w-[380px] lg:w-[min(30vw,420px)]'}`}>

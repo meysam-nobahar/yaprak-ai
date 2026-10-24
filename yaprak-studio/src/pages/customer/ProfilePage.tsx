@@ -205,7 +205,7 @@ export function ProfilePage() {
           ))}
 
           <ActionBar>
-            <Button size="lg" className="w-full" onClick={next} aria-disabled={!sized}>
+            <Button size="lg" className="w-full" onClick={next}>
               <Sparkles aria-hidden /> پیشنهاد مبل برای من <ArrowLeft aria-hidden />
             </Button>
             {!sized && <p className="text-center text-caption text-text-muted">اول ابعاد اتاق را بنویسید.</p>}

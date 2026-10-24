@@ -19,9 +19,9 @@ const STEPS = [
 
 const TIPS = [
   'عکس‌های روشن‌تر نتیجه‌ی طبیعی‌تری می‌دهند.',
-  'می‌توانید بعداً پارچه یا مدل را عوض کنید و نسخه‌ی دیگری بسازید.',
+  'می‌توانید بعداً پارچه یا مدل را عوض کنید و نسخهٔ دیگری بسازید.',
   'هر نسخه در همین صفحه نگه داشته می‌شود تا مقایسه کنید.',
-  'ملاحظات چیدمان را هم می‌توانید در نسخه‌ی بعد اضافه کنید.',
+  'ملاحظات چیدمان را هم می‌توانید در نسخهٔ بعد اضافه کنید.',
 ]
 
 interface GenerationOverlayProps {
@@ -30,7 +30,7 @@ interface GenerationOverlayProps {
   roomUrl: string
   product?: Product
   fabric?: Fabric
-  /** "نسخه‌ی ۲" when editing, empty for the first build. */
+  /** "نسخهٔ ۲" when editing, empty for the first build. */
   label?: string
 }
 

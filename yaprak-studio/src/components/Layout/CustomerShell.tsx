@@ -32,7 +32,7 @@ function QuotaPill() {
   const quota = useFreeQuota()
   if (!quota) return null
   return (
-    <Link to="/account" dir="rtl" className="hidden h-10 items-center gap-2 whitespace-nowrap rounded-full border border-border-soft bg-surface/70 px-4 text-label font-semibold transition-colors hover:bg-accent lg:flex">
+    <Link to="/account" dir="rtl" className="hidden h-11 items-center gap-2 whitespace-nowrap rounded-full border border-border-soft bg-surface/70 px-4 text-label font-semibold transition-colors hover:bg-accent lg:flex">
       <span className={cn('size-2 rounded-full', quota.left > 0 ? 'bg-brand-green-secondary' : 'bg-warning')} aria-hidden />
       {quota.left > 0 ? `${toFa(quota.left)} ساخت رایگان` : 'ساخت رایگان تمام شد'}
     </Link>
@@ -48,7 +48,7 @@ function ChatButton({ hideOnPhone }: { hideOnPhone: boolean }) {
       type="button"
       onClick={() => setOpen(true)}
       aria-label={unread ? `گفتگو با یاپراک، ${toFa(unread)} پیام تازه` : 'گفتگو با یاپراک'}
-      className={cn('relative flex size-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-border-soft bg-surface/70 text-text-primary transition-colors hover:bg-accent lg:w-auto lg:px-4', hideOnPhone && 'max-md:hidden')}
+      className={cn('relative flex size-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-border-soft bg-surface/70 text-text-primary transition-colors hover:bg-accent lg:w-auto lg:px-4', hideOnPhone && 'max-md:hidden')}
     >
       <MessageCircle className="size-[18px]" strokeWidth={1.6} aria-hidden />
       <span dir="rtl" className="hidden text-label font-semibold lg:inline">گفتگو</span>
@@ -80,7 +80,7 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
       <div className="relative isolate mx-auto overflow-clip bg-canvas">
         <header className="sticky top-0 z-30 border-b border-border-soft/70 bg-surface/75 backdrop-blur-xl backdrop-saturate-150">
           <div dir="ltr" className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-3 sm:h-[72px] sm:px-8">
-            <Link to="/start" className="flex shrink-0 items-center" aria-label="صفحه‌ی اول یاپراک گالری">
+            <Link to="/start" className="flex min-h-11 shrink-0 items-center" aria-label="صفحه‌ی اول یاپراک گالری">
               <Logo className="h-9 sm:h-12" />
             </Link>
 
@@ -99,7 +99,7 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
                   type="button"
                   aria-label={`بازگشت به ${JOURNEY_STEPS.find((s) => s.path === back)?.label ?? 'مرحلهٔ قبل'}`}
                   onClick={() => navigate(back)}
-                  className="flex size-10 items-center justify-center rounded-full border border-border-soft bg-surface/70 text-text-primary transition-colors hover:bg-accent md:hidden"
+                  className="flex size-11 items-center justify-center rounded-full border border-border-soft bg-surface/70 text-text-primary transition-colors hover:bg-accent md:hidden"
                 >
                   <ArrowRight className="size-5" aria-hidden />
                 </button>

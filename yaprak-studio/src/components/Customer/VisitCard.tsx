@@ -19,8 +19,8 @@ export function VisitCard({ sofaName, onBook }: { sofaName?: string; onBook?: ()
               <span className="text-label font-bold">{b.name}</span>
               <span className="truncate text-caption text-text-muted">{b.area}</span>
             </span>
-            <a href={`tel:${b.phones[0].tel}`} aria-label={`تماس با ${b.name}`} className="flex size-10 items-center justify-center rounded-full border border-border-soft text-text-primary transition-colors hover:bg-leaf-soft"><Phone className="size-4" strokeWidth={1.6} aria-hidden /></a>
-            <a href={b.map} target="_blank" rel="noreferrer" aria-label={`مسیریابی ${b.name}`} className="flex size-10 items-center justify-center rounded-full border border-border-soft text-text-primary transition-colors hover:bg-leaf-soft"><MapPin className="size-4" strokeWidth={1.6} aria-hidden /></a>
+            <a href={`tel:${b.phones[0].tel}`} aria-label={`تماس با ${b.name}`} className="flex size-11 items-center justify-center rounded-full border border-border-soft text-text-primary transition-colors hover:bg-leaf-soft"><Phone className="size-4" strokeWidth={1.6} aria-hidden /></a>
+            <a href={b.map} target="_blank" rel="noreferrer" aria-label={`مسیریابی ${b.name}`} className="flex size-11 items-center justify-center rounded-full border border-border-soft text-text-primary transition-colors hover:bg-leaf-soft"><MapPin className="size-4" strokeWidth={1.6} aria-hidden /></a>
           </li>
         ))}
       </ul>

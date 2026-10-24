@@ -24,7 +24,7 @@ export function AccountMenu({ compact }: AccountMenuProps) {
   // Offline mode has no server to sign in to, so there is nothing to show.
   if (!customerAuthService.required) return null
 
-  const pill = 'items-center gap-3 rounded-full border border-border-soft bg-surface-soft p-1 transition-colors hover:bg-surface-selected xl:py-2 xl:pe-4 xl:ps-2'
+  const pill = 'items-center gap-3 rounded-full border border-border-soft bg-surface-soft p-1.5 transition-colors hover:bg-surface-selected xl:py-2 xl:pe-4 xl:ps-2'
 
   if (!customer) {
     return (

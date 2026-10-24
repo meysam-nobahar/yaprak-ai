@@ -56,6 +56,8 @@ interface Props {
 }
 
 export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Props) {
+  // the issue date of a new quote is fixed when the editor opens, so the preview does not change on every keystroke
+  const [openedAt] = useState(() => Date.now())
   const [products, setProducts] = useState<Product[]>([])
   const [fabrics, setFabrics] = useState<Fabric[]>([])
   const [lines, setLines] = useState<EditorLine[]>([blankLine()])
@@ -147,8 +149,8 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
     discount,
     vat,
     totals,
-    issuedAt: quote?.issuedAt ?? new Date().toISOString(),
-    validUntil: new Date((quote ? Date.parse(quote.issuedAt) : Date.now()) + Math.max(1, Math.round(parseNumber(validDays)) || 7) * 86_400_000).toISOString(),
+    issuedAt: quote?.issuedAt ?? new Date(openedAt).toISOString(),
+    validUntil: new Date((quote ? Date.parse(quote.issuedAt) : openedAt) + Math.max(1, Math.round(parseNumber(validDays)) || 7) * 86_400_000).toISOString(),
     delivery: { date: deliveryDate.trim() || undefined, note: deliveryNote.trim() || undefined },
     note: note.trim() || undefined,
     terms: terms.split('\n').map((x) => x.trim()).filter(Boolean),
