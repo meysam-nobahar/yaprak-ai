@@ -1,0 +1,2 @@
+*.sh text eol=lf
+deploy/abrak/Caddyfile text eol=lf
