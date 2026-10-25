@@ -23,14 +23,14 @@ const ROOM_TYPES: { value: RoomType; label: string }[] = [
   { value: 'office', label: 'دفتر کار' },
 ]
 
-/** Each look is shown as a whole room, so the customer chooses a feeling, not a word. */
+/** Each look is shown as a photograph, so the customer chooses a feeling, not a word. */
 const STYLES: { value: StyleKey; label: string; hint: string; image: string }[] = [
-  { value: 'modern', label: 'مدرن', hint: 'خطوط صاف و تمیز', image: '/images/start/scene-4.webp' },
-  { value: 'minimal', label: 'مینیمال', hint: 'ساده و آرام', image: '/images/start/scene-portrait.webp' },
-  { value: 'classic', label: 'کلاسیک', hint: 'پرجزئیات و رسمی', image: '/images/start/room-warm.jpg' },
-  { value: 'scandinavian', label: 'اسکاندیناوی', hint: 'روشن و گرم', image: '/images/start/room-light.jpg' },
-  { value: 'japandi', label: 'ژاپندی', hint: 'طبیعی و کم‌حرف', image: '/images/start/scene-3.webp' },
-  { value: 'rustic', label: 'روستیک', hint: 'خودمانی و چوبی', image: '/images/start/scene-1.webp' },
+  { value: 'modern', label: 'مدرن', hint: 'خطوط صاف و تمیز', image: '/images/start/hero-1-sm.webp' },
+  { value: 'minimal', label: 'مینیمال', hint: 'ساده و آرام', image: '/images/start/hero-4-sm.webp' },
+  { value: 'classic', label: 'کلاسیک', hint: 'پرجزئیات و رسمی', image: '/images/start/hero-3-sm.webp' },
+  { value: 'scandinavian', label: 'اسکاندیناوی', hint: 'روشن و گرم', image: '/images/start/hero-2-sm.webp' },
+  { value: 'japandi', label: 'ژاپندی', hint: 'طبیعی و کم‌حرف', image: '/images/start/mood-lounger.webp' },
+  { value: 'rustic', label: 'روستیک', hint: 'خودمانی و چوبی', image: '/images/start/statement.webp' },
 ]
 
 const LIGHT_LEVELS: { value: RoomProfile['naturalLight']; label: string }[] = [

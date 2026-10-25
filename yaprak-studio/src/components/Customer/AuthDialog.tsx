@@ -326,7 +326,7 @@ function AuthBody() {
 
       {/* a room to look at while filling in the form (wide screens) */}
       <aside className="relative isolate hidden overflow-hidden md:block" aria-hidden>
-        <img src="/images/start/scene-3.webp" alt="" className="absolute inset-0 -z-10 size-full object-cover" />
+        <img src="/images/start/auth-aside.webp" alt="" className="absolute inset-0 -z-10 size-full object-cover" />
         <span className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/30 to-black/10" />
         <div className="flex h-full flex-col justify-between p-6 text-white">
           <span className="glass w-fit rounded-2xl px-3 py-2"><Logo className="h-8" /></span>

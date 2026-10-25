@@ -4,7 +4,7 @@ import { gsap, useGSAP } from '@/lib/motion'
 import { MOTION_OK } from '@/lib/scroll'
 import { Eyebrow } from '@/components/Start/Eyebrow'
 
-const TEXT = 'مبلی که انتخاب می‌کنید، سال‌ها با شما می‌ماند. پس پیش از خرید، آن را در نور خانهٔ خودتان و کنار فرش و دیوار خودتان ببینید.'
+const TEXT = 'مبل فقط یک وسیله نیست؛ جایی است که عصرها رویش می‌نشینید و بچه‌ها کنارش بزرگ می‌شوند. چنین انتخابی را نباید به حدس سپرد.'
 
 /** A sentence that lights up word by word as it is read, beside a photograph that opens from a narrow frame. */
 export function Statement() {
@@ -32,7 +32,7 @@ export function Statement() {
         </p>
       </div>
       <div data-st-frame className="relative aspect-[3/4] overflow-hidden rounded-[32px] bg-surface-soft">
-        <img data-st-img src="/images/start/scene-portrait.webp" alt="نشیمن روشن با مبل بوکله و پرده‌های بلند" loading="lazy" className="absolute inset-0 size-full object-cover" />
+        <img data-st-img src="/images/start/statement.webp" alt="مادر و دختر روی مبل راحتی چوبی در حیاط" loading="lazy" className="absolute inset-0 size-full object-cover" />
       </div>
     </section>
   )

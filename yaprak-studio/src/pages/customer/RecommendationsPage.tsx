@@ -360,7 +360,7 @@ export function RecommendationsPage() {
           </div>
 
           <div className="relative isolate overflow-hidden rounded-[28px]">
-            <img src="/images/start/scene-1.webp" alt="" loading="lazy" className="absolute inset-0 -z-10 size-full object-cover" />
+            <img src="/images/start/mood-lounger.webp" alt="" loading="lazy" className="absolute inset-0 -z-10 size-full object-cover" />
             <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/45 to-black/20" />
             <form onSubmit={submitRequest} className="flex flex-col gap-3 p-5 text-white">
               <h3 className="flex items-center gap-2 text-body-lg font-bold"><Sofa className="size-[18px]" aria-hidden /> مدل دیگری در ذهن دارید؟</h3>

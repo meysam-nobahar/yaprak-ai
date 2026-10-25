@@ -4,12 +4,12 @@ import { gsap, useGSAP } from '@/lib/motion'
 import { Eyebrow } from '@/components/Start/Eyebrow'
 
 const ITEMS = [
-  { src: '/images/start/scene-1.webp', title: 'گرم و طلایی', meta: 'بوکلهٔ کرم · چوب گردو', wide: true },
-  { src: '/images/start/scene-portrait.webp', title: 'مینیمال', meta: 'سفید استخوانی · بتن', wide: false },
-  { src: '/images/start/scene-3.webp', title: 'زیتونی', meta: 'دیوار سبز · کنفی', wide: true },
-  { src: '/images/start/room-warm.jpg', title: 'کلاسیک', meta: 'فرش ایرانی · مبل کرم', wide: false },
-  { src: '/images/start/scene-2.webp', title: 'سقف بلند', meta: 'نور سفید · بونسای', wide: true },
-  { src: '/images/start/scene-4.webp', title: 'مدرن کلاسیک', meta: 'جزئیات طلایی · ترمه', wide: true },
+  { src: '/images/start/mood-lounge.webp', title: 'گرم و پذیرا', meta: 'راحتی کرم · میز گرد گردو', wide: true },
+  { src: '/images/start/mood-daybed.webp', title: 'مینیمال', meta: 'دی‌بد · کتان سفید', wide: false },
+  { src: '/images/start/mood-lobby.webp', title: 'کلاسیک امروزی', meta: 'چوب گردو · طوسی ملایم', wide: true },
+  { src: '/images/start/mood-sideboard.webp', title: 'رنگ جسور', meta: 'کنسول سبز · نور استودیو', wide: false },
+  { src: '/images/start/mood-dining.webp', title: 'دور یک میز', meta: 'صندلی طوسی · نور شب', wide: true },
+  { src: '/images/start/mood-lounger.webp', title: 'خلوت شخصی', meta: 'صندلی راحتی · چوب تیره', wide: false },
 ]
 
 /**

@@ -6,10 +6,10 @@ import { cn } from '@/lib/utils'
 import { toFa } from '@/utils/format'
 
 const SCENES = [
-  { src: '/images/start/scene-1.webp', caption: 'بوکلهٔ کرم، نور عصر' },
-  { src: '/images/start/scene-3.webp', caption: 'دیوار زیتونی، آرامش گرم' },
-  { src: '/images/start/scene-4.webp', caption: 'کلاسیک مدرن، جزئیات طلایی' },
-  { src: '/images/start/scene-2.webp', caption: 'سقف بلند، نور سفید' },
+  { src: '/images/start/hero-1.webp', caption: 'نشیمن روشن · مبل ال با کوسن‌های کتان' },
+  { src: '/images/start/hero-2.webp', caption: 'عصر آرام · کاناپهٔ طوسی روشن، کوسن سبز' },
+  { src: '/images/start/hero-3.webp', caption: 'چسترفیلد · کلاسیکی که کهنه نمی‌شود' },
+  { src: '/images/start/hero-4.webp', caption: 'رو به باغ · خطوط ساده، پارچهٔ بافت‌دار' },
 ]
 
 const SCENE_MS = 6500
@@ -58,15 +58,16 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
     <section ref={root} aria-label="یاپراک گالری" className="relative isolate flex min-h-[max(560px,calc(100svh-3.5rem-var(--bottom-nav-h)-var(--action-bar-h,0px)))] flex-col overflow-hidden bg-[#1b1a16] text-white sm:min-h-[max(560px,calc(100svh-5rem-var(--bottom-nav-h)-var(--action-bar-h,0px)))] md:min-h-[max(560px,calc(100svh-5rem-var(--action-bar-h,0px)))]">
       <div data-hero-media className="absolute inset-0 -z-10">
         {SCENES.map((s, i) => (i <= reach || i === active) && (
-          <img
-            key={s.src}
-            src={s.src}
-            srcSet={`${s.src.replace('.webp', '-sm.webp')} 828w, ${s.src} 1280w`}
-            sizes="100vw"
-            alt=""
-            fetchPriority={i === 0 ? 'high' : 'low'}
-            className={cn('absolute inset-0 size-full object-cover transition-opacity duration-[1600ms] ease-out', i === active ? 'opacity-100' : 'opacity-0', !still && i === active && 'kenburns')}
-          />
+          // phones get their own, taller crop of the same photograph
+          <picture key={s.src}>
+            <source media="(max-width: 767px)" srcSet={s.src.replace('.webp', '-sm.webp')} />
+            <img
+              src={s.src}
+              alt=""
+              fetchPriority={i === 0 ? 'high' : 'low'}
+              className={cn('absolute inset-0 size-full object-cover transition-opacity duration-[1600ms] ease-out', i === active ? 'opacity-100' : 'opacity-0', !still && i === active && 'kenburns')}
+            />
+          </picture>
         ))}
       </div>
       <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/25 to-black/20" />
@@ -91,7 +92,7 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
             </span>
           ))}
         </h1>
-        <p data-hero-fade className="max-w-md text-body-lg text-white/80 sm:text-[18px]">یک عکس از اتاقتان کافی است.</p>
+        <p data-hero-fade className="max-w-md text-body-lg text-white/80 sm:text-[18px]">یک عکس از اتاقتان کافی است تا مبل را در نور و اندازهٔ واقعی آن ببینید.</p>
         <div data-hero-fade className="flex flex-col gap-3 sm:flex-row">
           <button type="button" onClick={onUpload} className="btn-luxe group inline-flex h-14 cursor-pointer items-center justify-center gap-3 rounded-full px-8 text-body font-bold text-white transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]">
             عکس اتاق را بگذارید

@@ -19,7 +19,7 @@ export function FinalCta({ onUpload }: { onUpload: () => void }) {
 
   return (
     <section ref={root} className="relative isolate mx-3 overflow-hidden rounded-[32px] sm:mx-6 lg:mx-10">
-      <img data-fc-img src="/images/start/scene-3.webp" alt="" loading="lazy" className="absolute inset-x-0 -top-[15%] -z-10 h-[130%] w-full object-cover" />
+      <img data-fc-img src="/images/start/cta.webp" alt="" loading="lazy" className="absolute inset-x-0 -top-[15%] -z-10 h-[130%] w-full object-cover" />
       <span aria-hidden className="absolute inset-0 -z-10 bg-black/45" />
       <div data-fc-copy className="flex min-h-[460px] flex-col items-center justify-center gap-6 px-6 py-20 text-center text-white sm:min-h-[560px]">
         <h2 className="text-[28px] font-bold leading-[1.5] sm:text-[40px]">اتاقتان منتظر است.</h2>

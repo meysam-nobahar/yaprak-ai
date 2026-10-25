@@ -338,3 +338,30 @@ Found with an automated end-to-end run (Playwright + axe, iPhone 13 and 1440 px 
 
 Checked and clean: no console errors, no failed requests, no horizontal overflow on 40 page visits; admin actions (add lead, note, owner, quote draft, product save, new product/fabric forms, settings tabs, search) work; server log has no errors. Tests: API 263, studio 31.
 Left as is on purpose: the faded words of the start-page sentence before they light up on scroll (axe flags them).
+
+
+## 2026-10-25: Catalog photography on the site (v1.20.0)
+
+- Photographs taken from the Tolica product catalog PDF (139 pages). The embedded JPEGs were extracted directly, and the CMYK images, which are stored inverted, were converted to sRGB. 21 shots were chosen, cropped by hand and saved as WebP in `public/images/start/` (1.4 MB in total).
+- Where each image is used:
+
+  | Image files | Where |
+  |---|---|
+  | `hero-1..4` (+ `-sm`, a taller crop for phones served through `<picture>`) | Hero |
+  | `statement` | `Statement` |
+  | `story-photo` / `story-taste` / `story-room` | The three steps |
+  | `mood-*` (6) | Inspiration gallery |
+  | `cta` | Final call to action |
+  | `auth-aside` | Sign-up dialog |
+  | `admin-login` | Admin sign-in |
+
+  The style cards on the profile page reuse these same images.
+- Copy rewritten to fit the new photographs:
+  - hero subline and scene captions
+  - the `Statement` sentence
+  - the three step texts
+  - gallery titles
+  - the fabric line
+  - the showroom line
+- The owner's room photos (`scene-*.webp`) were removed. The three sample rooms (`room-*.jpg`) stay, because a sample room has to be empty for the AI to place a sofa in it.
+- `index.html` preloads the first hero image for phone and desktop separately.

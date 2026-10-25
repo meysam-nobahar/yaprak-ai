@@ -150,7 +150,7 @@ export function LoginPage() {
       </div>
 
       <div data-anim="aside" className="relative hidden overflow-hidden lg:block">
-        <img src="/images/room-studio.jpg" alt="" className="absolute inset-0 size-full object-cover" />
+        <img src="/images/start/admin-login.webp" alt="" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-brand-green/80 via-brand-green/20 to-transparent" aria-hidden />
         <div className="absolute inset-x-12 bottom-12 flex max-w-md flex-col gap-3 text-white">
           <p className="text-h2 font-bold">هر مشتری، یک پروژه‌ی طراحی؛ همه‌چیز یک‌جا.</p>
