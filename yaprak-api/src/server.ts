@@ -35,6 +35,8 @@ import { registerWhatsAppGateway } from './routes/whatsapp'
 import { WhatsAppService } from './whatsapp/service'
 import { registerQuotesPublic } from './routes/quotes'
 import type { Storage } from './storage'
+import { AdminBotService } from './adminbot/service'
+import type { AdminBotDeps } from './adminbot/service'
 
 export interface AppDeps {
   config: Config
@@ -51,9 +53,12 @@ export interface AppDeps {
   messagingAdapter?: AdapterFactory
   /** Test hook: replaces the network call the payment gateway makes. */
   payFetch?: typeof fetch
+  /** Test hooks for the manager's assistant bot: the messenger client and the chat model. */
+  adminBotApi?: AdminBotDeps['apiFactory']
+  adminBotLlm?: AdminBotDeps['llmFactory']
 }
 
-export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; jobs: JobService; conversations: ConversationService; messaging: MessagingService }> {
+export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; jobs: JobService; conversations: ConversationService; messaging: MessagingService; adminBots: AdminBotService }> {
   const { config, db, storage } = deps
   const app = Fastify({ logger: deps.logger ?? false, trustProxy: true, bodyLimit: 1024 * 1024, logController: new LogController({ disableRequestLogging: true }) })
   // Log what matters (changes and failures), not the 2-second status polling of every open browser.
@@ -111,7 +116,20 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
   const chat = deps.chat ?? new DynamicChat(settings)
   const conversations = new ConversationService(db, settings, chat)
   const whatsapp = new WhatsAppService(db)
-  const ctx: Ctx = { config, db, storage, jobs, chat, settings, sms, otp, conversations, messaging, whatsapp }
+  // the bot reads and acts through the panel's own API, in-process, as the linked team member (same permissions, same logic)
+  const adminBots = new AdminBotService({
+    db, config, storage, jobs, settings,
+    apiFactory: deps.adminBotApi, llmFactory: deps.adminBotLlm, poll: config.NODE_ENV !== 'test',
+    callApi: async (adminId, method, url, body) => {
+      const role = db.users.get(adminId)?.role ?? 'support'
+      const token = app.jwt.sign({ sub: adminId, role }, { expiresIn: '2m' })
+      const res = await app.inject({ method, url, headers: { authorization: `Bearer ${token}` }, ...(body === undefined ? {} : { payload: body as object }) })
+      let parsed: unknown = res.body
+      try { parsed = res.json() } catch { /* not JSON */ }
+      return { status: res.statusCode, body: parsed }
+    },
+  })
+  const ctx: Ctx = { config, db, storage, jobs, chat, settings, sms, otp, conversations, messaging, whatsapp, adminBots }
   registerPublic(app, ctx)
   registerQuotesPublic(app, ctx)
   registerBookingsPublic(app, ctx)
@@ -123,6 +141,8 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
   registerMessaging(app, ctx)
   registerCategories(app, ctx)
   jobs.recover()
+  adminBots.start()
+  app.addHook('onClose', async () => adminBots.stop())
 
   // privacy promise: what a visitor who never signed up left behind is erased after the retention period (checked at start and every 6 hours)
   const sweep = () => void purgeGuestData(db, storage, settings.effective().ops.guestRetentionDays).catch((e) => app.log.error(e, 'guest data cleanup failed'))
@@ -133,5 +153,5 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
     app.addHook('onClose', async () => clearInterval(timer))
   }
 
-  return { app, jobs, conversations, messaging }
+  return { app, jobs, conversations, messaging, adminBots }
 }

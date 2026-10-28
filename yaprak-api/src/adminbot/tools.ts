@@ -1,0 +1,183 @@
+import type { ToolDefinition } from '../openrouter/client'
+import { CRM_STAGES } from '../contracts'
+
+/** How a tool reaches the panel's own API, as the linked team member (so the panel's permissions apply). */
+export interface InternalApi {
+  get(path: string): Promise<unknown>
+  send(method: 'POST' | 'PATCH', path: string, body: unknown): Promise<unknown>
+}
+
+/** What a tool can do besides the API: start a picture and show photos in the chat. */
+export interface ToolHost {
+  api: InternalApi
+  /** The last photo the manager sent in this chat (an upload id), if any. */
+  photoId?: string
+  /** Starts a preview; returns the job id. The result is sent to the chat when it is ready. */
+  generate(input: { photoId: string; productId: string; fabricId: string; customerId?: string; notes?: string }): Promise<string>
+  sendImage(url: string, caption?: string): Promise<void>
+}
+
+interface Tool {
+  def: ToolDefinition
+  /** Changes something or costs money: runs only after the manager presses "do it". */
+  confirm?: (args: Record<string, unknown>, host: ToolHost) => Promise<string>
+  run(args: Record<string, unknown>, host: ToolHost): Promise<unknown>
+}
+
+const fn = (name: string, description: string, properties: Record<string, unknown> = {}, required: string[] = []): ToolDefinition => ({
+  type: 'function',
+  function: { name, description, parameters: { type: 'object', properties, required, additionalProperties: false } },
+})
+
+const str = (description: string) => ({ type: 'string', description })
+const asText = (v: unknown, fallback = '') => (typeof v === 'string' ? v.trim() : fallback)
+const q = (v: unknown) => encodeURIComponent(asText(v))
+
+interface P { id: string; name: string; sku?: string; category?: string; collection?: string; status?: string; seats?: string; dimensions?: { width: number; depth: number; height: number }; compatibleFabrics?: string[]; images?: string[]; description?: string; commercial?: unknown }
+interface F { id: string; name: string; code?: string; hex?: string; collectionId?: string; textures?: string[]; properties?: unknown; commercial?: unknown }
+
+const match = (needle: string, ...hay: (string | undefined)[]) => {
+  const n = needle.toLowerCase().replace(/[\s‌]+/g, '')
+  return !n || hay.some((h) => h && h.toLowerCase().replace(/[\s‌]+/g, '').includes(n))
+}
+
+async function findProduct(api: InternalApi, id: string): Promise<P | undefined> {
+  const all = (await api.get('/api/admin/products')) as P[]
+  return all.find((p) => p.id === id)
+}
+async function findFabric(api: InternalApi, id: string): Promise<F | undefined> {
+  const all = (await api.get('/api/admin/fabrics')) as F[]
+  return all.find((f) => f.id === id)
+}
+async function customerName(api: InternalApi, id: string): Promise<string> {
+  const c = (await api.get(`/api/admin/crm/customers/${id}`).catch(() => null)) as { name?: string } | null
+  return c?.name ?? id
+}
+
+const STAGE_FA: Record<string, string> = { new: 'جدید', interested: 'علاقه‌مند', consultation: 'مشاوره', quotation: 'پیش‌فاکتور', purchase: 'خرید' }
+
+export const TOOLS: Record<string, Tool> = {
+  dashboard: {
+    def: fn('dashboard', 'Key numbers of the business for the last N days (new customers, previews built, consultation requests, accepted sales in toman, hot leads) plus recent activity.', { days: { type: 'integer', minimum: 1, maximum: 365, description: 'Period in days, default 7' } }),
+    run: (a, h) => h.api.get(`/api/admin/dashboard?days=${Number(a.days) || 7}`),
+  },
+  search_customers: {
+    def: fn('search_customers', 'Find customers in the CRM by name, phone number, product, fabric or tag. Empty query lists the most recent. Returns id, name, phone, sales stage, last activity, what they built.', { query: str('Name, phone or keyword (Persian or English)'), stage: { type: 'string', enum: [...CRM_STAGES], description: 'Only this sales stage' } }),
+    async run(a, h) {
+      const list = (await h.api.get(`/api/admin/crm/customers?query=${q(a.query)}${a.stage ? `&stage=${q(a.stage)}` : ''}`)) as Record<string, unknown>[]
+      return list.slice(0, 15).map(({ images: _i, notes: _n, ...c }) => c)
+    },
+  },
+  customer_details: {
+    def: fn('customer_details', "One customer's full file: contact details, city, sales stage, owner, tags, notes, timeline, previews they built (with image links), conversations.", { customer_id: str('Customer id from search_customers') }, ['customer_id']),
+    async run(a, h) {
+      const d = (await h.api.get(`/api/admin/crm/customers/${q(a.customer_id)}`)) as Record<string, unknown>
+      const timeline = Array.isArray(d.timeline) ? d.timeline.slice(0, 25) : d.timeline
+      return { ...d, timeline }
+    },
+  },
+  list_products: {
+    def: fn('list_products', 'Search the product catalog (sofas, chairs, tables...). Returns id, name, sku, category, collection, seats, size in cm, status, compatible fabric ids (empty = every fabric), internal price and stock if recorded.', { query: str('Name, sku or collection; empty = all') }),
+    async run(a, h) {
+      const all = (await h.api.get('/api/admin/products')) as P[]
+      return all.filter((p) => match(asText(a.query), p.name, p.sku, p.collection)).slice(0, 40).map((p) => ({ id: p.id, name: p.name, sku: p.sku, category: p.category, collection: p.collection, seats: p.seats, size: p.dimensions, status: p.status, fabrics: p.compatibleFabrics?.length ? p.compatibleFabrics : 'all', commercial: p.commercial }))
+    },
+  },
+  list_fabrics: {
+    def: fn('list_fabrics', 'Search fabrics by name, code (e.g. 8543) or colour word. Returns id, name, code, main colour hex, collection id, properties, internal price per metre if recorded.', { query: str('Name or code; empty = all') }),
+    async run(a, h) {
+      const all = (await h.api.get('/api/admin/fabrics')) as F[]
+      return all.filter((f) => match(asText(a.query), f.name, f.code, f.id)).slice(0, 40).map((f) => ({ id: f.id, name: f.name, code: f.code, hex: f.hex, collection: f.collectionId, properties: f.properties, commercial: f.commercial }))
+    },
+  },
+  show_product: {
+    def: fn('show_product', "Sends the product's photo to the chat with a short caption. Use when the manager wants to see a product.", { product_id: str('Product id') }, ['product_id']),
+    async run(a, h) {
+      const p = await findProduct(h.api, asText(a.product_id))
+      if (!p) return { error: 'product not found' }
+      const img = p.images?.[0]
+      if (img) await h.sendImage(img, `${p.name}${p.dimensions?.width ? ` · ${p.dimensions.width}×${p.dimensions.depth}×${p.dimensions.height} سانتی‌متر` : ''}`)
+      return { sent: Boolean(img), name: p.name }
+    },
+  },
+  show_fabric: {
+    def: fn('show_fabric', "Sends a close-up photo of the fabric to the chat.", { fabric_id: str('Fabric id') }, ['fabric_id']),
+    async run(a, h) {
+      const f = await findFabric(h.api, asText(a.fabric_id))
+      if (!f) return { error: 'fabric not found' }
+      const img = f.textures?.[0]
+      if (img) await h.sendImage(img, `${f.name}${f.code ? ` · ${f.code}` : ''}`)
+      return { sent: Boolean(img), name: f.name }
+    },
+  },
+  bookings: {
+    def: fn('bookings', 'Consultation bookings (requests for a visit or a call), newest first, with customer, date, branch and status.'),
+    async run(_a, h) {
+      const list = (await h.api.get('/api/admin/bookings')) as unknown[]
+      return Array.isArray(list) ? list.slice(0, 20) : list
+    },
+  },
+  quotes: {
+    def: fn('quotes', 'Quotes (pre-invoices) with customer, total, status and dates, newest first.'),
+    async run(_a, h) {
+      const list = (await h.api.get('/api/admin/quotes')) as unknown
+      return Array.isArray(list) ? list.slice(0, 20) : list
+    },
+  },
+  conversations: {
+    def: fn('conversations', 'Website chat conversations, especially the ones waiting for a person to answer.'),
+    async run(_a, h) {
+      const list = (await h.api.get('/api/admin/conversations')) as unknown
+      return Array.isArray(list) ? list.slice(0, 20) : list
+    },
+  },
+  recent_previews: {
+    def: fn('recent_previews', 'The latest "sofa in your room" previews built by customers or the team, with product, fabric, status and image links.'),
+    async run(_a, h) {
+      const list = (await h.api.get('/api/admin/projects')) as unknown
+      return Array.isArray(list) ? list.slice(0, 15) : list
+    },
+  },
+
+  /* ---------- changes: only after the manager confirms ---------- */
+
+  generate_preview: {
+    def: fn(
+      'generate_preview',
+      'Builds a photorealistic picture of a product, upholstered in a fabric, placed in a room photo. Uses the last photo the manager sent in this chat unless another upload id is given. Costs AI credit, so the manager confirms first. The finished picture is sent to the chat automatically.',
+      { product_id: str('Product id (from list_products)'), fabric_id: str('Fabric id (from list_fabrics)'), customer_id: str('Optional: file the picture with this customer'), notes: str('Optional placement notes in English or Persian, e.g. "against the window wall"') },
+      ['product_id', 'fabric_id'],
+    ),
+    async confirm(a, h) {
+      if (!h.photoId) throw new Error('NO_PHOTO')
+      const [p, f] = await Promise.all([findProduct(h.api, asText(a.product_id)), findFabric(h.api, asText(a.fabric_id))])
+      if (!p) throw new Error('محصول پیدا نشد.')
+      if (!f) throw new Error('پارچه پیدا نشد.')
+      const who = a.customer_id ? ` · در پروندهٔ ${await customerName(h.api, asText(a.customer_id))}` : ''
+      return `ساخت تصویر: «${p.name}» با پارچهٔ «${f.name}»${f.code ? ` (${f.code})` : ''} روی آخرین عکسی که فرستادید${who}.`
+    },
+    async run(a, h) {
+      if (!h.photoId) return { error: 'no room photo in this chat; ask the manager to send one' }
+      const job = await h.generate({ photoId: h.photoId, productId: asText(a.product_id), fabricId: asText(a.fabric_id), customerId: asText(a.customer_id) || undefined, notes: asText(a.notes) || undefined })
+      return { started: true, jobId: job }
+    },
+  },
+  add_customer_note: {
+    def: fn('add_customer_note', "Adds a note to a customer's file in the CRM (the manager confirms first).", { customer_id: str('Customer id'), text: str('The note, in Persian, up to 500 characters') }, ['customer_id', 'text']),
+    confirm: async (a, h) => `یادداشت برای ${await customerName(h.api, asText(a.customer_id))}: «${asText(a.text).slice(0, 200)}»`,
+    run: (a, h) => h.api.send('POST', `/api/admin/crm/customers/${q(a.customer_id)}/notes`, { text: asText(a.text).slice(0, 500) }).then(() => ({ ok: true })),
+  },
+  set_customer_stage: {
+    def: fn('set_customer_stage', "Moves a customer to another sales stage (the manager confirms first).", { customer_id: str('Customer id'), stage: { type: 'string', enum: [...CRM_STAGES], description: 'new, interested, consultation, quotation or purchase' } }, ['customer_id', 'stage']),
+    confirm: async (a, h) => `انتقال ${await customerName(h.api, asText(a.customer_id))} به مرحلهٔ «${STAGE_FA[asText(a.stage)] ?? asText(a.stage)}»`,
+    run: (a, h) => h.api.send('PATCH', `/api/admin/crm/customers/${q(a.customer_id)}`, { stage: asText(a.stage) }).then(() => ({ ok: true })),
+  },
+}
+
+export const TOOL_DEFS: ToolDefinition[] = Object.values(TOOLS).map((t) => t.def)
+
+/** A tool's result as text for the model, kept short enough for the context. */
+export function resultText(v: unknown, max = 7000): string {
+  const s = typeof v === 'string' ? v : JSON.stringify(v)
+  return s.length > max ? `${s.slice(0, max)}… (truncated)` : s
+}

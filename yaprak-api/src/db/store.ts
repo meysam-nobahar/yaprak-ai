@@ -8,6 +8,7 @@ import type { Booking } from '../bookings/types'
 import type { WaConfig, WaMessage } from '../whatsapp/service'
 import type { Quote, QuoteSettings } from '../quotes/types'
 import type { StudioScene } from '../studio/types'
+import type { AdminBotCode, AdminBotConfig, AdminBotLink, AdminBotPending, AdminBotThread } from '../adminbot/types'
 import type { AdminUser, ChatMessageRecord, Collection, Conversation, Customer, Fabric, GenerationJob, OtpRecord, Product, SmsLogEntry, Upload } from '../contracts'
 
 interface Data {
@@ -35,9 +36,14 @@ interface Data {
   waOutbox: WaMessage[]
   waConfig: WaConfig[]
   studioScenes: StudioScene[]
+  adminBots: AdminBotConfig[]
+  adminBotLinks: AdminBotLink[]
+  adminBotCodes: AdminBotCode[]
+  adminBotThreads: AdminBotThread[]
+  adminBotPending: AdminBotPending[]
 }
 
-const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [], otps: [], smsLog: [], conversations: [], messages: [], categories: [], channels: [], identities: [], linkTokens: [], quotes: [], quoteSettings: [], promptVersions: [], auditLog: [], bookings: [], waOutbox: [], waConfig: [], studioScenes: [] })
+const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [], otps: [], smsLog: [], conversations: [], messages: [], categories: [], channels: [], identities: [], linkTokens: [], quotes: [], quoteSettings: [], promptVersions: [], auditLog: [], bookings: [], waOutbox: [], waConfig: [], studioScenes: [], adminBots: [], adminBotLinks: [], adminBotCodes: [], adminBotThreads: [], adminBotPending: [] })
 
 export class Table<T extends { id: string }> {
   constructor(
@@ -102,6 +108,11 @@ export interface Db {
   waOutbox: Table<WaMessage>
   waConfig: Table<WaConfig>
   studioScenes: Table<StudioScene>
+  adminBots: Table<AdminBotConfig>
+  adminBotLinks: Table<AdminBotLink>
+  adminBotCodes: Table<AdminBotCode>
+  adminBotThreads: Table<AdminBotThread>
+  adminBotPending: Table<AdminBotPending>
   flush(): Promise<void>
 }
 
@@ -196,6 +207,11 @@ export async function createDb(file?: string): Promise<Db> {
     waOutbox: new Table(data.waOutbox, schedule),
     waConfig: new Table(data.waConfig, schedule),
     studioScenes: new Table(data.studioScenes, schedule),
+    adminBots: new Table(data.adminBots, schedule),
+    adminBotLinks: new Table(data.adminBotLinks, schedule),
+    adminBotCodes: new Table(data.adminBotCodes, schedule),
+    adminBotThreads: new Table(data.adminBotThreads, schedule),
+    adminBotPending: new Table(data.adminBotPending, schedule),
     async flush() {
       clearTimeout(timer)
       await write()

@@ -6,6 +6,7 @@ import { MockProvider } from '../src/generation/providers/mock'
 import type { ChatProvider } from '../src/chat/types'
 import type { ImageProvider } from '../src/generation/providers/types'
 import { buildApp } from '../src/server'
+import type { AppDeps } from '../src/server'
 import type { AdapterFactory } from '../src/messaging/service'
 import { normalizeMobile } from '../src/sms/mobile'
 import { MockSms } from '../src/sms/mock'
@@ -22,14 +23,14 @@ export function testConfig(over: Record<string, string> = {}): Config {
   } as NodeJS.ProcessEnv)
 }
 
-export async function makeApp(opts: { provider?: ImageProvider; sms?: SmsProvider; chat?: ChatProvider; config?: Record<string, string>; messagingAdapter?: AdapterFactory; payFetch?: typeof fetch } = {}) {
+export async function makeApp(opts: { provider?: ImageProvider; sms?: SmsProvider; chat?: ChatProvider; config?: Record<string, string>; messagingAdapter?: AdapterFactory; payFetch?: typeof fetch; adminBotApi?: AppDeps['adminBotApi']; adminBotLlm?: AppDeps['adminBotLlm'] } = {}) {
   const config = testConfig(opts.config)
   const db = await createDb()
   const storage = createMemoryStorage()
   const provider = opts.provider ?? new MockProvider(0)
   const sms = opts.sms ?? new MockSms()
-  const { app, jobs, conversations, messaging } = await buildApp({ config, db, storage, provider, sms, chat: opts.chat, backoffScale: 0.001, messagingAdapter: opts.messagingAdapter, payFetch: opts.payFetch })
-  return { app, jobs, db, storage, config, sms, conversations, messaging }
+  const { app, jobs, conversations, messaging, adminBots } = await buildApp({ config, db, storage, provider, sms, chat: opts.chat, backoffScale: 0.001, messagingAdapter: opts.messagingAdapter, payFetch: opts.payFetch, adminBotApi: opts.adminBotApi, adminBotLlm: opts.adminBotLlm })
+  return { app, jobs, db, storage, config, sms, conversations, messaging, adminBots }
 }
 
 export async function roomJpeg(width = 900, height = 600): Promise<Buffer> {

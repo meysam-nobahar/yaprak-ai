@@ -53,6 +53,34 @@ export interface ChatMessage {
   content: string | { type: 'text'; text: string }[] | ({ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } })[]
 }
 
+/** A message in a conversation where the model calls tools. */
+export type ToolChatMessage =
+  | ChatMessage
+  | { role: 'assistant'; content: string | null; tool_calls: { id: string; type: 'function'; function: { name: string; arguments: string } }[] }
+  | { role: 'tool'; tool_call_id: string; content: string }
+
+export interface ToolDefinition {
+  type: 'function'
+  function: { name: string; description: string; parameters: Record<string, unknown> }
+}
+
+export interface ToolChatRequest {
+  models: string[]
+  messages: ToolChatMessage[]
+  tools: ToolDefinition[]
+  maxTokens?: number
+  temperature?: number
+  signal?: AbortSignal
+  timeoutMs?: number
+}
+
+export interface ToolChatResult {
+  text: string
+  calls: { id: string; name: string; arguments: string }[]
+  model: string
+  costUsd?: number
+}
+
 export interface ChatRequest {
   /** First is preferred; the rest are tried by OpenRouter in order if it fails (provider down, rate limit, refusal). */
   models: string[]
@@ -196,6 +224,34 @@ export class OpenRouterClient {
     const content = json.choices?.[0]?.message?.content
     if (typeof content !== 'string' || !content.trim()) throw new OpenRouterError('NO_OUTPUT', 'empty answer')
     return content
+  }
+
+  /**
+   * One step of a conversation in which the model may call functions (OpenAI-style tools). Returns its text and the
+   * calls it wants made; the caller runs them and asks again with their results.
+   */
+  async chatWithTools(req: ToolChatRequest): Promise<ToolChatResult> {
+    const [first, ...rest] = req.models
+    const body = JSON.stringify({
+      ...(rest.length ? { models: req.models } : { model: first }),
+      max_tokens: req.maxTokens ?? 1200,
+      temperature: req.temperature ?? 0.4,
+      messages: req.messages,
+      ...(req.tools.length ? { tools: req.tools, tool_choice: 'auto' } : {}),
+    })
+    const res = await this.send('/chat/completions', { method: 'POST', headers: this.headers(), body }, withTimeout(req.signal, req.timeoutMs ?? 90_000))
+    const json = (await res.json().catch(() => ({}))) as {
+      model?: string
+      choices?: { message?: { content?: unknown; tool_calls?: { id?: string; function?: { name?: string; arguments?: string } }[] } }[]
+      usage?: { cost?: number }
+      error?: { code?: number; message?: string }
+    }
+    if (json.error) throw fromErrorBody(Number(json.error.code) || 502, json)
+    const msg = json.choices?.[0]?.message
+    const calls = (msg?.tool_calls ?? []).filter((c) => c.id && c.function?.name).map((c) => ({ id: c.id!, name: c.function!.name!, arguments: c.function!.arguments ?? '{}' }))
+    const text = typeof msg?.content === 'string' ? msg.content : ''
+    if (!text.trim() && calls.length === 0) throw new OpenRouterError('NO_OUTPUT', 'empty answer')
+    return { text, calls, model: json.model ?? first, costUsd: json.usage?.cost }
   }
 
   /** Text pieces as they arrive (Server-Sent Events). */

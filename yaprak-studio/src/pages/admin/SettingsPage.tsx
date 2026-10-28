@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Bell, Bot, CalendarClock, MessageCircle, ClipboardList, FileText, Gauge, MessageSquareText, Plug, SlidersHorizontal, Sparkles, Users } from 'lucide-react'
+import { Bell, Bot, BotMessageSquare, CalendarClock, MessageCircle, ClipboardList, FileText, Gauge, MessageSquareText, Plug, SlidersHorizontal, Sparkles, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { AdminPage } from '@/components/Admin/AdminPage'
 import { AiSettings } from '@/components/Admin/AiSettings'
 import { AuditPanel } from '@/components/Admin/AuditPanel'
 import { AssistantSettings } from '@/components/Admin/AssistantSettings'
+import { AssistantBotSettings } from '@/components/Admin/AssistantBotSettings'
 import { AuthSmsSettings } from '@/components/Admin/AuthSmsSettings'
 import { BookingPaymentSettings } from '@/components/Admin/BookingPaymentSettings'
 import { BotSettings } from '@/components/Admin/BotSettings'
@@ -39,6 +40,7 @@ export function SettingsPage() {
           <TabsTrigger value="ai" className="h-12 gap-2 px-5"><Sparkles className="size-4" aria-hidden /> هوش مصنوعی</TabsTrigger>
           <TabsTrigger value="assistant" className="h-12 gap-2 px-5"><Bot className="size-4" aria-hidden /> دستیار پاسخگو</TabsTrigger>
           <TabsTrigger value="bots" className="h-12 gap-2 px-5"><Plug className="size-4" aria-hidden /> ربات‌ها</TabsTrigger>
+          <TabsTrigger value="manager-bot" className="h-12 gap-2 px-5"><BotMessageSquare className="size-4" aria-hidden /> دستیار مدیر</TabsTrigger>
           <TabsTrigger value="models" className="h-12 gap-2 px-5"><SlidersHorizontal className="size-4" aria-hidden /> مدل‌ها و پرامپت</TabsTrigger>
           <TabsTrigger value="auth" className="h-12 gap-2 px-5"><MessageSquareText className="size-4" aria-hidden /> ورود و پیامک</TabsTrigger>
           <TabsTrigger value="audit" className="h-12 gap-2 px-5"><ClipboardList className="size-4" aria-hidden /> دسترسی و گزارش</TabsTrigger>
@@ -60,6 +62,8 @@ export function SettingsPage() {
         <TabsContent value="assistant"><AssistantSettings /></TabsContent>
 
         <TabsContent value="bots"><BotSettings /></TabsContent>
+
+        <TabsContent value="manager-bot"><AssistantBotSettings /></TabsContent>
 
         <TabsContent value="models"><ModelSettings /></TabsContent>
 

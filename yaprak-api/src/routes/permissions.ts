@@ -27,7 +27,7 @@ const under = (...prefixes: string[]) => (_m: string, path: string) => prefixes.
 const RULES: Rule[] = [
   {
     roles: ['admin'],
-    match: under('/api/admin/settings', '/api/admin/messaging', '/api/admin/openrouter', '/api/admin/prompt', '/api/admin/audit', '/api/admin/system', '/api/admin/assistant/prompt', '/api/admin/assistant/preview', '/api/admin/whatsapp/settings', '/api/admin/whatsapp/key'),
+    match: under('/api/admin/settings', '/api/admin/messaging', '/api/admin/openrouter', '/api/admin/prompt', '/api/admin/audit', '/api/admin/system', '/api/admin/assistant/prompt', '/api/admin/assistant/preview', '/api/admin/whatsapp/settings', '/api/admin/whatsapp/key', '/api/admin/assistant-bot'),
   },
   { roles: ['admin'], match: (m, p) => WRITE.has(m) && p.startsWith('/api/admin/team') },
   {

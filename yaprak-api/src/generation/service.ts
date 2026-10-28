@@ -64,7 +64,8 @@ export class JobService {
     this.pump()
   }
 
-  create(clientId: string, input: CreateGeneration, idempotencyKey?: string, customerId?: string): GenerationJob {
+  /** `staff`: the team's own work (the manager's bot): no free allowance and no daily cap. */
+  create(clientId: string, input: CreateGeneration, idempotencyKey?: string, customerId?: string, opts: { staff?: boolean } = {}): GenerationJob {
     const { db, config } = this.deps
 
     if (idempotencyKey) {
@@ -73,7 +74,7 @@ export class JobService {
     }
 
     const free = this.deps.freeGenerations?.()
-    if (!customerId && free !== undefined) {
+    if (!opts.staff && !customerId && free !== undefined) {
       // failed attempts do not use up the free allowance
       const used = db.generations.filter((j) => j.clientId === clientId && !j.customerId && j.status !== 'failed').length
       if (used >= free) throw signupRequired('پیش‌نمایش‌های رایگان شما تمام شد. برای ادامه، ثبت‌نام کنید.')
@@ -81,7 +82,7 @@ export class JobService {
 
     const since = Date.now() - 24 * 3600 * 1000
     const recent = db.generations.filter((j) => (customerId ? j.customerId === customerId : j.clientId === clientId) && Date.parse(j.createdAt) >= since).length
-    if (recent >= config.DAILY_GENERATIONS_PER_CLIENT) throw tooMany('سقف ساخت تصویر امروز شما پر شده است. فردا دوباره امتحان کنید.')
+    if (!opts.staff && recent >= config.DAILY_GENERATIONS_PER_CLIENT) throw tooMany('سقف ساخت تصویر امروز شما پر شده است. فردا دوباره امتحان کنید.')
 
     const upload = db.uploads.get(input.roomPhotoId)
     if (!upload || upload.scope !== 'room' || upload.clientId !== clientId) throw badRequest('ROOM_PHOTO_NOT_FOUND', 'عکس اتاق پیدا نشد. دوباره آن را بارگذاری کنید.')

@@ -399,3 +399,49 @@ Left as is on purpose: the faded words of the start-page sentence before they li
   - The editor chunk is about 1 MB (270 KB gzipped). It loads only on the studio page.
   - Draco-compressed GLB files need Google's decoder CDN, which may be blocked in Iran, so upload uncompressed GLB.
   - Neither guide method has been tested against the real image model yet.
+
+
+## 2026-10-28: Manager's AI assistant on Telegram and Bale (v1.22.0)
+
+### What it is
+- A private AI assistant for the owner (مدیر کل) in Telegram and Bale (`yaprak-api/src/adminbot/`).
+- It answers anything from its own knowledge, and reads live Yaprak data through tools:
+  - dashboard numbers
+  - customer search and full customer file
+  - products and fabrics, with photos
+  - bookings, quotes, website conversations and recent previews
+- It can make a change, but only after the "✓ انجام بده" button:
+  - build a picture from a room photo sent in the chat (the finished image comes back to the chat)
+  - add a customer note
+  - move a customer to another sales stage
+
+### How it works
+- **Tools go through the panel's own API**, in-process (`app.inject`) as the linked team member, so permissions, validation and audit stay the panel's.
+- **Tool calling:** a new `OpenRouterClient.chatWithTools` method.
+- **Default model:** Claude Sonnet 5.5; another can be chosen per bot.
+- **Long polling** (`getUpdates`) instead of a webhook, so nothing has to reach the server from outside.
+- **Telegram goes through a relay.** The server in Iran cannot reach `api.telegram.org`, so it uses a Cloudflare Worker in the owner's account; the panel shows its code and a step-by-step guide. The relay checks an `x-relay-key` header and forwards only Bot API paths.
+- **Bale** is reached directly.
+- **Security:**
+  - Linking uses a one-time code from the panel (15 minutes, stored as a hash), sent as `/start CODE`.
+  - Only private chats of an active owner account are answered.
+  - Tokens and the relay key are encrypted at rest.
+  - Settings live in Settings › دستیار مدیر (owner only).
+- **Building pictures:** the bot's images use `JobService.create(..., { staff: true })`, which skips the free allowance and the daily cap. Photos are saved as room uploads of `staff-bot`, which the guest clean-up never touches. When the manager names a customer, the picture is filed with that customer.
+- **Storage:** new tables `adminBots`, `adminBotLinks`, `adminBotCodes`, `adminBotThreads` (short history) and `adminBotPending` (proposed changes, 30 minutes).
+
+### Tests
+- `test/adminbot.test.ts`:
+  - linking (wrong code, single-use code)
+  - strangers are ignored
+  - relay URL and key are used
+  - the reply is built from a tool result
+  - photo → proposal → nothing built until the button → built and sent
+  - cancel
+  - owner-only permission
+  - tool-loop limit
+- API: 278 tests.
+
+### Open
+- Voice messages are not understood yet.
+- Not tried against a real Telegram relay or Bale bot from the production server.
