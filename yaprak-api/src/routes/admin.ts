@@ -16,6 +16,7 @@ import { registerBookingsAdmin } from './bookings'
 import { registerWhatsAppAdmin } from './whatsapp'
 import { registerQuotesAdmin } from './quotes'
 import { registerStaffPreview } from './staff-preview'
+import { registerStudio } from '../studio/routes'
 import { registerOpsAdmin } from './ops'
 import { auditHook, recordAudit } from '../audit'
 import { maskMobile } from '../sms/mobile'
@@ -117,6 +118,7 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
     registerBookingsAdmin(admin, ctx)
     registerWhatsAppAdmin(admin, ctx)
     registerStaffPreview(admin, ctx)
+    registerStudio(admin, ctx)
     registerOpsAdmin(admin, ctx)
 
     /* products */

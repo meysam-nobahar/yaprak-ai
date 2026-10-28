@@ -88,7 +88,7 @@ export function registerPublic(app: FastifyInstance, { config, db, storage, jobs
   app.get<{ Params: { '*': string } }>('/files/*', async (req, reply) => {
     const key = req.params['*']
     const data = await storage.get(key)
-    const type = key.endsWith('.png') ? 'image/png' : key.endsWith('.webp') ? 'image/webp' : 'image/jpeg'
+    const type = key.endsWith('.png') ? 'image/png' : key.endsWith('.webp') ? 'image/webp' : key.endsWith('.glb') ? 'model/gltf-binary' : 'image/jpeg'
     return reply.header('content-type', type).header('cache-control', 'private, max-age=3600').header('x-content-type-options', 'nosniff').send(data)
   })
 }

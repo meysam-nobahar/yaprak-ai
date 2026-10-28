@@ -365,3 +365,37 @@ Left as is on purpose: the faded words of the start-page sentence before they li
   - the showroom line
 - The owner's room photos (`scene-*.webp`) were removed. The three sample rooms (`room-*.jpg`) stay, because a sample room has to be empty for the AI to place a sofa in it.
 - `index.html` preloads the first hero image for phone and desktop separately.
+
+
+## 2026-10-28: Admin layout studio (v1.21.0)
+
+- New admin page **استودیوی چیدمان** (`/admin/studio`, `/admin/studio/:id`). The team arranges up to 6 products in 3D (three.js, react-three-fiber, drei) and then has the AI render a real photograph of the arrangement.
+- What a scene sits on, chosen when the scene is created:
+  - a new room photo, uploaded
+  - a room photo the customer already sent
+  - an empty studio with a light, warm or stone backdrop
+- Editing a scene:
+  - Pieces are dragged across the floor and turned with a handle (Shift snaps to 15°). They can be mirrored, duplicated and deleted.
+  - Keyboard: Q / E turn, the arrow keys move, Delete removes.
+  - Each piece gets its own fabric.
+  - The camera has a height, a tilt, a lens and a turn. A perspective floor grid (1 m cells) helps line the camera up with the photo.
+  - Scenes save automatically.
+- How each piece is drawn:
+  - A product with no 3D model gets a simple volume built from its dimensions: a sofa or chair has a back and arms; a sofa 130 cm deep or more is drawn as an L-shape; a table gets a top and legs; storage is a box on legs.
+  - A product can carry a GLB model, uploaded from the product form (`ModelField`, up to 10 MB, checked server-side as glTF v2). The model is stretched to the product's real width, depth and height.
+- Rendering:
+  - The page captures a guide image at the photo's own pixel size, in one of two methods the team chooses: **grey volumes** or **flat colour silhouettes**.
+  - It also measures, for each piece, its box in the picture, which way it faces relative to the camera, and how far it is from the camera.
+  - The server builds a multi-piece prompt (`studio-v1.0.0`). It names each piece's region and colour, orders the pieces front to back, and attaches each piece's reference photos plus one fabric close-up while staying within the model's 14 images.
+  - Renders run in the existing job queue (`JobService.createStudio`) under a `staff-` client id, so the guest clean-up never touches them.
+- What can be done with a render:
+  - file it in the customer's record (it shows in the CRM previews)
+  - download it
+  - add it to a product's gallery (managers and admins only)
+- The CRM customer panel has a «چیدمان سه‌بعدی در استودیو» button that opens a new scene for that customer.
+- The offline mock provider draws one block per piece where the prompt places it, so the whole flow runs without a key.
+- Tests: `test/studio.test.ts` (9 tests), covering scenes, renders on a room and on a stage, filing with a customer, the gallery, GLB checks, permissions, and the prompt's numbering, regions and facing. The browser walkthrough was run on a room scene and a stage scene.
+- Open:
+  - The editor chunk is about 1 MB (270 KB gzipped). It loads only on the studio page.
+  - Draco-compressed GLB files need Google's decoder CDN, which may be blocked in Iran, so upload uncompressed GLB.
+  - Neither guide method has been tested against the real image model yet.

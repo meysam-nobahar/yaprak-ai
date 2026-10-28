@@ -7,7 +7,7 @@ import { sanitizeNotes } from '../lib/sanitize'
 /** Bump on ANY wording change of the built-in template so results can be compared per prompt version. */
 export const PROMPT_VERSION = 'v2.2.0'
 
-export type ImageRole = 'room' | 'product' | 'fabric'
+export type ImageRole = 'room' | 'product' | 'fabric' | 'guide'
 
 export interface PromptInput {
   product: GenerationSnapshot['product']

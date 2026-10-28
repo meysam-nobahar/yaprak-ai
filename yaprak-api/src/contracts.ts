@@ -40,6 +40,8 @@ export const ProductSchema = z.object({
   images: z.array(z.string()).default([]),
   referenceImages: z.array(z.string()).default([]),
   commercial: CommercialSchema.optional(),
+  /** A 3D model (binary glTF) for the layout studio; without one the studio builds a simple volume from the dimensions. */
+  model3d: z.object({ url: z.string().regex(/^\/files\/models\/[\w-]+\.glb$/) }).optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })
@@ -112,7 +114,7 @@ export const UploadSchema = z.object({
   height: z.number(),
   mime: z.string(),
   size: z.number(),
-  scope: z.enum(['room', 'catalog']),
+  scope: z.enum(['room', 'catalog', 'studio']),
   clientId: z.string().optional(),
   createdAt: z.string(),
 })
@@ -188,6 +190,8 @@ export interface GenerationJob {
   requestedModel?: string
   /** The job this one repeats (an admin pressed "run again"). */
   rerunOf?: string
+  /** Set for a render from the layout studio: several pieces placed by a team member, drawn from a guide image. */
+  studio?: import('./studio/types').StudioJobInfo
 }
 
 /* ---------- auth ---------- */

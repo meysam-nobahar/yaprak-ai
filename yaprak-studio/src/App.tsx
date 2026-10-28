@@ -33,6 +33,8 @@ const PublicQuotePage = page(() => import('./pages/PublicQuotePage'), 'PublicQuo
 const HealthPage = page(() => import('./pages/admin/HealthPage'), 'HealthPage')
 const TermsPage = page(() => import('./pages/customer/LegalPage'), 'TermsPage')
 const PrivacyPage = page(() => import('./pages/customer/LegalPage'), 'PrivacyPage')
+const AdminStudioPage = page(() => import('./pages/admin/StudioPage'), 'StudioPage')
+const StudioEditorPage = page(() => import('./pages/admin/StudioEditorPage'), 'StudioEditorPage')
 const SettingsPage = page(() => import('./pages/admin/SettingsPage'), 'SettingsPage')
 
 /** New route = new page: start at the top instead of inheriting the previous scroll position. */
@@ -75,6 +77,8 @@ function App() {
             <Route path="fabrics" element={<FabricsPage />} />
             <Route path="collections" element={<CollectionsPage />} />
             <Route path="projects" element={<ProjectsPage />} />
+            <Route path="studio" element={<AdminStudioPage />} />
+            <Route path="studio/:id" element={<StudioEditorPage />} />
             <Route path="quotes" element={<QuotesPage />} />
             <Route path="bookings" element={<BookingsPage />} />
             <Route path="health" element={<HealthPage />} />

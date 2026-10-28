@@ -7,6 +7,7 @@ import type { AuditEntry, PromptVersion } from '../audit/types'
 import type { Booking } from '../bookings/types'
 import type { WaConfig, WaMessage } from '../whatsapp/service'
 import type { Quote, QuoteSettings } from '../quotes/types'
+import type { StudioScene } from '../studio/types'
 import type { AdminUser, ChatMessageRecord, Collection, Conversation, Customer, Fabric, GenerationJob, OtpRecord, Product, SmsLogEntry, Upload } from '../contracts'
 
 interface Data {
@@ -33,9 +34,10 @@ interface Data {
   bookings: Booking[]
   waOutbox: WaMessage[]
   waConfig: WaConfig[]
+  studioScenes: StudioScene[]
 }
 
-const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [], otps: [], smsLog: [], conversations: [], messages: [], categories: [], channels: [], identities: [], linkTokens: [], quotes: [], quoteSettings: [], promptVersions: [], auditLog: [], bookings: [], waOutbox: [], waConfig: [] })
+const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [], otps: [], smsLog: [], conversations: [], messages: [], categories: [], channels: [], identities: [], linkTokens: [], quotes: [], quoteSettings: [], promptVersions: [], auditLog: [], bookings: [], waOutbox: [], waConfig: [], studioScenes: [] })
 
 export class Table<T extends { id: string }> {
   constructor(
@@ -99,6 +101,7 @@ export interface Db {
   bookings: Table<Booking>
   waOutbox: Table<WaMessage>
   waConfig: Table<WaConfig>
+  studioScenes: Table<StudioScene>
   flush(): Promise<void>
 }
 
@@ -192,6 +195,7 @@ export async function createDb(file?: string): Promise<Db> {
     bookings: new Table(data.bookings, schedule),
     waOutbox: new Table(data.waOutbox, schedule),
     waConfig: new Table(data.waConfig, schedule),
+    studioScenes: new Table(data.studioScenes, schedule),
     async flush() {
       clearTimeout(timer)
       await write()

@@ -25,6 +25,7 @@ export const readProduct = (p: WireProduct): Product => ({
   ...p,
   images: (p.images ?? []).map(showUrl),
   referenceImages: (p.referenceImages ?? []).map(showUrl),
+  model3d: p.model3d ? { url: showUrl(p.model3d.url) } : undefined,
   createdAt: new Date(p.createdAt),
   updatedAt: new Date(p.updatedAt),
 })
@@ -41,7 +42,7 @@ export const readCollection = (c: WireCollection): FabricCollection => ({ ...c, 
 
 export const writeProduct = (p: Partial<Product>) => {
   const { id: _id, createdAt: _c, updatedAt: _u, ...rest } = p
-  return { ...rest, images: (p.images ?? []).map(storeUrl), referenceImages: (p.referenceImages ?? []).map(storeUrl) }
+  return { ...rest, images: (p.images ?? []).map(storeUrl), referenceImages: (p.referenceImages ?? []).map(storeUrl), model3d: p.model3d ? { url: storeUrl(p.model3d.url) } : undefined }
 }
 
 export const writeFabric = (f: Partial<Fabric>) => {

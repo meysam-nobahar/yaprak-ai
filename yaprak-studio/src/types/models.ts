@@ -37,6 +37,8 @@ export interface Product {
   images?: string[];
   referenceImages?: string[];
   commercial?: Commercial;
+  /** A 3D model (binary glTF) for the layout studio; without one the studio builds a simple volume from the dimensions. */
+  model3d?: { url: string };
   createdAt: Date;
   updatedAt: Date;
 }

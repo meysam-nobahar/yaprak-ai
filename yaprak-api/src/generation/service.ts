@@ -11,6 +11,8 @@ import type { SettingsService } from '../settings'
 import { effectiveDimensions, resolveGuidance } from '../catalog/categories'
 import { analyzeRoom } from './analysis'
 import { buildPrompt } from './prompts'
+import { allocateStudioReferences, buildStudioPrompt } from '../studio/prompt'
+import type { StudioJobInfo } from '../studio/types'
 import { ProviderError } from './providers/types'
 import type { ImageProvider, ProviderImage } from './providers/types'
 
@@ -110,6 +112,29 @@ export class JobService {
     return job
   }
 
+  /**
+   * A render from the layout studio. The team's own work: no free allowance or daily cap, and the client id starts with
+   * "staff-" so the guest clean-up never touches it. The first piece stands in for the job's product in lists.
+   */
+  createStudio(opts: { clientId: string; customerId?: string; base: { id: string; url: string }; info: StudioJobInfo }): GenerationJob {
+    const first = opts.info.pieces[0]
+    if (!first) throw badRequest('NO_PIECES', 'چیدمان خالی است.')
+    const fabric = first.fabric ?? { id: '', name: 'بدون پارچه', hex: '#BFBFBF', properties: { durability: 3, lightness: 3, warmth: 3 }, images: [] }
+    const job: GenerationJob = {
+      id: `gen_${randomUUID().replace(/-/g, '').slice(0, 20)}`,
+      clientId: opts.clientId, customerId: opts.customerId, status: 'queued', stage: 'queued', progress: PROGRESS.queued,
+      input: { roomPhotoId: opts.base.id, productId: first.product.id, fabricId: fabric.id },
+      roomPhotoUrl: opts.base.url,
+      snapshot: { product: first.product, guidance: first.guidance, fabric },
+      studio: opts.info,
+      result: null, error: null, attempts: 0, createdAt: new Date().toISOString(),
+    }
+    this.deps.db.generations.upsert(job)
+    this.queue.push(job.id)
+    this.pump()
+    return job
+  }
+
   get(id: string, clientId?: string): GenerationJob {
     const job = this.deps.db.generations.get(id)
     if (!job || (clientId && job.clientId !== clientId)) throw notFound('درخواست پیدا نشد.')
@@ -169,18 +194,22 @@ export class JobService {
 
       // the model decides how many photos fit; the prompt is written for exactly the photos that are sent
       const { maxReferences } = await (provider.limits?.() ?? Promise.resolve({ maxReferences: 14 })).catch(() => ({ maxReferences: 3 }))
-      const share = allocateReferences(maxReferences)
       const images: ProviderImage[] = [{ role: 'room', mime: 'image/jpeg', data: roomBytes }]
-      const productCount = await this.attach(images, 'product', job.snapshot.product.images, share.product, assets)
-      const fabricCount = await this.attach(images, 'fabric', job.snapshot.fabric.images, share.fabric, assets)
-
       const effective = this.deps.settings?.effective()
-      const or = effective?.openrouter
-      const roomAnalysis = or ? await analyzeRoom(roomBytes, 'image/jpeg', this.deps.settings!.openrouter(), { enabled: or.analysisEnabled, model: or.analysisModel }, { name: job.snapshot.product.name, dimensions: effectiveDimensions(job.snapshot.product, job.snapshot.guidance) }, job.snapshot.guidance?.existing) : ''
-      const prompt = buildPrompt({
-        product: job.snapshot.product, guidance: job.snapshot.guidance, fabric: job.snapshot.fabric, productImageCount: productCount, fabricImageCount: fabricCount,
-        notes: job.input.notes, profile: job.input.profile, roomAnalysis,
-      }, effective?.promptTemplate)
+      let prompt: { text: string; version: string }
+      if (job.studio) {
+        prompt = await this.studioRequest(job.studio, images, maxReferences, assets)
+      } else {
+        const share = allocateReferences(maxReferences)
+        const productCount = await this.attach(images, 'product', job.snapshot.product.images, share.product, assets)
+        const fabricCount = await this.attach(images, 'fabric', job.snapshot.fabric.images, share.fabric, assets)
+        const or = effective?.openrouter
+        const roomAnalysis = or ? await analyzeRoom(roomBytes, 'image/jpeg', this.deps.settings!.openrouter(), { enabled: or.analysisEnabled, model: or.analysisModel }, { name: job.snapshot.product.name, dimensions: effectiveDimensions(job.snapshot.product, job.snapshot.guidance) }, job.snapshot.guidance?.existing) : ''
+        prompt = buildPrompt({
+          product: job.snapshot.product, guidance: job.snapshot.guidance, fabric: job.snapshot.fabric, productImageCount: productCount, fabricImageCount: fabricCount,
+          notes: job.input.notes, profile: job.input.profile, roomAnalysis,
+        }, effective?.promptTemplate)
+      }
 
       this.update(id, { requestedModel: this.deps.settings?.effective().openrouter.imageModel })
       this.setStage(id, 'composing')
@@ -220,6 +249,22 @@ export class JobService {
       }
       this.update(id, { status: 'failed', stage: 'done', progress: PROGRESS.done, finishedAt: new Date().toISOString(), error: { code: err.code, message: failureMessage(err.code), detail: err.message.slice(0, 300) } })
     }
+  }
+
+  /** The guide image, then each piece's photos and fabric, and a prompt written for exactly what was attached. */
+  private async studioRequest(info: StudioJobInfo, images: ProviderImage[], maxReferences: number, assets: { storage: Storage; assetsDir: string }) {
+    const guide = await loadImageByUrl(info.guideUrl, assets).catch(() => {
+      throw new ProviderError('INVALID_REQUEST', 'layout guide missing')
+    })
+    images.push({ role: 'guide', mime: 'image/jpeg', data: guide })
+    const share = allocateStudioReferences(info.pieces, maxReferences)
+    const counts: { product: number; fabric: number }[] = []
+    for (const [i, piece] of info.pieces.entries()) {
+      const product = await this.attach(images, 'product', piece.product.images, share[i].product, assets)
+      const fabric = piece.fabric ? await this.attach(images, 'fabric', piece.fabric.images, share[i].fabric, assets) : 0
+      counts.push({ product, fabric })
+    }
+    return buildStudioPrompt({ info, counts })
   }
 
   /** Loads up to `limit` reference images; missing files are skipped instead of failing the job. */

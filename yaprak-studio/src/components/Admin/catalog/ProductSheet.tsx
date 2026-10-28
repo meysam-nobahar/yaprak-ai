@@ -4,6 +4,7 @@ import { Archive, Dices } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { ImageUploader } from '@/components/Admin/ImageUploader'
+import { ModelField } from '@/components/Admin/studio/ModelField'
 import { TagInput } from '@/components/Admin/TagInput'
 import { Segmented } from '@/components/Customer/ChoiceChips'
 import { Button } from '@/components/ui/button'
@@ -74,6 +75,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
   const [compatible, setCompatible] = useState<string[]>([])
   const [images, setImages] = useState<string[]>([])
   const [refs, setRefs] = useState<string[]>([])
+  const [model3d, setModel3d] = useState('')
   const [errors, setErrors] = useState<Errors>({})
   const [pending, setPending] = useState(false)
 
@@ -81,9 +83,9 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
   const [commercial, setCommercial] = useState<NonNullable<Product['commercial']>>({})
   const baseline = useMemo(() => {
     const d = product?.dimensions
-    return JSON.stringify([product?.name ?? '', product?.sku ?? '', product?.category ?? 'sofa', product?.categoryId ?? '', product?.collection ?? '', product?.seats ?? '', product?.description ?? '', product?.aiNotes ?? '', d?.width ? toFa(d.width) : '', d?.depth ? toFa(d.depth) : '', d?.height ? toFa(d.height) : '', product?.tags ?? [], product?.status === 'active' ? 'active' : 'draft', !product || product.compatibleFabrics.length === 0, product?.compatibleFabrics ?? [], product?.images ?? [], product?.referenceImages ?? [], product?.commercial ?? {}])
+    return JSON.stringify([product?.name ?? '', product?.sku ?? '', product?.category ?? 'sofa', product?.categoryId ?? '', product?.collection ?? '', product?.seats ?? '', product?.description ?? '', product?.aiNotes ?? '', d?.width ? toFa(d.width) : '', d?.depth ? toFa(d.depth) : '', d?.height ? toFa(d.height) : '', product?.tags ?? [], product?.status === 'active' ? 'active' : 'draft', !product || product.compatibleFabrics.length === 0, product?.compatibleFabrics ?? [], product?.images ?? [], product?.referenceImages ?? [], product?.commercial ?? {}, product?.model3d?.url ?? ''])
   }, [product])
-  const dirty = open && JSON.stringify([name, sku, category, categoryId, collection, seats, description, aiNotes, dims.width, dims.depth, dims.height, tags, published, allFabrics, compatible, images, refs, commercial]) !== baseline
+  const dirty = open && JSON.stringify([name, sku, category, categoryId, collection, seats, description, aiNotes, dims.width, dims.depth, dims.height, tags, published, allFabrics, compatible, images, refs, commercial, model3d]) !== baseline
   const requestOpen = (next: boolean) => { if (!next && dirty && !pending) setAsking(true); else onOpenChange(next) }
 
   useEffect(() => {
@@ -94,7 +96,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
     setDims({ width: d?.width ? toFa(d.width) : '', depth: d?.depth ? toFa(d.depth) : '', height: d?.height ? toFa(d.height) : '' })
     setTags(product?.tags ?? []); setPublished(product?.status === 'active' ? 'active' : 'draft')
     setAllFabrics(!product || product.compatibleFabrics.length === 0); setCompatible(product?.compatibleFabrics ?? [])
-    setImages(product?.images ?? []); setRefs(product?.referenceImages ?? []); setCommercial(product?.commercial ?? {}); setErrors({})
+    setImages(product?.images ?? []); setRefs(product?.referenceImages ?? []); setCommercial(product?.commercial ?? {}); setModel3d(product?.model3d?.url ?? ''); setErrors({})
   }, [open, product])
 
   const byCollection = useMemo(() => {
@@ -123,6 +125,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
         dimensions: w > 0 ? { width: w, depth: parseNumber(dims.depth), height: parseNumber(dims.height) } : undefined,
         status: product?.status === 'archived' ? 'archived' : published,
         compatibleFabrics: allFabrics ? [] : compatible, images, referenceImages: refs, commercial: Object.keys(commercial).length ? commercial : undefined,
+        model3d: model3d ? { url: model3d } : undefined,
       })
       onSaved(saved)
       onOpenChange(false)
@@ -191,6 +194,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
           <section className="flex flex-col gap-6" aria-label="تصاویر">
             <ImageUploader label="گالری محصول" value={images} onChange={setImages} max={10} hint="عکس اول در کارت محصول نمایش داده می‌شود. عکس‌ها را می‌کشید و رها می‌کنید یا انتخاب می‌کنید." />
             <ImageUploader label="تصاویر مرجع برای تولید تصویر" value={refs} onChange={setRefs} max={6} cover={false} hint="مبل از روبه‌رو و از یک زاویه‌ی کمی کج، با پس‌زمینه‌ی ساده و نور یکنواخت. هرچه واضح‌تر باشد، مبل در عکس اتاق دقیق‌تر ساخته می‌شود." />
+            <ModelField value={model3d} onChange={setModel3d} />
           </section>
 
           <Separator />

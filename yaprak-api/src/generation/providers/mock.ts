@@ -30,6 +30,20 @@ export class MockProvider implements ImageProvider {
     const hex = /main colour (#[0-9A-Fa-f]{6})/.exec(req.prompt)?.[1] ?? '#8A8F7A'
     const { width = 1024, height = 768 } = await sharp(room.data).metadata()
 
+    // a studio render: one block per piece, where the prompt says it stands, in its fabric colour
+    if (req.images.some((i) => i.role === 'guide')) {
+      const blocks = req.prompt.split(/\n(?=\d+\. ")/).slice(1).map((part) => {
+        const m = /spanning (\d+)-(\d+)% from the left edge and (\d+)-(\d+)% from the top/.exec(part)
+        const c = /main colour (#[0-9A-Fa-f]{6})/.exec(part)?.[1] ?? '#8A8F7A'
+        if (!m) return ''
+        const [x0, x1, y0, y1] = m.slice(1).map(Number)
+        return `<rect x="${(x0 / 100) * width}" y="${(y0 / 100) * height}" width="${((x1 - x0) / 100) * width}" height="${((y1 - y0) / 100) * height}" rx="${width * 0.012}" fill="${c}" stroke="rgba(0,0,0,0.25)"/>`
+      })
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${blocks.join('')}</svg>`
+      const image = await sharp(room.data).composite([{ input: Buffer.from(svg), top: 0, left: 0 }]).jpeg({ quality: 90 }).toBuffer()
+      return { image, mime: 'image/jpeg', model: 'mock-compositor' }
+    }
+
     const w = Math.round(width * 0.56)
     const h = Math.round(height * 0.3)
     const x = Math.round((width - w) / 2)
