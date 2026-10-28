@@ -17,7 +17,14 @@ export interface AssistantBotView {
   links: { id: string; adminName: string; username: string | null; displayName: string | null; linkedAt: string; lastSeenAt: string }[]
 }
 
+export interface AssistantNotebook {
+  memories: { id: string; text: string; createdAt: string }[]
+  reminders: { id: string; text: string; dueAt: string; repeat: 'none' | 'daily' | 'weekly' | 'monthly' }[]
+  links: { id: string; channel: BotChannel; briefTime: string | null; alerts: boolean }[]
+}
+
 export interface AssistantBotState {
+  notebook: AssistantNotebook
   bots: AssistantBotView[]
   models: { id: string; label: string; note: string }[]
   defaultModel: string
@@ -38,4 +45,7 @@ export const assistantBotService = {
   save: (id: BotChannel, patch: AssistantBotPatch) => apiFetch<AssistantBotView>(`/api/admin/assistant-bot/${id}`, { method: 'PUT', json: patch }),
   code: () => apiFetch<{ code: string; expiresAt: string; telegram: string | null; bale: string | null }>('/api/admin/assistant-bot/code', { method: 'POST' }),
   unlink: (linkId: string) => apiFetch(`/api/admin/assistant-bot/links/${linkId}`, { method: 'DELETE' }),
+  forget: (id: string) => apiFetch(`/api/admin/assistant-bot/memories/${id}`, { method: 'DELETE' }),
+  cancelReminder: (id: string) => apiFetch(`/api/admin/assistant-bot/reminders/${id}`, { method: 'DELETE' }),
+  schedule: (patch: { briefTime?: string | null; alerts?: boolean }) => apiFetch<AssistantNotebook>('/api/admin/assistant-bot/schedule', { method: 'PUT', json: patch }),
 }

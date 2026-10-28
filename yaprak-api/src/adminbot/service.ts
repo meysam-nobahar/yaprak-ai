@@ -7,7 +7,7 @@ import type { JobService } from '../generation/service'
 import { badRequest, notFound } from '../lib/errors'
 import { normalizeUpload } from '../lib/image'
 import { decryptSecret, encryptSecret } from '../messaging/secret'
-import { isChatModel } from '../openrouter/catalog'
+import { botModel } from './models'
 import type { SettingsService } from '../settings'
 import { loadImageByUrl } from '../storage'
 import type { Storage } from '../storage'
@@ -17,7 +17,9 @@ import { BotApi, BotApiError, DEFAULT_BASE } from './botapi'
 import type { BotApiOptions, BotChannel, BotMessage, BotUpdate } from './botapi'
 import { TOOLS } from './tools'
 import type { InternalApi, ToolHost } from './tools'
-import type { AdminBotConfig, AdminBotPending, AdminBotThread } from './types'
+import type { AdminBotConfig, AdminBotLink, AdminBotPending, AdminBotReminder, AdminBotThread } from './types'
+import { atTehran, faMoment, nextDue, tehran } from './time'
+import type { BotLocal } from './tools'
 
 export const DEFAULT_ADMIN_MODEL = 'anthropic/claude-sonnet-5.5'
 export const ADMIN_BOT_CHANNELS: BotChannel[] = ['telegram', 'bale']
@@ -30,15 +32,26 @@ const sha = (s: string) => createHash('sha256').update(s).digest('hex')
 const iso = () => new Date().toISOString()
 
 const HELP = `من دستیار هوشمند یاپراک هستم. هر سؤالی دارید بپرسید یا کاری بخواهید، مثلاً:
+• «امروز چه کارهایی مونده؟»
 • «امروز چند مشتری جدید داشتیم؟»
 • «پروندهٔ خانم احمدی رو بیار»
 • «پارچه‌های طوسی رو نشونم بده»
 • عکس اتاق بفرستید و بنویسید: «مبل چیلان با پارچهٔ ۸۵۴۳ بساز»
 • «یه کپشن اینستاگرام برای مبل لانا بنویس»
+• «شنبه ساعت ۱۰ یادم بنداز به خانم احمدی زنگ بزنم»
+• «یادت باشه تأمین‌کنندهٔ پارچه‌های مخمل آقای رضاییه»
+• «هر روز ساعت ۹ گزارش صبح بفرست» · «رزرو و مشتری تازه رو خبرم کن»
+• «به سارا تو واتس‌اپ بگو پیش‌فاکتورش آماده‌ست»
 
 فرمان‌ها:
+/brief گزارش همین حالا
+/reminders یادآوری‌ها
+/memory چیزهایی که به خاطر سپرده‌ام
 /new شروع گفتگوی تازه
 /help همین راهنما`
+
+const REPEAT_FA: Record<string, string> = { daily: 'هر روز', weekly: 'هر هفته', monthly: 'هر ماه' }
+const MAX_MEMORIES = 150
 
 export interface AdminBotDeps {
   db: Db
@@ -72,6 +85,7 @@ export class AdminBotService {
   private readonly loops = new Map<BotChannel, { stop: boolean; api: BotApi }>()
   private readonly queues = new Map<string, Promise<void>>()
   private readonly watchers = new Set<NodeJS.Timeout>()
+  private clock?: NodeJS.Timeout
 
   constructor(private readonly deps: AdminBotDeps) {}
 
@@ -120,7 +134,7 @@ export class AdminBotService {
     }
     if (patch.relayKey !== undefined) next.relayKeyEnc = patch.relayKey.trim() ? encryptSecret(patch.relayKey.trim(), this.deps.config.JWT_SECRET) : undefined
     if (patch.model !== undefined) {
-      if (patch.model && !isChatModel(patch.model)) throw badRequest('INVALID_MODEL', 'این مدل در فهرست نیست.')
+      if (patch.model && !botModel(patch.model)) throw badRequest('INVALID_MODEL', 'این مدل در فهرست نیست.')
       next.model = patch.model || undefined
     }
     if (patch.enabled !== undefined) next.enabled = patch.enabled
@@ -173,9 +187,13 @@ export class AdminBotService {
       const c = this.config(id)
       if (c.enabled) this.startLoop(c)
     }
+    // reminders, the morning report and notices are checked twice a minute
+    this.clock = setInterval(() => void this.tick().catch(() => undefined), 30_000)
+    this.clock.unref?.()
   }
 
   stop() {
+    if (this.clock) clearInterval(this.clock)
     for (const id of [...this.loops.keys()]) this.stopLoop(id)
     for (const t of this.watchers) clearTimeout(t)
     this.watchers.clear()
@@ -267,6 +285,17 @@ export class AdminBotService {
       return
     }
     if (/^\/help\b/.test(text)) { await api.sendMessage(chatId, HELP); return }
+    if (/^\/brief\b/.test(text)) { await api.sendChatAction(chatId, 'typing'); await api.sendMessage(chatId, await this.brief(user)); return }
+    if (/^\/reminders\b/.test(text)) {
+      const list = this.local(user, channel, chatId).reminders()
+      await api.sendMessage(chatId, list.length ? `یادآوری‌های پیش رو:\n${list.map((r) => `• ${r.when}: ${r.text}${r.repeat !== 'none' ? ` (${REPEAT_FA[r.repeat]})` : ''}`).join('\n')}` : 'یادآوری‌ای ندارید.')
+      return
+    }
+    if (/^\/memory\b/.test(text)) {
+      const list = this.memories(user.id)
+      await api.sendMessage(chatId, list.length ? `چیزهایی که به خاطر سپرده‌ام:\n${list.map((m) => `• ${m.text}`).join('\n')}\n\nبرای پاک کردن، بگویید کدام را فراموش کنم.` : 'هنوز چیزی به خاطر نسپرده‌ام. هر وقت بگویید «یادت باشه…» نگهش می‌دارم.')
+      return
+    }
     if (m.voice) { await api.sendMessage(chatId, 'فعلاً پیام صوتی را نمی‌فهمم؛ لطفاً بنویسید.'); return }
 
     const thread = this.thread(channel, chatId)
@@ -301,10 +330,11 @@ export class AdminBotService {
     try {
       const turn = await runAgent({
         llm,
-        system: systemPrompt({ managerName: user.name }),
+        system: systemPrompt({ managerName: user.name, memories: this.memories(user.id) }),
         history: thread.turns.slice(-HISTORY_TURNS),
-        user: { text: fileId ? `${userText}\n[The manager sent a photo; it is saved as the room photo for generate_preview.]` : userText, imageDataUrl },
-        host: this.host(api, chatId, user, thread.photoId),
+        // a text-only model is told a photo arrived instead of being sent it
+        user: { text: fileId ? `${userText}\n[The manager sent a photo; it is saved as the room photo for generate_preview.${botModel(model)?.vision === false ? ' You cannot see it with this model; ask what is in it if that matters.' : ''}]` : userText, imageDataUrl: botModel(model)?.vision === false ? undefined : imageDataUrl },
+        host: this.host(channel, api, chatId, user, thread.photoId),
       })
       const answer = turn.text || (turn.proposals.length ? 'برای انجام، تأیید کنید:' : '…')
       for (const part of chunks(answer)) await api.sendMessage(chatId, part)
@@ -343,6 +373,7 @@ export class AdminBotService {
     const chatId = String(q.message?.chat.id ?? q.from.id)
     const [verb, id] = (q.data ?? '').split(':')
     const user = this.owner(channel, chatId)
+    if (user && id && (verb === 'rd' || verb === 'rs' || verb === 'rt')) return this.onReminderButton(api, q, chatId, user, verb, id)
     const p = id ? this.deps.db.adminBotPending.get(id) : undefined
     if (!user || !p || p.chatId !== chatId || p.channel !== channel || p.adminId !== user.id) { await api.answerCallback(q.id, 'این درخواست پیدا نشد.'); return }
     if (p.doneAt) { await api.answerCallback(q.id, 'قبلاً انجام شده است.'); return }
@@ -354,7 +385,7 @@ export class AdminBotService {
     const tool = TOOLS[p.tool]
     const thread = this.thread(channel, chatId)
     try {
-      const out = (await tool!.run(p.args, this.host(api, chatId, user, thread.photoId))) as { error?: string; started?: boolean }
+      const out = (await tool!.run(p.args, this.host(channel, api, chatId, user, thread.photoId))) as { error?: string; started?: boolean }
       if (out?.error) throw new Error(out.error)
       await edit(`${p.summary}\n\n✓ ${out?.started ? 'شروع شد؛ تصویر آماده که شد همین‌جا می‌فرستم.' : 'انجام شد'}`)
       thread.turns.push({ role: 'assistant', text: `(انجام شد: ${p.summary})`, at: iso() })
@@ -362,6 +393,185 @@ export class AdminBotService {
     } catch (e) {
       await edit(`${p.summary}\n\n✕ انجام نشد: ${e instanceof Error ? e.message.slice(0, 200) : 'خطا'}`)
     }
+  }
+
+  /* ---------- memory, reminders, report, notices ---------- */
+
+  memories(adminId: string) {
+    return this.deps.db.adminBotMemory.filter((m) => m.adminId === adminId).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((m) => ({ id: m.id, text: m.text, createdAt: m.createdAt }))
+  }
+
+  /** The assistant's notebook for one manager in one chat. */
+  private local(user: AdminUser, channel: BotChannel, chatId: string): BotLocal {
+    const db = this.deps.db
+    const linkOf = () => db.adminBotLinks.find((l) => l.channel === channel && l.chatId === chatId)
+    return {
+      remember: (text) => {
+        const mine = this.memories(user.id)
+        // the oldest fall off past the limit; the same sentence is not stored twice
+        const same = mine.find((m) => m.text === text)
+        if (same) return { id: same.id }
+        for (const old of mine.slice(0, Math.max(0, mine.length - MAX_MEMORIES + 1))) db.adminBotMemory.remove(old.id)
+        const id = `m${randomBytes(3).toString('hex')}`
+        db.adminBotMemory.upsert({ id, adminId: user.id, text, createdAt: iso() })
+        return { id }
+      },
+      forget: (id) => {
+        const m = db.adminBotMemory.get(id)
+        return Boolean(m && m.adminId === user.id && db.adminBotMemory.remove(id))
+      },
+      memories: () => this.memories(user.id),
+      addReminder: ({ at, text, repeat, customerId }) => {
+        const r: AdminBotReminder = { id: `r${randomBytes(3).toString('hex')}`, adminId: user.id, channel, chatId, text, dueAt: at.toISOString(), repeat, customerId, createdAt: iso() }
+        db.adminBotReminders.upsert(r)
+        return { id: r.id, when: faMoment(at) }
+      },
+      reminders: () => db.adminBotReminders.filter((r) => r.adminId === user.id && !r.done).sort((a, b) => a.dueAt.localeCompare(b.dueAt)).map((r) => ({ id: r.id, text: r.text, when: faMoment(new Date(r.dueAt)), repeat: r.repeat, customerId: r.customerId })),
+      cancelReminder: (id) => {
+        const r = db.adminBotReminders.get(id)
+        return Boolean(r && r.adminId === user.id && db.adminBotReminders.remove(id))
+      },
+      setBrief: (time) => {
+        const l = linkOf()
+        if (l) db.adminBotLinks.upsert({ ...l, briefTime: time ?? undefined, lastBriefDay: time && time <= tehran(new Date()).hm ? tehran(new Date()).day : l.lastBriefDay })
+      },
+      setAlerts: (on) => {
+        const l = linkOf()
+        if (l) db.adminBotLinks.upsert({ ...l, alerts: on, alertCursor: iso(), alertSeen: [] })
+      },
+    }
+  }
+
+  private async onReminderButton(api: BotApi, q: NonNullable<BotUpdate['callback_query']>, chatId: string, user: AdminUser, verb: string, id: string) {
+    const r = this.deps.db.adminBotReminders.get(id)
+    if (!r || r.adminId !== user.id) { await api.answerCallback(q.id, 'این یادآوری پیدا نشد.'); return }
+    const edit = (t: string) => (q.message ? api.editMessageText(chatId, q.message.message_id, t).catch(() => undefined) : Promise.resolve())
+    if (verb === 'rd') {
+      if (r.repeat === 'none') this.deps.db.adminBotReminders.upsert({ ...r, done: true })
+      await api.answerCallback(q.id, 'عالی!')
+      await edit(`⏰ ${r.text}\n\n✓ انجام شد`)
+      return
+    }
+    // snoozing makes a one-off copy (a repeating reminder keeps its own rhythm)
+    const due = verb === 'rs' ? new Date(Date.now() + 60 * 60_000) : atTehran(tehran(new Date(Date.now() + 24 * 3600_000)).day, '09:00')
+    const copy: AdminBotReminder = { ...r, id: r.repeat === 'none' ? r.id : `r${randomBytes(3).toString('hex')}`, repeat: 'none', dueAt: due.toISOString(), done: false, sentAt: undefined, createdAt: r.repeat === 'none' ? r.createdAt : iso() }
+    this.deps.db.adminBotReminders.upsert(copy)
+    await api.answerCallback(q.id, 'باشه')
+    await edit(`⏰ ${r.text}\n\n↻ دوباره ${faMoment(due)}`)
+  }
+
+  /** Sends what is due: reminders, the morning report, notices. Runs every 30 seconds; exposed for tests. */
+  async tick(now = new Date()) {
+    const db = this.deps.db
+    const apis = new Map<BotChannel, BotApi | null>()
+    const apiFor = (ch: BotChannel) => {
+      if (!apis.has(ch)) { const c = this.config(ch); apis.set(ch, c.enabled ? this.api(c) : null) }
+      return apis.get(ch) ?? null
+    }
+
+    for (const r of db.adminBotReminders.filter((x) => !x.done && Date.parse(x.dueAt) <= now.getTime())) {
+      const api = apiFor(r.channel)
+      const user = db.users.get(r.adminId)
+      if (!api || !user || user.role !== 'admin' || user.active === false) continue
+      const who = r.customerId ? db.customers.get(r.customerId) : undefined
+      const sent = await api.sendMessage(r.chatId, `⏰ یادآوری: ${r.text}${who ? `\n(${who.name}${who.mobile ? ` · ${who.mobile}` : ''})` : ''}`, [[{ text: '✓ انجام شد', data: `rd:${r.id}` }, { text: 'یک ساعت دیگر', data: `rs:${r.id}` }, { text: 'فردا', data: `rt:${r.id}` }]]).catch(() => null)
+      if (!sent) continue
+      if (r.repeat === 'none') db.adminBotReminders.upsert({ ...r, sentAt: now.toISOString(), done: true })
+      else db.adminBotReminders.upsert({ ...r, sentAt: now.toISOString(), dueAt: nextDue(new Date(r.dueAt), r.repeat, now).toISOString() })
+    }
+    // finished one-off reminders are kept a month for the panel's list
+    for (const r of db.adminBotReminders.filter((x) => Boolean(x.done) && Date.parse(x.sentAt ?? x.dueAt) < now.getTime() - 30 * 86_400_000)) db.adminBotReminders.remove(r.id)
+
+    const { day, hm } = tehran(now)
+    for (const link of db.adminBotLinks.list()) {
+      const api = apiFor(link.channel)
+      const user = db.users.get(link.adminId)
+      if (!api || !user || user.role !== 'admin' || user.active === false) continue
+      if (link.briefTime && hm >= link.briefTime && link.lastBriefDay !== day) {
+        db.adminBotLinks.upsert({ ...link, lastBriefDay: day })
+        await api.sendMessage(link.chatId, await this.brief(user, now)).catch(() => undefined)
+      }
+      if (link.alerts) await this.notices(api, db.adminBotLinks.get(link.id)!, now)
+    }
+  }
+
+  /** The morning report: plain facts from the records, no AI involved (cheap and always the same shape). */
+  async brief(user: AdminUser, now = new Date()): Promise<string> {
+    const get = async <T>(path: string) => this.unwrap(await this.deps.callApi(user.id, 'GET', path)) as T
+    const fa = (n: number) => new Intl.NumberFormat('fa-IR').format(n)
+    const lines = [`☀️ گزارش ${new Intl.DateTimeFormat('fa-IR-u-ca-persian', { timeZone: 'Asia/Tehran', weekday: 'long', day: 'numeric', month: 'long' }).format(now)}`]
+    try {
+      const dash = await get<{ kpis?: { id: string; label: string; value: number; unit?: string }[] }>('/api/admin/dashboard?days=1')
+      const k = (dash.kpis ?? []).filter((x) => ['new', 'done', 'booking', 'sales', 'hot'].includes(x.id))
+      if (k.length) lines.push('', 'در ۲۴ ساعت گذشته:', ...k.map((x) => `• ${x.label}: ${fa(x.value)}${x.unit ? ` ${x.unit}` : ''}`))
+    } catch { /* section skipped */ }
+    const today = tehran(now).day
+    const bookings = this.deps.db.bookings.filter((b) => b.date === today && (b.status === 'requested' || b.status === 'confirmed')).sort((a, b) => a.time.localeCompare(b.time))
+    if (bookings.length) lines.push('', 'مشاوره‌های امروز:', ...bookings.map((b) => `• ${b.time.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]!)} ${b.name}${b.topic ? ` · ${b.topic}` : ''}${b.status === 'requested' ? ' (تأیید نشده)' : ''}`))
+    try {
+      const inbox = await get<{ items?: { severity: string; title: string; detail: string }[] } | { severity: string; title: string; detail: string }[]>('/api/admin/ops/inbox')
+      const items = (Array.isArray(inbox) ? inbox : inbox.items ?? []).filter((i) => i.severity !== 'info').slice(0, 6)
+      if (items.length) lines.push('', 'کارهایی که منتظر شماست:', ...items.map((i) => `• ${i.title}`))
+    } catch { /* section skipped */ }
+    const end = atTehran(today, '23:59').getTime()
+    const rem = this.deps.db.adminBotReminders.filter((r) => r.adminId === user.id && !r.done && Date.parse(r.dueAt) <= end).sort((a, b) => a.dueAt.localeCompare(b.dueAt))
+    if (rem.length) lines.push('', 'یادآوری‌های امروز:', ...rem.map((r) => `• ${faMoment(new Date(r.dueAt)).split('، ').pop()}: ${r.text}`))
+    if (lines.length === 1) lines.push('', 'خبر تازه‌ای نیست؛ روز خوبی داشته باشید.')
+    return lines.join('\n')
+  }
+
+  /** Instant notices since the last check: bookings, sign-ups, accepted quotes, customers waiting for a person. */
+  private async notices(api: BotApi, link: AdminBotLink, now: Date) {
+    const db = this.deps.db
+    const since = link.alertCursor ?? now.toISOString()
+    const after = (t?: string) => Boolean(t && t > since && t <= now.toISOString())
+    const out: string[] = []
+    for (const b of db.bookings.filter((x) => after(x.createdAt))) out.push(`📅 درخواست مشاورهٔ تازه: ${b.name} · ${b.date} ساعت ${b.time}${b.topic ? ` · ${b.topic}` : ''}`)
+    for (const c of db.customers.filter((x) => after(x.createdAt) && !x.lead)) out.push(`👤 مشتری تازه ثبت‌نام کرد: ${c.name || c.mobile}${c.city ? ` از ${c.city}` : ''}`)
+    for (const q of db.quotes.filter((x) => x.status === 'accepted' && after(x.decidedAt))) out.push(`✅ پیش‌فاکتور پذیرفته شد: ${q.customer.name} · ${new Intl.NumberFormat('fa-IR').format(Math.round(q.totals.total / 10))} تومان`)
+    const seen = new Set(link.alertSeen ?? [])
+    const waiting = db.conversations.filter((c) => c.status === 'waiting_human')
+    for (const c of waiting.filter((x) => !seen.has(x.id))) out.push(`💬 ${(c.customerId && db.customers.get(c.customerId)?.name) || 'یک مهمان'} در گفتگوی سایت منتظر پاسخ کارشناس است (تیکت ${c.ticketNo}).`)
+    db.adminBotLinks.upsert({ ...link, alertCursor: now.toISOString(), alertSeen: waiting.map((c) => c.id).slice(-200) })
+    for (const text of out.slice(0, 10)) await api.sendMessage(link.chatId, text).catch(() => undefined)
+  }
+
+  /** For the panel: what the assistant remembers and the reminders still to come. */
+  notebook(adminId: string) {
+    return {
+      memories: this.memories(adminId),
+      reminders: this.deps.db.adminBotReminders.filter((r) => r.adminId === adminId && !r.done).sort((a, b) => a.dueAt.localeCompare(b.dueAt)).map((r) => ({ id: r.id, text: r.text, dueAt: r.dueAt, repeat: r.repeat })),
+      links: this.deps.db.adminBotLinks.filter((l) => l.adminId === adminId).map((l) => ({ id: l.id, channel: l.channel, briefTime: l.briefTime ?? null, alerts: Boolean(l.alerts) })),
+    }
+  }
+
+  removeMemory(adminId: string, id: string) {
+    const m = this.deps.db.adminBotMemory.get(id)
+    if (!m || m.adminId !== adminId) throw notFound('پیدا نشد.')
+    this.deps.db.adminBotMemory.remove(id)
+    return { ok: true }
+  }
+
+  removeReminder(adminId: string, id: string) {
+    const r = this.deps.db.adminBotReminders.get(id)
+    if (!r || r.adminId !== adminId) throw notFound('پیدا نشد.')
+    this.deps.db.adminBotReminders.remove(id)
+    return { ok: true }
+  }
+
+  /** The morning report time and the notices, from the panel (applies to every chat of this manager). */
+  setSchedule(adminId: string, patch: { briefTime?: string | null; alerts?: boolean }) {
+    for (const l of this.deps.db.adminBotLinks.filter((x) => x.adminId === adminId)) {
+      const next = { ...l }
+      if (patch.briefTime !== undefined) {
+        next.briefTime = patch.briefTime ?? undefined
+        const t = tehran(new Date())
+        if (patch.briefTime && patch.briefTime <= t.hm) next.lastBriefDay = t.day
+      }
+      if (patch.alerts !== undefined) { next.alerts = patch.alerts; next.alertCursor = iso(); next.alertSeen = this.deps.db.conversations.filter((c) => c.status === 'waiting_human').map((c) => c.id) }
+      this.deps.db.adminBotLinks.upsert(next)
+    }
+    return this.notebook(adminId)
   }
 
   /* ---------- helpers ---------- */
@@ -381,7 +591,7 @@ export class AdminBotService {
     return { chat: ({ messages, tools }) => client.chatWithTools({ models: fallback && fallback !== model ? [model, fallback] : [model], messages, tools }) }
   }
 
-  private host(api: BotApi, chatId: string, user: AdminUser, photoId?: string): ToolHost {
+  private host(channel: BotChannel, api: BotApi, chatId: string, user: AdminUser, photoId?: string): ToolHost {
     const call: InternalApi = {
       get: async (path) => this.unwrap(await this.deps.callApi(user.id, 'GET', path)),
       send: async (method, path, body) => this.unwrap(await this.deps.callApi(user.id, method, path, body)),
@@ -389,6 +599,7 @@ export class AdminBotService {
     const assets = { storage: this.deps.storage, assetsDir: this.deps.config.assetsDir }
     return {
       api: call,
+      bot: this.local(user, channel, chatId),
       photoId,
       sendImage: async (url, caption) => {
         const data = await loadImageByUrl(url.replace(/^https?:\/\/[^/]+/, ''), assets)

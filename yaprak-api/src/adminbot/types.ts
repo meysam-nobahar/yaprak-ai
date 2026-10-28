@@ -29,6 +29,16 @@ export interface AdminBotLink {
   displayName?: string
   linkedAt: string
   lastSeenAt: string
+  /** "08:30" Tehran time: a short morning report is sent every day at this time. Absent = off. */
+  briefTime?: string
+  /** The Tehran day the last report went out ("2026-10-28"), so it is sent once a day. */
+  lastBriefDay?: string
+  /** Push notices about new bookings, sign-ups, accepted quotes and customers waiting for a person. */
+  alerts?: boolean
+  /** Everything up to this moment has been checked for notices. */
+  alertCursor?: string
+  /** Inbox items already announced (customers waiting for a person), so each is sent once. */
+  alertSeen?: string[]
 }
 
 /** A one-time code a manager makes in the panel and sends to the bot as "/start CODE". Only its hash is kept. */
@@ -61,4 +71,29 @@ export interface AdminBotPending {
   createdAt: string
   expiresAt: string
   doneAt?: string
+}
+
+/** Something the manager asked the assistant to keep in mind for good (preferences, suppliers, policies). */
+export interface AdminBotMemory {
+  id: string
+  adminId: string
+  text: string
+  createdAt: string
+}
+
+/** A reminder the assistant sends to the chat at the given time; repeating ones move forward after each send. */
+export interface AdminBotReminder {
+  id: string
+  adminId: string
+  channel: BotChannel
+  chatId: string
+  text: string
+  dueAt: string
+  repeat: 'none' | 'daily' | 'weekly' | 'monthly'
+  customerId?: string
+  createdAt: string
+  /** Last time it was sent. */
+  sentAt?: string
+  /** A one-off reminder that went out (or was ticked off); kept a while for the list. */
+  done?: boolean
 }

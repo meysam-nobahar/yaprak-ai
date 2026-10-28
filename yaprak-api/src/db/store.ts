@@ -8,7 +8,7 @@ import type { Booking } from '../bookings/types'
 import type { WaConfig, WaMessage } from '../whatsapp/service'
 import type { Quote, QuoteSettings } from '../quotes/types'
 import type { StudioScene } from '../studio/types'
-import type { AdminBotCode, AdminBotConfig, AdminBotLink, AdminBotPending, AdminBotThread } from '../adminbot/types'
+import type { AdminBotCode, AdminBotConfig, AdminBotLink, AdminBotMemory, AdminBotPending, AdminBotReminder, AdminBotThread } from '../adminbot/types'
 import type { AdminUser, ChatMessageRecord, Collection, Conversation, Customer, Fabric, GenerationJob, OtpRecord, Product, SmsLogEntry, Upload } from '../contracts'
 
 interface Data {
@@ -41,9 +41,11 @@ interface Data {
   adminBotCodes: AdminBotCode[]
   adminBotThreads: AdminBotThread[]
   adminBotPending: AdminBotPending[]
+  adminBotMemory: AdminBotMemory[]
+  adminBotReminders: AdminBotReminder[]
 }
 
-const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [], otps: [], smsLog: [], conversations: [], messages: [], categories: [], channels: [], identities: [], linkTokens: [], quotes: [], quoteSettings: [], promptVersions: [], auditLog: [], bookings: [], waOutbox: [], waConfig: [], studioScenes: [], adminBots: [], adminBotLinks: [], adminBotCodes: [], adminBotThreads: [], adminBotPending: [] })
+const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [], otps: [], smsLog: [], conversations: [], messages: [], categories: [], channels: [], identities: [], linkTokens: [], quotes: [], quoteSettings: [], promptVersions: [], auditLog: [], bookings: [], waOutbox: [], waConfig: [], studioScenes: [], adminBots: [], adminBotLinks: [], adminBotCodes: [], adminBotThreads: [], adminBotPending: [], adminBotMemory: [], adminBotReminders: [] })
 
 export class Table<T extends { id: string }> {
   constructor(
@@ -113,6 +115,8 @@ export interface Db {
   adminBotCodes: Table<AdminBotCode>
   adminBotThreads: Table<AdminBotThread>
   adminBotPending: Table<AdminBotPending>
+  adminBotMemory: Table<AdminBotMemory>
+  adminBotReminders: Table<AdminBotReminder>
   flush(): Promise<void>
 }
 
@@ -212,6 +216,8 @@ export async function createDb(file?: string): Promise<Db> {
     adminBotCodes: new Table(data.adminBotCodes, schedule),
     adminBotThreads: new Table(data.adminBotThreads, schedule),
     adminBotPending: new Table(data.adminBotPending, schedule),
+    adminBotMemory: new Table(data.adminBotMemory, schedule),
+    adminBotReminders: new Table(data.adminBotReminders, schedule),
     async flush() {
       clearTimeout(timer)
       await write()

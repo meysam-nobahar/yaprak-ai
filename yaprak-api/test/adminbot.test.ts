@@ -168,9 +168,133 @@ describe('manager assistant bot', () => {
     expect(s.db.customers.get(customer.id)!.notes ?? []).toHaveLength(0)
   })
 
+  it('offers cheap models such as DeepSeek and GLM, and gives a text-only model no picture', async () => {
+    const s = await linked([
+      (m) => {
+        const last = m.at(-1) as { content: unknown }
+        return { text: typeof last.content === 'string' && last.content.includes('cannot see it') ? 'ok-text' : 'saw-image' }
+      },
+    ])
+    const state = (await s.call('GET', '/api/admin/assistant-bot')).json()
+    expect(state.models.map((m: { id: string }) => m.id)).toEqual(expect.arrayContaining(['deepseek/deepseek-v4.1-flash', 'z-ai/glm-5.3-flash']))
+    expect((await s.call('PUT', '/api/admin/assistant-bot/telegram', { model: 'deepseek/deepseek-v4-pro-0813' })).json().model).toBe('deepseek/deepseek-v4-pro-0813')
+    expect((await s.call('PUT', '/api/admin/assistant-bot/telegram', { model: 'nope/model' })).statusCode).toBe(400)
+    s.adminBots.receive('telegram', say(42, '', { text: undefined, caption: 'این چه سبکیه؟', photo: [{ file_id: 'big' }] }))
+    await s.adminBots.idle()
+    expect(s.tg.texts().at(-1)).toBe('ok-text')
+  })
+
   it('is the owner\'s only', () => {
     expect(canAccess('manager', 'GET', '/api/admin/assistant-bot')).toBe(false)
     expect(canAccess('admin', 'PUT', '/api/admin/assistant-bot/telegram')).toBe(true)
+  })
+})
+
+describe('assistant notebook: memory, reminders, morning report, notices', () => {
+  it('remembers what it is told and carries it into every later conversation', async () => {
+    const s = await linked([
+      () => ({ calls: [{ id: 'm1', name: 'remember', arguments: '{"text":"تأمین‌کنندهٔ مخمل‌ها آقای رضایی است"}' }] }),
+      () => ({ text: 'به خاطر سپردم.' }),
+      (m) => ({ text: String(m[0]!.content).includes('آقای رضایی') ? 'رضایی' : 'نمی‌دانم' }),
+    ])
+    s.adminBots.receive('telegram', say(42, 'یادت باشه تأمین‌کنندهٔ مخمل‌ها آقای رضاییه'))
+    await s.adminBots.idle()
+    expect(s.db.adminBotMemory.list()).toHaveLength(1)
+    s.adminBots.receive('telegram', say(42, '/new'))
+    s.adminBots.receive('telegram', say(42, 'تأمین‌کنندهٔ مخمل کیه؟'))
+    await s.adminBots.idle()
+    expect(s.tg.texts().at(-1)).toBe('رضایی')
+    s.adminBots.receive('telegram', say(42, '/memory'))
+    await s.adminBots.idle()
+    expect(s.tg.texts().at(-1)).toContain('آقای رضایی')
+    // the panel sees and deletes it
+    const nb = (await s.call('GET', '/api/admin/assistant-bot')).json().notebook
+    expect(nb.memories[0].text).toContain('رضایی')
+    expect((await s.call('DELETE', `/api/admin/assistant-bot/memories/${nb.memories[0].id}`)).statusCode).toBe(200)
+    expect(s.db.adminBotMemory.list()).toHaveLength(0)
+  })
+
+  it('sets a reminder, sends it when due with snooze buttons, and repeats a weekly one', async () => {
+    const at = new Date(Date.now() + 2 * 3600_000)
+    const s = await linked([
+      () => ({ calls: [
+        { id: 'r1', name: 'set_reminder', arguments: JSON.stringify({ at: at.toISOString(), text: 'تماس با خانم احمدی' }) },
+        { id: 'r2', name: 'set_reminder', arguments: JSON.stringify({ at: at.toISOString(), text: 'موجودی پارچه', repeat: 'weekly' }) },
+        { id: 'r3', name: 'set_reminder', arguments: JSON.stringify({ at: '2020-01-01T09:00:00+03:30', text: 'گذشته' }) },
+      ] }),
+      (m) => {
+        const errors = m.filter((x) => x.role === 'tool').map((x) => (x as { content: string }).content)
+        expect(errors[2]).toContain('already passed')
+        return { text: 'یادآوری‌ها ثبت شد.' }
+      },
+    ])
+    s.adminBots.receive('telegram', say(42, 'یادم بنداز'))
+    await s.adminBots.idle()
+    expect(s.db.adminBotReminders.list()).toHaveLength(2)
+
+    // nothing before it is due
+    await s.adminBots.tick(new Date(Date.now() + 3600_000))
+    expect(s.tg.texts().some((t) => t.includes('⏰'))).toBe(false)
+
+    const due = new Date(at.getTime() + 60_000)
+    await s.adminBots.tick(due)
+    const sent = s.tg.sent.filter((x) => x.method === 'sendMessage' && String(x.body.text).includes('⏰'))
+    expect(sent).toHaveLength(2)
+    const once = s.db.adminBotReminders.list().find((r) => r.repeat === 'none')!
+    const weekly = s.db.adminBotReminders.list().find((r) => r.repeat === 'weekly')!
+    expect(once.done).toBe(true)
+    expect(Date.parse(weekly.dueAt) - at.getTime()).toBe(7 * 86_400_000)
+
+    // "one hour later" brings the one-off back
+    const kb = (sent.find((x) => String(x.body.text).includes('احمدی'))!.body.reply_markup as { inline_keyboard: { callback_data: string }[][] }).inline_keyboard[0]!
+    s.adminBots.receive('telegram', { update_id: updateId++, callback_query: { id: 's', data: kb[1]!.callback_data, from: { id: 42 }, message: { message_id: 5, chat: { id: 42 } } } })
+    await s.adminBots.idle()
+    const back = s.db.adminBotReminders.get(once.id)!
+    expect(back.done).toBe(false)
+    expect(Date.parse(back.dueAt)).toBeGreaterThan(Date.now() + 55 * 60_000)
+  })
+
+  it('sends the morning report once a day at its time, and notices about new bookings and sign-ups', async () => {
+    const s = await linked()
+    expect((await s.call('PUT', '/api/admin/assistant-bot/schedule', { briefTime: '08:30', alerts: true })).statusCode).toBe(200)
+    const link = s.db.adminBotLinks.list()[0]!
+    s.db.adminBotLinks.upsert({ ...link, lastBriefDay: '2000-01-01' })
+    const morning = new Date('2026-11-02T08:31:00+03:30')
+    const before = s.tg.texts().length
+    await s.adminBots.tick(new Date('2026-11-02T08:00:00+03:30'))
+    expect(s.tg.texts().length).toBe(before)
+    await s.adminBots.tick(morning)
+    expect(s.tg.texts().at(-1)).toContain('گزارش')
+    await s.adminBots.tick(new Date('2026-11-02T09:00:00+03:30'))
+    expect(s.tg.texts().filter((t) => t.includes('☀️'))).toHaveLength(1)
+
+    // a sign-up after the last check is announced once
+    s.db.adminBotLinks.upsert({ ...s.db.adminBotLinks.list()[0]!, alertCursor: new Date(Date.now() - 1000).toISOString() })
+    await signUp(s.app, s.sms as MockSms, '09121112233', 'نگار', 28)
+    await s.adminBots.tick(new Date(Date.now() + 1000))
+    expect(s.tg.texts().at(-1)).toContain('نگار')
+    const count = s.tg.texts().length
+    await s.adminBots.tick(new Date(Date.now() + 2000))
+    expect(s.tg.texts().length).toBe(count)
+  })
+
+  it('asks before messaging a customer on WhatsApp', async () => {
+    const s = await linked()
+    await signUp(s.app, s.sms as MockSms, '09123456789', 'سارا', 30)
+    const c = s.db.customers.list()[0]!
+    await s.call('POST', '/api/admin/whatsapp/key')
+    expect((await s.call('PUT', '/api/admin/whatsapp/settings', { enabled: true })).statusCode).toBe(200)
+    let step = 0
+    s.script.llm.chat = (async () => (step++ === 0 ? { text: '', calls: [{ id: 'w', name: 'send_whatsapp', arguments: JSON.stringify({ customer_id: c.id, text: 'سلام سارا جان، پیش‌فاکتور آماده است.' }) }], model: 't' } : { text: 'تأیید کنید.', calls: [], model: 't' })) as AgentLlm['chat']
+    s.adminBots.receive('telegram', say(42, 'به سارا بگو پیش‌فاکتور آماده‌ست'))
+    await s.adminBots.idle()
+    expect(s.db.waOutbox.list()).toHaveLength(0)
+    const ask = s.tg.sent.filter((x) => x.method === 'sendMessage').at(-1)!
+    expect(String(ask.body.text)).toContain('واتس‌اپ')
+    const ok = (ask.body.reply_markup as { inline_keyboard: { callback_data: string }[][] }).inline_keyboard[0]![0]!.callback_data
+    s.adminBots.receive('telegram', { update_id: updateId++, callback_query: { id: 'k', data: ok, from: { id: 42 }, message: { message_id: 7, chat: { id: 42 } } } })
+    await s.adminBots.idle()
+    expect(s.db.waOutbox.list()).toHaveLength(1)
   })
 })
 

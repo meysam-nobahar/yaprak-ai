@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CircleAlert, Copy, ExternalLink, KeyRound, Link2, Save, Unlink } from 'lucide-react'
+import { AlarmClock, BellRing, Brain, CircleAlert, Copy, ExternalLink, KeyRound, Link2, Save, Sun, Trash2, Unlink } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { assistantBotService } from '@/services/assistantBot.service'
-import type { AssistantBotState, AssistantBotView, BotChannel } from '@/services/assistantBot.service'
+import type { AssistantBotState, AssistantBotView, AssistantNotebook, BotChannel } from '@/services/assistantBot.service'
 import { timeAgoFa } from '@/utils/time'
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : 'انجام نشد.')
@@ -107,6 +107,69 @@ function BotCard({ bot, models, defaultModel, onSaved }: { bot: AssistantBotView
   )
 }
 
+const REPEAT_FA = { none: '', daily: 'هر روز', weekly: 'هر هفته', monthly: 'هر ماه' } as const
+const when = (iso: string) => new Intl.DateTimeFormat('fa-IR-u-ca-persian', { timeZone: 'Asia/Tehran', weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso))
+
+/** What the assistant remembers, the reminders still to come, the morning report and the notices. */
+function NotebookCard({ notebook, onChange }: { notebook: AssistantNotebook; onChange: (n: AssistantNotebook) => void }) {
+  const linked = notebook.links.length > 0
+  const brief = notebook.links.find((l) => l.briefTime)?.briefTime ?? null
+  const alerts = notebook.links.some((l) => l.alerts)
+  const [time, setTime] = useState(brief ?? '09:00')
+  const schedule = (patch: { briefTime?: string | null; alerts?: boolean }, ok: string) =>
+    void assistantBotService.schedule(patch).then((n) => { onChange(n); toast.success(ok) }).catch((e) => toast.error('ذخیره نشد', { description: errorText(e) }))
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-h3">دفترچهٔ دستیار</CardTitle>
+        <CardDescription>آنچه دستیار به خاطر سپرده و یادآوری‌های پیش رو. همهٔ این‌ها را در خود ربات هم با گفتن می‌شود تنظیم کرد («هر روز ساعت ۹ گزارش بده»، «یادت باشه…»، «فردا ساعت ۱۰ یادم بنداز…»).</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-6">
+        {!linked && <p className="rounded-lg bg-surface-soft p-3 text-label text-text-secondary">بعد از وصل شدن ربات به حساب شما، گزارش صبح و خبرها اینجا تنظیم می‌شوند.</p>}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex flex-col gap-2 rounded-lg border border-border-soft p-4">
+            <span className="flex items-center gap-2 text-body font-semibold"><Sun className="size-4 text-champagne" aria-hidden /> گزارش صبح</span>
+            <span className="text-caption text-text-muted">آمار دیروز، مشاوره‌های امروز، کارهای منتظر و یادآوری‌های روز.</span>
+            <div className="flex items-center gap-2">
+              <Input type="time" dir="ltr" value={time} onChange={(e) => setTime(e.target.value)} className="h-10 w-32" aria-label="ساعت گزارش صبح" disabled={!linked} />
+              <Button size="sm" variant="outline" disabled={!linked} onClick={() => schedule({ briefTime: time }, `هر روز ساعت ${time} گزارش می‌آید`)}>{brief ? 'به‌روزرسانی' : 'روشن کن'}</Button>
+              {brief && <Button size="sm" variant="ghost" onClick={() => schedule({ briefTime: null }, 'گزارش صبح خاموش شد')}>خاموش</Button>}
+            </div>
+          </div>
+          <label className="flex cursor-pointer items-start justify-between gap-3 rounded-lg border border-border-soft p-4">
+            <span className="flex flex-col gap-1">
+              <span className="flex items-center gap-2 text-body font-semibold"><BellRing className="size-4 text-brand-green" aria-hidden /> خبر فوری</span>
+              <span className="text-caption text-text-muted">رزرو مشاورهٔ تازه، ثبت‌نام مشتری، پذیرش پیش‌فاکتور، و مشتری‌ای که در گفتگوی سایت منتظر کارشناس است.</span>
+            </span>
+            <Switch checked={alerts} disabled={!linked} onCheckedChange={(v) => schedule({ alerts: v }, v ? 'خبرهای فوری روشن شد' : 'خبرهای فوری خاموش شد')} aria-label="خبر فوری" />
+          </label>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <span className="flex items-center gap-2 text-label font-bold"><AlarmClock className="size-4" aria-hidden /> یادآوری‌های پیش رو</span>
+          {notebook.reminders.length === 0 ? <p className="text-caption text-text-muted">یادآوری‌ای ندارید.</p> : notebook.reminders.map((r) => (
+            <div key={r.id} className="flex items-center gap-3 rounded-lg border border-border-soft px-3 py-2 text-label">
+              <span className="flex-1">{r.text}<span className="block text-caption text-text-muted">{when(r.dueAt)}{r.repeat !== 'none' && ` · ${REPEAT_FA[r.repeat]}`}</span></span>
+              <Button size="icon" variant="ghost" aria-label="لغو یادآوری" className="text-error" onClick={() => void assistantBotService.cancelReminder(r.id).then(() => onChange({ ...notebook, reminders: notebook.reminders.filter((x) => x.id !== r.id) }))}><Trash2 aria-hidden /></Button>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <span className="flex items-center gap-2 text-label font-bold"><Brain className="size-4" aria-hidden /> حافظهٔ بلندمدت</span>
+          {notebook.memories.length === 0 ? <p className="text-caption text-text-muted">هنوز چیزی به خاطر نسپرده است. در ربات بگویید «یادت باشه…».</p> : notebook.memories.map((m) => (
+            <div key={m.id} className="flex items-center gap-3 rounded-lg border border-border-soft px-3 py-2 text-label">
+              <span className="flex-1">{m.text}</span>
+              <Button size="icon" variant="ghost" aria-label="فراموش کن" className="text-error" onClick={() => void assistantBotService.forget(m.id).then(() => onChange({ ...notebook, memories: notebook.memories.filter((x) => x.id !== m.id) }))}><Trash2 aria-hidden /></Button>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
 /** Settings → "دستیار مدیر": the owner's private AI assistant on Telegram and Bale. */
 export function AssistantBotSettings() {
   const [state, setState] = useState<AssistantBotState | null | undefined>(undefined)
@@ -143,6 +206,8 @@ export function AssistantBotSettings() {
           )}
         </CardContent>
       </Card>
+
+      <NotebookCard notebook={state.notebook} onChange={(notebook) => setState({ ...state, notebook })} />
 
       {state.bots.map((b) => <BotCard key={b.id} bot={b} models={state.models} defaultModel={state.defaultModel} onSaved={replace} />)}
 

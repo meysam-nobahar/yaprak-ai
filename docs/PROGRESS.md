@@ -445,3 +445,41 @@ Left as is on purpose: the faded words of the start-page sentence before they li
 ### Open
 - Voice messages are not understood yet.
 - Not tried against a real Telegram relay or Bale bot from the production server.
+
+
+## 2026-10-28: Manager assistant: memory, reminders, morning report, notices, WhatsApp, cheaper models (v1.23.0)
+
+### Memory and reminders
+- **Long-term memory.**
+  - The assistant saves lasting facts and preferences (`remember` / `forget_memory`, at most 150 per manager), on its own when the manager shares something lasting.
+  - Every conversation's system prompt carries them.
+  - Command: `/memory`. Panel: list with delete.
+- **Reminders.**
+  - Set from plain speech: the model gets NOW as a Tehran ISO time and passes back an ISO time with +03:30. Repeats daily, weekly or monthly. A time already passed is refused.
+  - Sent as messages with three buttons: ✓ انجام شد / یک ساعت دیگر / فردا ۹ صبح.
+  - Command: `/reminders`. Panel: list with cancel.
+  - Times use a fixed +03:30, since Iran has no daylight saving (`adminbot/time.ts`).
+
+### Daily report and notices
+- **Morning report.**
+  - Sent at a chosen Tehran time, once a day: the last 24 hours' numbers, today's consultations, the ops inbox, and today's reminders.
+  - Built from the records with no AI call. Command: `/brief`.
+- **Instant notices.**
+  - New consultation bookings, new sign-ups, accepted quotes, and customers waiting for a person in the website chat (each announced once).
+  - Checked every 30 seconds together with reminders and the report (`AdminBotService.tick`).
+
+### New tools
+- `todo_today` (the ops inbox).
+- `send_whatsapp` and `send_preview_whatsapp`, both behind the confirm button and going through the panel's WhatsApp queue.
+
+### Panel
+- A "دفترچهٔ دستیار" card: report time, notices switch, reminders, memories.
+- New endpoints: `PUT /api/admin/assistant-bot/schedule`, `DELETE …/memories/:id`, `DELETE …/reminders/:id`.
+
+### Models
+- The bot has its own list (`adminbot/models.ts`): the site's chat models plus DeepSeek V4.1 Flash, DeepSeek V4 Pro, GLM 5.3 Flash, GLM 5.3 and Qwen 3.8 Flash. Ids and tool support were checked against OpenRouter's model list on 2026-10-28.
+- Text-only models are not sent the photo; they are told one arrived.
+- The site's own chat-model list is unchanged, because the room analysis needs vision.
+
+### Tests
+- 283 API tests (5 new in `adminbot.test.ts`).

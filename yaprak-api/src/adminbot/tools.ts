@@ -7,8 +7,22 @@ export interface InternalApi {
   send(method: 'POST' | 'PATCH', path: string, body: unknown): Promise<unknown>
 }
 
+/** The assistant's own notebook for this manager: memory, reminders and the daily report. */
+export interface BotLocal {
+  remember(text: string): { id: string }
+  forget(id: string): boolean
+  memories(): { id: string; text: string }[]
+  addReminder(r: { at: Date; text: string; repeat: 'none' | 'daily' | 'weekly' | 'monthly'; customerId?: string }): { id: string; when: string }
+  reminders(): { id: string; text: string; when: string; repeat: string; customerId?: string }[]
+  cancelReminder(id: string): boolean
+  setBrief(time: string | null): void
+  setAlerts(on: boolean): void
+}
+
 /** What a tool can do besides the API: start a picture and show photos in the chat. */
 export interface ToolHost {
+  /** Absent outside a linked chat (tests of the loop). */
+  bot?: BotLocal
   api: InternalApi
   /** The last photo the manager sent in this chat (an upload id), if any. */
   photoId?: string
@@ -139,7 +153,74 @@ export const TOOLS: Record<string, Tool> = {
     },
   },
 
+    todo_today: {
+    def: fn('todo_today', 'What needs a person today, most urgent first: customers waiting in the website chat (with how long), hot leads to follow up, customers without an owner, quotes waiting for an answer, consultations today, failed pictures, catalog gaps.'),
+    run: (_a, h) => h.api.get('/api/admin/ops/inbox'),
+  },
+
+  /* ---------- the assistant's own notebook (no confirmation: it only affects the bot) ---------- */
+
+  remember: {
+    def: fn('remember', 'Save a lasting fact or preference the manager wants you to keep in mind across conversations (a supplier, a policy, how they like reports, a family birthday...). Save it on your own when the manager shares something clearly lasting; then mention briefly that you will remember it.', { text: str('The fact, short and self-contained, in Persian') }, ['text']),
+    run: async (a, h) => (h.bot ? h.bot.remember(asText(a.text).slice(0, 400)) : { error: 'not available' }),
+  },
+  forget_memory: {
+    def: fn('forget_memory', 'Delete one saved memory by its id (shown in brackets in LONG-TERM MEMORY).', { memory_id: str('Memory id') }, ['memory_id']),
+    run: async (a, h) => ({ deleted: h.bot?.forget(asText(a.memory_id)) ?? false }),
+  },
+  set_reminder: {
+    def: fn('set_reminder', 'Remind the manager at a given time (sent as a message in this chat). Work out the exact time from what they said, relative to NOW in the system prompt, and pass it as ISO 8601 with the +03:30 offset. Repeats daily, weekly or monthly if asked. If no time of day is given, use 09:00.', {
+      at: str('ISO 8601 time with +03:30, e.g. 2026-10-29T10:00:00+03:30'),
+      text: str('What to remind, in Persian, as the reminder will read'),
+      repeat: { type: 'string', enum: ['none', 'daily', 'weekly', 'monthly'], description: 'Default none' },
+      customer_id: str('Optional: the customer this is about'),
+    }, ['at', 'text']),
+    async run(a, h) {
+      if (!h.bot) return { error: 'not available' }
+      const at = new Date(asText(a.at))
+      if (Number.isNaN(at.getTime())) return { error: 'time is not valid ISO 8601' }
+      if (at.getTime() < Date.now() - 60_000) return { error: 'that time has already passed; ask the manager or pick the next occurrence' }
+      const repeat = (['daily', 'weekly', 'monthly'].includes(asText(a.repeat)) ? asText(a.repeat) : 'none') as 'none' | 'daily' | 'weekly' | 'monthly'
+      return h.bot.addReminder({ at, text: asText(a.text).slice(0, 500), repeat, customerId: asText(a.customer_id) || undefined })
+    },
+  },
+  list_reminders: {
+    def: fn('list_reminders', 'The reminders still to come, with their ids and times.'),
+    run: async (_a, h) => h.bot?.reminders() ?? [],
+  },
+  cancel_reminder: {
+    def: fn('cancel_reminder', 'Cancel a reminder by id (use list_reminders first if needed).', { reminder_id: str('Reminder id') }, ['reminder_id']),
+    run: async (a, h) => ({ cancelled: h.bot?.cancelReminder(asText(a.reminder_id)) ?? false }),
+  },
+  set_daily_brief: {
+    def: fn('set_daily_brief', 'Turn the daily morning report on at a Tehran time ("08:30"), or off ("off"). The report has the numbers of the day before, the consultations of the day, what needs a person, and the reminders of the day.', { time: str('"HH:MM" (24h, Tehran) or "off"') }, ['time']),
+    async run(a, h) {
+      const t = asText(a.time)
+      if (t === 'off') { h.bot?.setBrief(null); return { brief: 'off' } }
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) return { error: 'time must be HH:MM' }
+      h.bot?.setBrief(t)
+      return { brief: t }
+    },
+  },
+  set_alerts: {
+    def: fn('set_alerts', 'Turn instant notices on or off: new consultation bookings, new sign-ups, accepted quotes, and customers waiting for a person in the website chat.', { on: { type: 'boolean', description: 'true = on' } }, ['on']),
+    run: async (a, h) => { h.bot?.setAlerts(a.on === true); return { alerts: a.on === true } },
+  },
+
   /* ---------- changes: only after the manager confirms ---------- */
+
+  send_whatsapp: {
+    def: fn('send_whatsapp', "Sends a WhatsApp text message to a customer from Yaprak's WhatsApp (the manager confirms first). Write the message yourself in warm, polite Persian unless the manager dictates it.", { customer_id: str('Customer id'), text: str('The message, up to 1000 characters') }, ['customer_id', 'text']),
+    confirm: async (a, h) => `پیام واتس‌اپ به ${await customerName(h.api, asText(a.customer_id))}:
+«${asText(a.text).slice(0, 600)}»`,
+    run: (a, h) => h.api.send('POST', '/api/admin/whatsapp/send', { customerId: asText(a.customer_id), text: asText(a.text).slice(0, 1000) }).then(() => ({ queued: true })),
+  },
+  send_preview_whatsapp: {
+    def: fn('send_preview_whatsapp', "Sends a finished preview picture to a customer on WhatsApp (the manager confirms first). job_id comes from customer_details previews or a picture built in this chat.", { job_id: str('Preview (job) id'), customer_id: str('Customer id, needed when the picture was not filed with a customer'), caption: str('Optional caption in Persian') }, ['job_id']),
+    confirm: async (a, h) => `فرستادن تصویر پیش‌نمایش در واتس‌اپ${a.customer_id ? ` به ${await customerName(h.api, asText(a.customer_id))}` : ' به مشتری همین تصویر'}${a.caption ? ` با متن «${asText(a.caption).slice(0, 200)}»` : ''}`,
+    run: (a, h) => h.api.send('POST', '/api/admin/whatsapp/send-preview', { jobId: asText(a.job_id), customerId: asText(a.customer_id) || undefined, caption: asText(a.caption) || undefined }).then(() => ({ queued: true })),
+  },
+
 
   generate_preview: {
     def: fn(
