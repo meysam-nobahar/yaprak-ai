@@ -35,9 +35,18 @@ export interface ImageModelLive extends ImageModelOption {
   qualities: string[]
 }
 
+/** What the server measured on its routes to outside services. */
+export interface ConnectivityReport {
+  probes: { id: string; label: string; ok: boolean; status: number | null; ms: number | null; note: string }[]
+  server: { uptimeSeconds: number; rssMb: number; heapMb: number; node: string }
+  relayInUse: boolean
+  checkedAt: string
+}
+
 export interface OpenRouterView {
   key: KeyState
   ready: boolean
+  relay: { url: string | null; keyConfigured: boolean }
   image: { model: string; fallbackModel: string | null; quality: Quality; resolution: Resolution }
   chat: { model: string; fallbackModel: string | null }
   analysis: { enabled: boolean; model: string }
@@ -161,6 +170,8 @@ export interface AdminSettings {
 export interface SettingsPatch {
   openrouter?: {
     apiKey?: string | null
+    relayUrl?: string | null
+    relayKey?: string | null
     imageModel?: string | null
     imageFallbackModel?: string | null
     quality?: Quality | null
@@ -186,6 +197,7 @@ export interface IAdminSettingsService {
   load(): Promise<AdminSettings | null>
   save(patch: SettingsPatch): Promise<AdminSettings>
   test(target: 'image' | 'chat'): Promise<{ ok: boolean; message: string }>
+  connectivity(): Promise<ConnectivityReport>
   /** The curated models with their live capabilities. */
   openrouterModels(): Promise<{ image: ImageModelLive[]; chat: ChatModelOption[] }>
   testSms(target: 'credit' | 'otp', mobile?: string): Promise<{ ok: boolean; message: string }>
@@ -201,6 +213,7 @@ const offline: IAdminSettingsService = {
   load: async () => null,
   save: async () => { throw new Error('سرور متصل نیست.') },
   test: async () => ({ ok: false, message: 'سرور متصل نیست.' }),
+  connectivity: async () => { throw new Error('سرور متصل نیست.') },
   openrouterModels: async () => ({ image: [], chat: [] }),
   testSms: async () => ({ ok: false, message: 'سرور متصل نیست.' }),
   sendSms: async () => { throw new Error('سرور متصل نیست.') },
@@ -214,6 +227,7 @@ const http: IAdminSettingsService = {
   load: () => apiFetch<AdminSettings>('/api/admin/settings'),
   save: (patch) => apiFetch<AdminSettings>('/api/admin/settings', { method: 'PUT', json: patch }).then((s) => apiFetch<AdminSettings>('/api/admin/settings').then((full) => ({ ...full, ...s, templateVars: full.templateVars, products: full.products, fabrics: full.fabrics }))),
   test: (target) => apiFetch<{ ok: boolean; message: string }>('/api/admin/settings/test', { method: 'POST', json: { target } }),
+  connectivity: () => apiFetch<ConnectivityReport>('/api/admin/settings/connectivity', { method: 'POST' }),
   openrouterModels: () => apiFetch('/api/admin/openrouter/models'),
   testSms: (target, mobile) => apiFetch<{ ok: boolean; message: string }>('/api/admin/sms/test', { method: 'POST', json: { target, mobile } }),
   sendSms: (input) => apiFetch('/api/admin/sms/send', { method: 'POST', json: input }),

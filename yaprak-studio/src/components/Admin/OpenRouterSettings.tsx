@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, ImageIcon, MessageCircle, PlugZap, Save, Wifi, XCircle } from 'lucide-react'
+import { Activity, CheckCircle2, Globe, ImageIcon, MessageCircle, PlugZap, Save, Wifi, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { KeyField } from '@/components/Admin/KeyField'
 import { Badge } from '@/components/ui/badge'
@@ -10,7 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { adminSettingsService } from '@/services/adminSettings.service'
-import type { AdminSettings, ChatModelOption, ImageModelLive, Quality, Resolution, SettingsPatch, Tier } from '@/services/adminSettings.service'
+import type { AdminSettings, ChatModelOption, ConnectivityReport, ImageModelLive, Quality, Resolution, SettingsPatch, Tier } from '@/services/adminSettings.service'
+import { Input } from '@/components/ui/input'
 import { toFa } from '@/utils/format'
 import { cn } from '@/lib/utils'
 
@@ -41,6 +42,43 @@ function TestButton({ target }: { target: 'image' | 'chat' }) {
           {state.ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden /> : <XCircle className="mt-0.5 size-4 shrink-0" aria-hidden />}
           <span>{state.message}</span>
         </p>
+      )}
+    </div>
+  )
+}
+
+const duration = (s: number) => (s < 120 ? `${toFa(s)} ثانیه` : s < 7200 ? `${toFa(Math.round(s / 60))} دقیقه` : s < 172800 ? `${toFa(Math.round(s / 3600))} ساعت` : `${toFa(Math.round(s / 86400))} روز`)
+
+/** Measures the server's routes to OpenRouter (direct and through the relay) and to the bots, and how the server itself is doing. */
+function ConnectivityCheck() {
+  const [report, setReport] = useState<ConnectivityReport | null>(null)
+  const [busy, setBusy] = useState(false)
+  const run = async () => {
+    setBusy(true)
+    try { setReport(await adminSettingsService.connectivity()) } catch (e) { toast.error('آزمایش انجام نشد', { description: errorText(e) }) } finally { setBusy(false) }
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <Button type="button" variant="outline" onClick={() => void run()} disabled={busy} className="w-fit">
+        {busy ? <Spinner data-icon="inline-start" /> : <Activity data-icon="inline-start" aria-hidden />} آزمایش مسیرها از سرور
+      </Button>
+      {report && (
+        <div className="flex flex-col gap-2" role="status">
+          {report.probes.map((p) => (
+            <div key={p.id} className={cn('flex items-start gap-3 rounded-lg border px-3 py-2 text-label', p.ok ? 'border-brand-green/30 bg-brand-sage/20' : 'border-error/30 bg-error/5')}>
+              {p.ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-brand-green" aria-hidden /> : <XCircle className="mt-0.5 size-4 shrink-0 text-error" aria-hidden />}
+              <span className="flex flex-1 flex-col gap-0.5">
+                <span className="font-semibold">{p.label}</span>
+                <span className="text-caption text-text-secondary">{p.note}</span>
+              </span>
+              {p.ms !== null && <span className="text-caption tabular-nums text-text-muted">{toFa((p.ms / 1000).toFixed(1))} ثانیه</span>}
+            </div>
+          ))}
+          <p className="text-caption text-text-muted">
+            سرور {duration(report.server.uptimeSeconds)} است که بی‌وقفه روشن است · حافظه {toFa(report.server.rssMb)} مگابایت
+            {report.server.uptimeSeconds < 900 && ' — اگر خودتان سرور را تازه راه نینداخته‌اید، یعنی سرور از کار افتاده و دوباره بالا آمده (معمولاً کمبود حافظه). در آروان مقدار RAM کانتینر را بیشتر کنید.'}
+          </p>
+        </div>
       )}
     </div>
   )
@@ -79,6 +117,8 @@ export function OpenRouterSettings({ settings, onChange }: { settings: AdminSett
   const [analysisModel, setAnalysisModel] = useState(or.analysis.model)
   const [live, setLive] = useState<{ image: ImageModelLive[]; chat: ChatModelOption[] } | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [relayUrl, setRelayUrl] = useState(or.relay?.url ?? '')
+  const [relayKey, setRelayKey] = useState('')
 
   useEffect(() => {
     let alive = true
@@ -119,6 +159,32 @@ export function OpenRouterSettings({ settings, onChange }: { settings: AdminSett
             {or.key.source === 'admin' && <Button type="button" variant="ghost" onClick={() => save('key', { apiKey: null }, 'کلید برداشته شد')} disabled={busy === 'key'}>برداشتن کلید</Button>}
             <TestButton target="image" />
           </div>
+        </CardContent>
+      </Card>
+
+      <Card data-anim="block">
+        <CardHeader className="px-6">
+          <CardTitle className="flex flex-wrap items-center gap-2"><Globe className="size-5 text-brand-green" aria-hidden />رلهٔ خارج از ایران <Badge variant={or.relay?.url ? 'default' : 'secondary'}>{or.relay?.url ? 'فعال' : 'خاموش'}</Badge></CardTitle>
+          <CardDescription className="leading-relaxed">سرور در ایران است و مسیرش به OpenRouter فیلتر و ناپایدار است؛ نتیجه‌اش قطع شدن و کندی ساخت تصویر و خطای ۴۰۳ ربات است. با رله، درخواست‌ها از یک Worker رایگان در Cloudflare (خارج از ایران) رد می‌شوند. همان Worker ربات تلگرام را هم راه می‌اندازد؛ کد و راهنمای ساختش در «تنظیمات › دستیار مدیر» است.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-5 px-6">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="relay-url">نشانی رله</FieldLabel>
+              <Input id="relay-url" dir="ltr" value={relayUrl} onChange={(e) => setRelayUrl(e.target.value)} placeholder="https://yaprak-relay.<name>.workers.dev" />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="relay-key">کلید رله</FieldLabel>
+              <Input id="relay-key" dir="ltr" value={relayKey} onChange={(e) => setRelayKey(e.target.value)} placeholder={or.relay?.keyConfigured ? '•••• (ذخیره شده)' : 'همان RELAY_KEY در Cloudflare'} autoComplete="off" />
+            </Field>
+          </div>
+          <div className="flex flex-wrap items-start gap-3">
+            <Button type="button" onClick={() => save('relay', { relayUrl: relayUrl.trim() || null, ...(relayKey.trim() ? { relayKey: relayKey.trim() } : {}) }, relayUrl.trim() ? 'رله فعال شد' : 'رله خاموش شد')} disabled={busy === 'relay'}>
+              {busy === 'relay' ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden />} ذخیره
+            </Button>
+            {or.relay?.url && <Button type="button" variant="ghost" onClick={() => { setRelayUrl(''); void save('relay', { relayUrl: null, relayKey: null }, 'رله خاموش شد') }} disabled={busy === 'relay'}>خاموش کردن رله</Button>}
+          </div>
+          <ConnectivityCheck />
         </CardContent>
       </Card>
 

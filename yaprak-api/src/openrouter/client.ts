@@ -22,6 +22,8 @@ export interface ClientOptions {
   referer?: string
   title?: string
   fetchImpl?: typeof fetch
+  /** Sent with every request (the relay's key). */
+  extraHeaders?: Record<string, string>
 }
 
 export interface Reference {
@@ -142,6 +144,7 @@ export class OpenRouterClient {
       'content-type': 'application/json',
       'x-openrouter-title': this.opts.title ?? 'YAPRAK AI Studio',
       ...(this.opts.referer ? { 'http-referer': this.opts.referer } : {}),
+      ...(this.opts.extraHeaders ?? {}),
       ...extra,
     }
   }

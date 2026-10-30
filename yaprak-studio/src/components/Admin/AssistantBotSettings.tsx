@@ -73,7 +73,7 @@ function BotCard({ bot, models, defaultModel, onSaved }: { bot: AssistantBotView
             <Field>
               <FieldLabel htmlFor="tg-relay">نشانی رلهٔ تلگرام</FieldLabel>
               <Input id="tg-relay" dir="ltr" value={relayUrl} onChange={(e) => setRelayUrl(e.target.value)} placeholder="https://yaprak-relay.<name>.workers.dev" />
-              <FieldDescription>سرور ایران به تلگرام دسترسی ندارد؛ راهنمای ساخت رله پایین صفحه است.</FieldDescription>
+              <FieldDescription>سرور ایران به تلگرام دسترسی ندارد؛ راهنمای ساخت رله پایین صفحه است. اگر خالی بماند، رلهٔ «تنظیمات › مدل‌ها و پرامپت» استفاده می‌شود.</FieldDescription>
             </Field>
             <Field>
               <FieldLabel htmlFor="tg-key">کلید رله</FieldLabel>
@@ -213,8 +213,8 @@ export function AssistantBotSettings() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-h3">ساخت رلهٔ تلگرام (یک بار، رایگان)</CardTitle>
-          <CardDescription>سرور یاپراک در ایران است و مستقیم به تلگرام نمی‌رسد. این رلهٔ کوچک در حساب Cloudflare خودتان پیام‌ها را رد و بدل می‌کند.</CardDescription>
+          <CardTitle className="text-h3">ساخت رلهٔ خارج از ایران (یک بار، رایگان)</CardTitle>
+          <CardDescription>سرور یاپراک در ایران است: به تلگرام نمی‌رسد و مسیرش به سرویس هوش مصنوعی (OpenRouter) ناپایدار است. این رلهٔ کوچک در حساب Cloudflare خودتان هر دو را رد و بدل می‌کند.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 text-label leading-relaxed">
           <ol className="flex list-decimal flex-col gap-1.5 ps-5">
@@ -222,7 +222,8 @@ export function AssistantBotSettings() {
             <li>Workers &amp; Pages › Create › Create Worker؛ نامش را مثلاً yaprak-relay بگذارید و Deploy بزنید.</li>
             <li>Edit code: کد زیر را جای کد پیش‌فرض بگذارید و Deploy کنید.</li>
             <li>Settings › Variables and Secrets › Add: نوع Secret، نام <bdi dir="ltr">RELAY_KEY</bdi>، و یک رمز طولانی دلخواه.</li>
-            <li>نشانی Worker (مثل <bdi dir="ltr">https://yaprak-relay.name.workers.dev</bdi>) و همان رمز را در کارت تلگرام بالا بگذارید و ربات را روشن کنید.</li>
+            <li>نشانی Worker (مثل <bdi dir="ltr">https://yaprak-relay.name.workers.dev</bdi>) و همان رمز را در «تنظیمات › مدل‌ها و پرامپت › رلهٔ خارج از ایران» بگذارید؛ ربات تلگرام هم خودکار از همان استفاده می‌کند.</li>
+            <li>اگر قبلاً Worker را ساخته‌اید، کد تازهٔ زیر را جایگزین کنید (حالا OpenRouter را هم رد می‌کند) و دوباره Deploy بزنید.</li>
           </ol>
           <div className="relative">
             <pre dir="ltr" className="max-h-72 overflow-auto rounded-lg bg-[#1d1f1b] p-4 pt-12 text-[12px] leading-relaxed text-[#e8e6df]">{state.relayScript}</pre>

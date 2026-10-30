@@ -483,3 +483,32 @@ Left as is on purpose: the faded words of the start-page sentence before they li
 
 ### Tests
 - 283 API tests (5 new in `adminbot.test.ts`).
+
+
+## 2026-10-30: Unstable AI on the Arvan server: relay, retries, lighter requests, connection test (v1.24.0)
+
+**Problem reported from production:** picture building breaks off and takes long, and the manager bot often answers with "403" until the message is sent again.
+
+**Cause, as far as the code shows.** The server runs in Iran and calls OpenRouter abroad over a filtered, unstable route. When something in between answers with a web page (403 from a filter or a blocked edge) instead of OpenRouter's JSON, the old code took it for a key error ("HTTP 403"). It did not retry, and the bot passed the code on to the manager.
+
+### Changes
+- **Relay for OpenRouter.**
+  - Settings › مدل‌ها و پرامپت › رلهٔ خارج از ایران: relay URL and key.
+  - The client then calls `<relay>/openrouter/api/v1` with `x-relay-key`.
+  - The same Cloudflare Worker now forwards both Telegram's Bot API and OpenRouter (`adminbot/relay.ts`). The Telegram bot uses it automatically when it has no relay of its own.
+- **Error classification.** A non-JSON error answer is now `UNAVAILABLE` (or `TIMEOUT`), which can be retried, and the page title is kept in the message. A JSON 403 is still a key or moderation problem.
+- **Retries.**
+  - Picture jobs: 3 attempts instead of 2, and 150 s per attempt instead of 90.
+  - Bot: each model call is retried twice (1.5 s, 4 s) on network, timeout or rate-limit errors (`withRetry`).
+  - The bot explains a failure in words (`failureText`), pointing to the relay, never as a bare code.
+- **Lighter requests.** The room photo sent to the model is a 1600 px copy (the output keeps the photo's size), and at most 4 product photos are sent instead of 5. This means less upload on a slow route.
+- **Connection test.** `POST /api/admin/settings/connectivity` measures from the server:
+  - OpenRouter direct, and through the relay
+  - each bot's `getMe` through its route
+  - the server's uptime and memory: a short uptime reveals crash or out-of-memory restarts
+
+  For each route it reports whether the answer was JSON (works), a web page (filtered) or nothing (cut). It has a button in the same settings card.
+
+### Tests
+- `test/connectivity.test.ts`: error classification, retry policy, probe wording, relay settings, and Telegram falling back to the shared relay.
+- API: 288 tests.

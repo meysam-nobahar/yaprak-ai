@@ -19,6 +19,7 @@ import { registerStaffPreview } from './staff-preview'
 import { registerStudio } from '../studio/routes'
 import { registerAdminBot } from '../adminbot/routes'
 import { registerOpsAdmin } from './ops'
+import { probe, serverHealth } from '../ops/connectivity'
 import { auditHook, recordAudit } from '../audit'
 import { maskMobile } from '../sms/mobile'
 import { permissionMatrix } from './permissions'
@@ -203,6 +204,14 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
     /* runtime settings: models, keys, prompt */
     admin.get('/api/admin/settings', async () => ({ ...settings.view(), templateVars: TEMPLATE_VARS, products: db.products.filter((p) => p.status === 'active').map((p) => ({ id: p.id, name: p.name })), fabrics: db.fabrics.list().map((f) => ({ id: f.id, name: f.name })) }))
     admin.put('/api/admin/settings', async (req) => settings.update(req.body, req.adminUser?.name))
+    /* where the route to outside services breaks: OpenRouter direct and through the relay, the bots, the server itself */
+    admin.post('/api/admin/settings/connectivity', { config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async () => {
+      const o = settings.effective().openrouter
+      const auth: Record<string, string> = o.apiKey ? { authorization: `Bearer ${o.apiKey}` } : {}
+      const targets = [{ id: 'openrouter-direct', label: 'OpenRouter (مستقیم از سرور)', url: `${config.OPENROUTER_BASE_URL.replace(/\/+$/, '')}/key`, headers: auth }]
+      if (o.relayUrl) targets.push({ id: 'openrouter-relay', label: 'OpenRouter (از راه رله)', url: `${o.relayUrl}/openrouter/api/v1/key`, headers: { ...auth, ...(o.relayKey ? { 'x-relay-key': o.relayKey } : {}) } })
+      return { probes: await probe([...targets, ...ctx.adminBots.probeTargets()]), server: serverHealth(), relayInUse: Boolean(o.relayUrl), checkedAt: new Date().toISOString() }
+    })
     admin.post('/api/admin/settings/test', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
       const { target } = z.object({ target: z.enum(['image', 'chat']) }).parse(req.body)
       return settings.test(target)

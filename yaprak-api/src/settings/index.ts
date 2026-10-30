@@ -30,6 +30,9 @@ import type { BulkResult, SmsProvider } from '../sms/types'
 /** Everything the admin can set about OpenRouter, the only AI service. One key serves images, chat and room analysis. */
 export interface OpenRouterStored {
   apiKey?: string
+  /** A relay outside Iran (Cloudflare Worker) that forwards to openrouter.ai; the server's own route is filtered and unstable. */
+  relayUrl?: string
+  relayKey?: string
   imageModel?: string
   imageFallbackModel?: string
   quality?: Quality
@@ -78,6 +81,8 @@ export const DEFAULT_SIGNUP_MESSAGE = 'پیش‌نمایش‌های رایگان
 
 export interface EffectiveOpenRouter {
   apiKey?: string
+  relayUrl?: string
+  relayKey?: string
   imageModel: string
   imageFallbackModel?: string
   quality: Quality
@@ -107,6 +112,8 @@ const chatId = z.enum(CHAT_MODEL_IDS)
 export const SettingsPatchSchema = z.object({
   openrouter: z.object({
     apiKey: key.nullish(),
+    relayUrl: z.string().trim().regex(/^https:\/\/[\w.-]+(\/[\w./-]*)?$/, 'نشانی رله باید با https:// شروع شود.').transform((u) => u.replace(/\/+$/, '')).nullish(),
+    relayKey: z.string().trim().min(8).max(200).nullish(),
     imageModel: imageId.nullish(),
     imageFallbackModel: imageId.nullish(),
     quality: z.enum(QUALITIES).nullish(),
@@ -193,6 +200,8 @@ export class SettingsService {
     return {
       openrouter: {
         apiKey,
+        relayUrl: o.relayUrl,
+        relayKey: o.relayKey,
         imageModel: imageModelId,
         imageFallbackModel: isImageModel(imageFallback) && imageFallback !== imageModelId ? imageFallback : undefined,
         quality: o.quality ?? 'auto',
@@ -240,6 +249,7 @@ export class SettingsService {
       openrouter: {
         key: { configured: Boolean(o.apiKey), hint: mask(o.apiKey), source: src(s.openrouter?.apiKey, this.config.OPENROUTER_API_KEY) },
         ready: Boolean(o.apiKey),
+        relay: { url: o.relayUrl ?? null, keyConfigured: Boolean(o.relayKey) },
         image: { model: o.imageModel, fallbackModel: o.imageFallbackModel ?? null, quality: o.quality, resolution: o.resolution },
         chat: { model: o.chatModel, fallbackModel: o.chatFallbackModel ?? null },
         analysis: { enabled: o.analysisEnabled, model: o.analysisModel },
@@ -339,13 +349,15 @@ export class SettingsService {
 
   /** The shared OpenRouter client, or null while no key is set (the app then runs offline). */
   openrouter(): OpenRouterClient | null {
-    const key = this.effective().openrouter.apiKey
+    const { apiKey: key, relayUrl, relayKey } = this.effective().openrouter
     if (!key) return null
-    const id = `${key}|${this.config.OPENROUTER_BASE_URL}`
+    // through the relay when one is set: <relay>/openrouter/api/v1, with its key
+    const baseUrl = relayUrl ? `${relayUrl}/openrouter/api/v1` : this.config.OPENROUTER_BASE_URL
+    const id = `${key}|${baseUrl}|${relayKey ?? ''}`
     if (this.clientCache?.id !== id) {
       this.clientCache = {
         id,
-        client: new OpenRouterClient({ apiKey: key, baseUrl: this.config.OPENROUTER_BASE_URL, referer: this.config.PUBLIC_BASE_URL, title: 'YAPRAK AI Studio' }),
+        client: new OpenRouterClient({ apiKey: key, baseUrl, referer: this.config.PUBLIC_BASE_URL, title: 'YAPRAK AI Studio', extraHeaders: relayUrl && relayKey ? { 'x-relay-key': relayKey } : undefined }),
       }
     }
     return this.clientCache.client

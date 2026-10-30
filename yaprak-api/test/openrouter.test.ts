@@ -136,8 +136,8 @@ describe('shaping a request to a model', () => {
   it('splits the allowance between piece and fabric photos so the prompt never promises a dropped photo', () => {
     expect(allocateReferences(3)).toEqual({ product: 1, fabric: 1 })
     expect(allocateReferences(4)).toEqual({ product: 2, fabric: 1 })
-    expect(allocateReferences(10)).toEqual({ product: 5, fabric: 2 })
-    expect(allocateReferences(14)).toEqual({ product: 5, fabric: 2 })
+    expect(allocateReferences(10)).toEqual({ product: 4, fabric: 2 })
+    expect(allocateReferences(14)).toEqual({ product: 4, fabric: 2 })
     for (const max of [3, 4, 5, 8, 10, 14, 16]) {
       const a = allocateReferences(max)
       expect(1 + a.product + a.fabric).toBeLessThanOrEqual(max)

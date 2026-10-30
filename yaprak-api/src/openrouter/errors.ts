@@ -52,6 +52,18 @@ export function fromErrorBody(status: number, body: ErrorBody, retryAfter?: stri
 }
 
 export async function fromResponse(res: Response): Promise<OpenRouterError> {
-  const body = (await res.json().catch(() => ({}))) as ErrorBody
+  const raw = await res.text().catch(() => '')
+  let body: ErrorBody | undefined
+  try {
+    body = JSON.parse(raw) as ErrorBody
+  } catch {
+    body = undefined
+  }
+  // OpenRouter always answers errors in JSON. A web page instead (403 from a filter or a blocked edge, 502 from a proxy)
+  // means the route to it failed, not the key or the request: worth retrying, and worth a relay outside Iran.
+  if (!body?.error) {
+    const title = /<title>([^<]{0,80})<\/title>/i.exec(raw)?.[1]?.trim()
+    return new OpenRouterError(res.status === 408 || res.status === 504 || res.status === 524 ? 'TIMEOUT' : 'UNAVAILABLE', `route blocked or unstable (HTTP ${res.status}${title ? `: ${title}` : ''})`, res.status)
+  }
   return fromErrorBody(res.status, body, res.headers.get('retry-after'))
 }

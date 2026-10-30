@@ -47,8 +47,8 @@ const schema = z.object({
   SMSIR_OTP_TEMPLATE_ID: z.coerce.number().int().positive().optional(),
 
   GENERATION_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(2),
-  GENERATION_TIMEOUT_MS: z.coerce.number().int().min(1000).default(90_000),
-  GENERATION_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(2),
+  GENERATION_TIMEOUT_MS: z.coerce.number().int().min(1000).default(150_000),
+  GENERATION_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(3),
   DAILY_GENERATIONS_PER_CLIENT: z.coerce.number().int().min(1).default(30),
   MOCK_DELAY_MS: z.coerce.number().int().min(0).default(2500),
 })

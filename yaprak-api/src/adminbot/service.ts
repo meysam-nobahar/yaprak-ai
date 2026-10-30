@@ -8,6 +8,7 @@ import { badRequest, notFound } from '../lib/errors'
 import { normalizeUpload } from '../lib/image'
 import { decryptSecret, encryptSecret } from '../messaging/secret'
 import { botModel } from './models'
+import { OpenRouterError } from '../openrouter/errors'
 import type { SettingsService } from '../settings'
 import { loadImageByUrl } from '../storage'
 import type { Storage } from '../storage'
@@ -112,7 +113,9 @@ export class AdminBotService {
   private api(c: AdminBotConfig): BotApi | null {
     const token = this.secret(c.tokenEnc)
     if (!token) return null
-    const opts: BotApiOptions = { token, baseUrl: c.relayUrl || DEFAULT_BASE[c.id], relayKey: this.secret(c.relayKeyEnc) }
+    // Telegram without its own relay uses the one set for OpenRouter (the same Worker forwards both)
+    const shared = c.id === 'telegram' && !c.relayUrl ? this.deps.settings.effective().openrouter : undefined
+    const opts: BotApiOptions = { token, baseUrl: c.relayUrl || shared?.relayUrl || DEFAULT_BASE[c.id], relayKey: this.secret(c.relayKeyEnc) ?? shared?.relayKey }
     return this.deps.apiFactory ? this.deps.apiFactory(c.id, opts) : new BotApi(opts)
   }
 
@@ -345,7 +348,7 @@ export class AdminBotService {
       }
       thread.turns.push({ role: 'user', text: fileId ? `[عکس] ${userText}` : userText, at: iso() }, { role: 'assistant', text: answer, at: iso() })
     } catch (e) {
-      await api.sendMessage(chatId, `الان نتوانستم پاسخ بدهم (${e instanceof Error ? e.message.slice(0, 120) : 'خطا'}). چند لحظهٔ دیگر دوباره بپرسید.`)
+      await api.sendMessage(chatId, failureText(e))
     } finally {
       clearInterval(typing)
       thread.turns = thread.turns.slice(-HISTORY_TURNS * 2)
@@ -536,6 +539,21 @@ export class AdminBotService {
     for (const text of out.slice(0, 10)) await api.sendMessage(link.chatId, text).catch(() => undefined)
   }
 
+  /** Addresses to measure from the panel's connection test (getMe of each configured bot, through its route). */
+  probeTargets(): { id: string; label: string; url: string; headers?: Record<string, string> }[] {
+    const out: { id: string; label: string; url: string; headers?: Record<string, string> }[] = []
+    for (const id of ADMIN_BOT_CHANNELS) {
+      const c = this.config(id)
+      const token = this.secret(c.tokenEnc)
+      if (!token) continue
+      const shared = id === 'telegram' && !c.relayUrl ? this.deps.settings.effective().openrouter : undefined
+      const base = c.relayUrl || shared?.relayUrl || DEFAULT_BASE[id]
+      const key = this.secret(c.relayKeyEnc) ?? shared?.relayKey
+      out.push({ id: `bot-${id}`, label: id === 'telegram' ? (base === DEFAULT_BASE.telegram ? 'ربات تلگرام (مستقیم)' : 'ربات تلگرام (از راه رله)') : 'ربات بله', url: `${base}/bot${token}/getMe`, headers: key ? { 'x-relay-key': key } : undefined })
+    }
+    return out
+  }
+
   /** For the panel: what the assistant remembers and the reminders still to come. */
   notebook(adminId: string) {
     return {
@@ -588,7 +606,8 @@ export class AdminBotService {
     const client = this.deps.settings.openrouter()
     if (!client) return null
     const fallback = this.deps.settings.effective().openrouter.chatModel
-    return { chat: ({ messages, tools }) => client.chatWithTools({ models: fallback && fallback !== model ? [model, fallback] : [model], messages, tools }) }
+    const models = fallback && fallback !== model ? [model, fallback] : [model]
+    return { chat: ({ messages, tools }) => withRetry(() => client.chatWithTools({ models, messages, tools })) }
   }
 
   private host(channel: BotChannel, api: BotApi, chatId: string, user: AdminUser, photoId?: string): ToolHost {
@@ -657,6 +676,29 @@ export class AdminBotService {
     }
     return r.body
   }
+}
+
+/** Three tries with a short wait for what a retry can fix (a dropped or filtered connection, a busy model). */
+export async function withRetry<T>(fn: () => Promise<T>, waits = [1500, 4000]): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn()
+    } catch (e) {
+      if (!(e instanceof OpenRouterError) || !e.retryable || i >= waits.length) throw e
+      await new Promise((r) => setTimeout(r, e.retryAfterMs ?? waits[i]))
+    }
+  }
+}
+
+/** The manager reads what went wrong in words, not an HTTP code. */
+export function failureText(e: unknown): string {
+  if (e instanceof OpenRouterError) {
+    if (e.kind === 'UNAVAILABLE' || e.kind === 'TIMEOUT') return 'ارتباط سرور با سرویس هوش مصنوعی برقرار نشد (سه بار امتحان کردم). اگر تکرار می‌شود، در پنل «تنظیمات › مدل‌ها و پرامپت» رلهٔ خارج از ایران را فعال کنید. پیامتان را دوباره بفرستید.'
+    if (e.kind === 'RATE_LIMIT') return 'سرویس هوش مصنوعی الان شلوغ است؛ یک دقیقهٔ دیگر دوباره بفرستید.'
+    if (e.kind === 'QUOTA') return 'اعتبار حساب OpenRouter تمام شده یا به سقف رسیده است.'
+    if (e.kind === 'AUTH') return 'کلید OpenRouter پذیرفته نشد؛ آن را در تنظیمات پنل بررسی کنید.'
+  }
+  return `الان نتوانستم پاسخ بدهم (${e instanceof Error ? e.message.slice(0, 120) : 'خطا'}). چند لحظهٔ دیگر دوباره بپرسید.`
 }
 
 /** Telegram's limit is 4096 characters per message; long answers go in parts, cut at line breaks. */

@@ -18,7 +18,7 @@ import type { ImageProvider, ProviderImage } from './providers/types'
 
 const PROGRESS: Record<GenerationStage, number> = { queued: 5, preparing: 20, composing: 60, finishing: 90, done: 100 }
 const BACKOFF_MS = [1500, 4000, 8000]
-const MAX_PRODUCT_REFS = 5
+const MAX_PRODUCT_REFS = 4
 const MAX_FABRIC_REFS = 2
 
 /**
@@ -195,7 +195,9 @@ export class JobService {
 
       // the model decides how many photos fit; the prompt is written for exactly the photos that are sent
       const { maxReferences } = await (provider.limits?.() ?? Promise.resolve({ maxReferences: 14 })).catch(() => ({ maxReferences: 3 }))
-      const images: ProviderImage[] = [{ role: 'room', mime: 'image/jpeg', data: roomBytes }]
+      // the model gets a lighter copy (1600 px): a third of the upload on a slow route, the same result; the output keeps the photo's size
+      const roomForModel = await prepareReference(roomBytes, 1600).then((r) => r.data).catch(() => roomBytes)
+      const images: ProviderImage[] = [{ role: 'room', mime: 'image/jpeg', data: roomForModel }]
       const effective = this.deps.settings?.effective()
       let prompt: { text: string; version: string }
       if (job.studio) {
