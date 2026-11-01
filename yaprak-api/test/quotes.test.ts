@@ -117,7 +117,7 @@ describe('quotes API', () => {
     expect(sent.json().status).toBe('sent')
     expect(db.customers.get(customerId)!.stage).toBe('quotation')
     expect((await call('PATCH', `/api/admin/quotes/${q.id}`, owner, { lines })).statusCode).toBe(409)
-    expect((await call('DELETE', `/api/admin/quotes/${q.id}`, owner)).statusCode).toBe(400)
+    // a sent quote may be deleted while no money was received (see 'invoice, archive and delete'); here it must stay for the rest of the flow
 
     const back = await call('POST', `/api/admin/quotes/${q.id}/status`, owner, { status: 'draft' })
     expect(back.json().status).toBe('draft')
@@ -165,6 +165,53 @@ describe('quotes API', () => {
     const s = (await call('GET', '/api/admin/quotes/settings', staff)).json()
     expect(s.template.paper).toBe('A5')
     expect((await call('PUT', '/api/admin/quotes/settings', staff, s)).statusCode).toBe(403)
+  })
+})
+
+describe('invoice, archive and delete', () => {
+  it('turns a sent quote into a numbered, locked invoice with one call', async () => {
+    const { call, owner, customerId, db } = await setup()
+    const q = (await call('POST', '/api/admin/quotes', owner, { customerId, lines })).json()
+    // a draft must be sent first
+    expect((await call('POST', `/api/admin/quotes/${q.id}/invoice`, owner)).statusCode).toBe(409)
+    await call('POST', `/api/admin/quotes/${q.id}/status`, owner, { status: 'sent' })
+    const inv = await call('POST', `/api/admin/quotes/${q.id}/invoice`, owner)
+    expect(inv.statusCode).toBe(200)
+    expect(inv.json()).toMatchObject({ status: 'accepted', invoice: { number: expect.stringMatching(/^INV-14\d\d-0001$/) } })
+    expect(db.customers.get(customerId)!.stage).toBe('purchase')
+    // locked: no edit, no status change, no delete, no second conversion
+    expect((await call('PATCH', `/api/admin/quotes/${q.id}`, owner, { lines })).statusCode).toBe(409)
+    expect((await call('POST', `/api/admin/quotes/${q.id}/status`, owner, { status: 'draft' })).statusCode).toBe(409)
+    expect((await call('DELETE', `/api/admin/quotes/${q.id}`, owner)).statusCode).toBe(409)
+    expect((await call('POST', `/api/admin/quotes/${q.id}/invoice`, owner)).statusCode).toBe(409)
+    // invoice numbers have their own sequence
+    const q2 = (await call('POST', '/api/admin/quotes', owner, { customerId, lines })).json()
+    await call('POST', `/api/admin/quotes/${q2.id}/status`, owner, { status: 'sent' })
+    expect((await call('POST', `/api/admin/quotes/${q2.id}/invoice`, owner)).json().invoice.number).toMatch(/-0002$/)
+    const invoices = (await call('GET', '/api/admin/quotes?status=invoice', owner)).json()
+    expect(invoices).toHaveLength(2)
+    expect(invoices[0].invoiceNumber).toMatch(/^INV-/)
+  })
+
+  it('deletes a sent or rejected quote without payments, and archives what must be kept', async () => {
+    const { call, owner, customerId } = await setup()
+    const q = (await call('POST', '/api/admin/quotes', owner, { customerId, lines })).json()
+    await call('POST', `/api/admin/quotes/${q.id}/status`, owner, { status: 'sent' })
+    expect((await call('DELETE', `/api/admin/quotes/${q.id}`, owner)).statusCode).toBe(204)
+
+    const paid = (await call('POST', '/api/admin/quotes', owner, { customerId, lines })).json()
+    await call('POST', `/api/admin/quotes/${paid.id}/status`, owner, { status: 'sent' })
+    expect((await call('POST', `/api/admin/quotes/${paid.id}/payments`, owner, { amount: 10_000_000, method: 'cash' })).statusCode).toBe(201)
+    expect((await call('DELETE', `/api/admin/quotes/${paid.id}`, owner)).json().error.code).toBe('HAS_PAYMENTS')
+
+    const arch = await call('POST', `/api/admin/quotes/${paid.id}/archive`, owner, { archived: true })
+    expect(arch.json().archived).toBe(true)
+    expect((await call('GET', '/api/admin/quotes', owner)).json().map((x: { id: string }) => x.id)).not.toContain(paid.id)
+    expect((await call('GET', '/api/admin/quotes?status=archived', owner)).json().map((x: { id: string }) => x.id)).toEqual([paid.id])
+    // the customer's own file still lists it
+    expect((await call('GET', `/api/admin/quotes?customerId=${customerId}`, owner)).json().map((x: { id: string }) => x.id)).toContain(paid.id)
+    await call('POST', `/api/admin/quotes/${paid.id}/archive`, owner, { archived: false })
+    expect((await call('GET', '/api/admin/quotes', owner)).json().map((x: { id: string }) => x.id)).toContain(paid.id)
   })
 })
 
@@ -267,5 +314,34 @@ describe('staff previews for in-store customers', () => {
     const fabric = db.fabrics.list()[0]!
     void product; void fabric; void jobs
     expect((await call('GET', '/api/admin/crm/previews/gen_missing', owner)).statusCode).toBe(404)
+  })
+})
+
+describe('invoice details', () => {
+  it('keeps seller-side and buyer-side details, units and the sale type, and prefills the buyer address from the customer', async () => {
+    const { call, owner, customerId, db } = await setup()
+    const c = db.customers.get(customerId)!
+    db.customers.upsert({ ...c, province: 'تهران', city: 'تهران', address: 'ولنجک، خیابان سوم، پلاک ۴' })
+    const settings = (await call('GET', '/api/admin/quotes/settings', owner)).json()
+    const saved = await call('PUT', '/api/admin/quotes/settings', owner, { ...settings, template: { ...settings.template, seller: { ...settings.template.seller, nationalId: '14001234567', registrationNo: '123456', postalCode: '1234567890', economicCode: '411123456789' } } })
+    expect(saved.statusCode).toBe(200)
+    expect(saved.json().template.seller).toMatchObject({ nationalId: '14001234567', registrationNo: '123456', postalCode: '1234567890' })
+
+    const q = (await call('POST', '/api/admin/quotes', owner, { customerId, saleType: 'credit', lines: [{ name: 'فرش', qty: 2, unit: 'متر', unitPrice: 1_000_000 }] })).json()
+    expect(q.lines[0].unit).toBe('متر')
+    expect(q.saleType).toBe('credit')
+    expect(q.buyer).toEqual({ address: 'تهران، تهران، ولنجک، خیابان سوم، پلاک ۴' })
+
+    const withIds = await call('PATCH', `/api/admin/quotes/${q.id}`, owner, { saleType: 'cash', lines: [{ name: 'فرش', qty: 1, unitPrice: 1_000_000 }], buyer: { nationalId: '0012345678', postalCode: '1234567890', address: 'نشانی دیگر' } })
+    expect(withIds.json().buyer).toEqual({ nationalId: '0012345678', postalCode: '1234567890', address: 'نشانی دیگر' })
+    expect((await call('PATCH', `/api/admin/quotes/${q.id}`, owner, { lines: [{ name: 'فرش', qty: 1, unitPrice: 1 }], buyer: { nationalId: '12' } })).statusCode).toBe(400)
+    // the copy keeps what the customer gave
+    const copy = (await call('POST', `/api/admin/quotes/${q.id}/duplicate`, owner)).json()
+    expect(copy.buyer.nationalId).toBe('0012345678')
+    // the customer's public page carries the invoice details and the invoice number once converted
+    await call('POST', `/api/admin/quotes/${q.id}/status`, owner, { status: 'sent' })
+    const inv = (await call('POST', `/api/admin/quotes/${q.id}/invoice`, owner)).json()
+    const pub = await call('GET', `/api/public/quotes/${inv.token}`, owner)
+    expect(pub.json()).toMatchObject({ invoice: { number: expect.stringMatching(/^INV-/) }, buyer: { nationalId: '0012345678' } })
   })
 })

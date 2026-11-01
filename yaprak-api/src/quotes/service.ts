@@ -33,6 +33,7 @@ const LineSchema = z.object({
   image: z.string().max(300).optional(),
   note: z.string().trim().max(200).optional(),
   qty: z.number().int('تعداد باید عدد صحیح باشد.').min(1, 'تعداد دست‌کم ۱ است.').max(999),
+  unit: z.string().trim().max(12).optional(),
   unitPrice: Money,
   fabric: FabricSchema.optional(),
 })
@@ -46,6 +47,13 @@ export const QuoteInputSchema = z.object({
   note: z.string().trim().max(600).optional(),
   terms: z.array(z.string().trim().min(1).max(300)).max(12).optional(),
   depositPercent: z.number().int('درصد بیعانه باید عدد صحیح باشد.').min(1).max(100).optional(),
+  buyer: z.object({
+    nationalId: z.string().trim().regex(/^[0-9۰-۹]{8,12}$/, 'کد ملی یا شناسهٔ ملی را با ۸ تا ۱۲ رقم بنویسید.').optional().or(z.literal('')),
+    economicCode: z.string().trim().regex(/^[0-9۰-۹]{8,14}$/, 'کد اقتصادی را با ۸ تا ۱۴ رقم بنویسید.').optional().or(z.literal('')),
+    address: z.string().trim().max(250).optional(),
+    postalCode: z.string().trim().regex(/^[0-9۰-۹]{10}$/, 'کد پستی ۱۰ رقم است.').optional().or(z.literal('')),
+  }).optional(),
+  saleType: z.enum(['cash', 'credit']).optional(),
 })
 export type QuoteInput = z.infer<typeof QuoteInputSchema>
 
@@ -54,7 +62,11 @@ export const TemplateSchema = z.object({
   paper: z.literal('A5'),
   orientation: z.enum(['portrait', 'landscape']),
   brand: z.object({ title: z.string().trim().min(1).max(40), subtitle: z.string().trim().max(80), logo: z.string().max(300).optional() }),
-  seller: z.object({ name: z.string().trim().min(1).max(80), phone: z.string().trim().max(40), address: z.string().trim().max(200), economicCode: z.string().trim().max(30).optional() }),
+  seller: z.object({
+    name: z.string().trim().min(1).max(80), phone: z.string().trim().max(40), address: z.string().trim().max(200),
+    economicCode: z.string().trim().max(30).optional(), nationalId: z.string().trim().max(30).optional(),
+    registrationNo: z.string().trim().max(30).optional(), postalCode: z.string().trim().max(12).optional(),
+  }),
   showImages: z.boolean(),
   showFabric: z.boolean(),
   showSku: z.boolean(),
@@ -72,6 +84,37 @@ export function getSettings(db: Db): QuoteSettings {
   if (!saved) return DEFAULT_QUOTE_SETTINGS()
   const base = DEFAULT_QUOTE_SETTINGS()
   return { ...saved, template: { ...base.template, ...saved.template }, defaults: { ...base.defaults, ...saved.defaults } }
+}
+
+/** INV-<jalali year>-<4 digits>: invoices have their own unbroken sequence. */
+export function nextInvoiceNumber(db: Db, at: Date = new Date()): string {
+  const prefix = `INV-${jalaliOf(at).jy}-`
+  const last = db.quotes.filter((q) => Boolean(q.invoice?.number.startsWith(prefix))).reduce((m, q) => Math.max(m, Number(q.invoice!.number.slice(prefix.length)) || 0), 0)
+  return `${prefix}${String(last + 1).padStart(4, '0')}`
+}
+
+/**
+ * Turns a quote the customer agreed to into a sales invoice: it is marked accepted (if it was not yet), gets an invoice
+ * number and is locked. A draft must be sent first, and a rejected one reopened.
+ */
+export function convertToInvoice(db: Db, q: Quote, by: string): Quote {
+  if (q.invoice) throw conflict('ALREADY_INVOICE', 'این پیش‌فاکتور قبلاً به فاکتور تبدیل شده است.')
+  const from = effectiveStatus(q)
+  if (from === 'draft') throw conflict('DRAFT', 'پیش‌نویس را اول برای مشتری بفرستید یا ثبت ارسال کنید، بعد به فاکتور تبدیل کنید.')
+  if (from === 'rejected') throw conflict('REJECTED', 'این پیش‌فاکتور رد شده است؛ اول آن را به پیش‌نویس برگردانید.')
+  const now = new Date().toISOString()
+  const number = nextInvoiceNumber(db)
+  const next: Quote = { ...q, status: 'accepted', decidedAt: q.decidedAt ?? now, invoice: { number, at: now, by }, archived: false, updatedAt: now }
+  db.quotes.upsert(next)
+  pushHistory(db, q.customerId, { kind: 'quote', text: `پیش‌فاکتور ${q.number} به فاکتور ${number} تبدیل شد`, by })
+  if (from !== 'accepted') advanceStage(db, q.customerId, 'purchase', by, number)
+  return next
+}
+
+/** Who may delete: never an invoice, never one with money received; anything else is just a mistake to clean up. */
+export function assertDeletable(q: Quote) {
+  if (q.invoice) throw conflict('INVOICE_LOCKED', 'فاکتور حذف نمی‌شود؛ می‌توانید آن را بایگانی کنید.')
+  if (paymentSummary(q).paid > 0) throw conflict('HAS_PAYMENTS', 'برای این پیش‌فاکتور پرداخت ثبت شده است؛ آن را بایگانی کنید یا اول پرداخت‌ها را باطل کنید.')
 }
 
 /** PF-<jalali year>-<4 digits>, counted up inside the Jalali year (deleted drafts leave no gap problem: the max is used, not the count). */
@@ -108,6 +151,7 @@ function buildLines(db: Db, input: QuoteInput['lines']): QuoteLine[] {
       ...((l.image ?? product?.images[0]) ? { image: l.image ?? product?.images[0] } : {}),
       ...(l.note ? { note: l.note } : {}),
       qty: l.qty,
+      ...(l.unit ? { unit: l.unit } : {}),
       unitPrice: l.unitPrice,
       ...(fabric ? { fabric } : {}),
       fabricAmount: fabricAmount(fabric),
@@ -117,7 +161,22 @@ function buildLines(db: Db, input: QuoteInput['lines']): QuoteLine[] {
   })
 }
 
-function applyInput(db: Db, base: Pick<Quote, 'issuedAt'>, input: QuoteInput): Pick<Quote, 'lines' | 'discount' | 'vat' | 'totals' | 'validDays' | 'validUntil' | 'delivery' | 'note' | 'terms' | 'depositPercent'> {
+/** Empty strings are not "a value": only what was really written is kept. */
+function cleanBuyer(b: QuoteInput['buyer'], customer?: Customer): Quote['buyer'] {
+  const home = customer ? [customer.province, customer.city, customer.address].filter(Boolean).join('، ') : ''
+  const out: NonNullable<Quote['buyer']> = {}
+  const id = b?.nationalId?.trim()
+  const eco = b?.economicCode?.trim()
+  const addr = (b?.address ?? home).trim()
+  const post = b?.postalCode?.trim()
+  if (id) out.nationalId = id
+  if (eco) out.economicCode = eco
+  if (addr) out.address = addr
+  if (post) out.postalCode = post
+  return Object.keys(out).length ? out : undefined
+}
+
+function applyInput(db: Db, base: Pick<Quote, 'issuedAt'>, input: QuoteInput, customer?: Customer): Pick<Quote, 'lines' | 'discount' | 'vat' | 'totals' | 'validDays' | 'validUntil' | 'delivery' | 'note' | 'terms' | 'depositPercent' | 'buyer' | 'saleType'> {
   const settings = getSettings(db)
   const lines = buildLines(db, input.lines)
   const vat = input.vat ?? { enabled: settings.defaults.vatEnabled, rate: settings.defaults.vatRate }
@@ -136,6 +195,8 @@ function applyInput(db: Db, base: Pick<Quote, 'issuedAt'>, input: QuoteInput): P
     delivery: normalizeDelivery(input.delivery),
     ...(input.note ? { note: input.note } : {}),
     ...(input.depositPercent ? { depositPercent: input.depositPercent } : {}),
+    ...(cleanBuyer(input.buyer, customer) ? { buyer: cleanBuyer(input.buyer, customer) } : {}),
+    saleType: input.saleType ?? 'cash',
     terms: input.terms ?? settings.defaults.terms,
   }
 }
@@ -143,7 +204,7 @@ function applyInput(db: Db, base: Pick<Quote, 'issuedAt'>, input: QuoteInput): P
 export function createQuote(db: Db, customer: Customer, by: { id: string; name: string }, input: QuoteInput): Quote {
   const now = new Date()
   const issuedAt = now.toISOString()
-  const body = applyInput(db, { issuedAt }, input)
+  const body = applyInput(db, { issuedAt }, input, customer)
   const quote: Quote = {
     id: `qt-${randomUUID().slice(0, 10)}`,
     number: nextNumber(db, now),
@@ -165,9 +226,10 @@ export function createQuote(db: Db, customer: Customer, by: { id: string; name: 
 
 /** Rewrites a draft; the number, token and issue date stay. */
 export function updateQuote(db: Db, q: Quote, input: QuoteInput): Quote {
+  if (q.invoice) throw conflict('INVOICE_LOCKED', 'فاکتور ویرایش نمی‌شود؛ برای تغییر، از آن یک کپی بسازید.')
   if (q.status !== 'draft') throw conflict('QUOTE_LOCKED', 'این پیش‌فاکتور ارسال شده است؛ برای ویرایش ابتدا آن را به پیش‌نویس برگردانید.')
-  const body = applyInput(db, q, input)
-  return db.quotes.upsert({ ...q, ...body, ...(input.note ? {} : { note: undefined }), ...(input.depositPercent ? {} : { depositPercent: undefined }), updatedAt: new Date().toISOString(), revision: q.revision + 1 })
+  const body = applyInput(db, q, input, db.customers.get(q.customerId))
+  return db.quotes.upsert({ ...q, ...body, buyer: body.buyer, ...(input.note ? {} : { note: undefined }), ...(input.depositPercent ? {} : { depositPercent: undefined }), updatedAt: new Date().toISOString(), revision: q.revision + 1 })
 }
 
 /** A copy as a fresh draft with a new number, for "same order, different fabric" and for re-issuing an old quote. */
@@ -175,7 +237,9 @@ export function duplicateQuote(db: Db, q: Quote, by: { id: string; name: string 
   const customer = db.customers.get(q.customerId)
   if (!customer) throw notFound('مشتری پیدا نشد.')
   return createQuote(db, customer, by, {
-    lines: q.lines.map((l) => ({ productId: l.productId, name: l.name, sku: l.sku, image: l.image, note: l.note, qty: l.qty, unitPrice: l.unitPrice, fabric: l.fabric })),
+    lines: q.lines.map((l) => ({ productId: l.productId, name: l.name, sku: l.sku, image: l.image, note: l.note, qty: l.qty, unit: l.unit, unitPrice: l.unitPrice, fabric: l.fabric })),
+    buyer: q.buyer,
+    saleType: q.saleType,
     discount: q.discount,
     vat: q.vat,
     validDays: q.validDays,
@@ -212,6 +276,7 @@ const ALLOWED: Record<string, QuoteStatus[]> = {
 
 /** Moves a quote between states; reopening an expired one starts a fresh validity window. */
 export function changeStatus(db: Db, q: Quote, to: QuoteStatus, by: string): Quote {
+  if (q.invoice) throw conflict('INVOICE_LOCKED', 'این پیش‌فاکتور فاکتور شده و وضعیتش دیگر تغییر نمی‌کند.')
   const from = effectiveStatus(q)
   if (!ALLOWED[from]?.includes(to)) throw conflict('BAD_TRANSITION', 'این تغییر وضعیت برای پیش‌فاکتور مجاز نیست.')
   if ((to === 'draft' || to === 'rejected') && paymentSummary(q).paid > 0) throw conflict('HAS_PAYMENTS', 'برای این پیش‌فاکتور پرداخت ثبت شده است؛ ابتدا پرداخت‌ها را باطل کنید.')
@@ -252,6 +317,8 @@ export const summaryView = (q: Quote) => ({
   customerId: q.customerId,
   customer: q.customer,
   status: effectiveStatus(q),
+  invoiceNumber: q.invoice?.number ?? null,
+  archived: Boolean(q.archived),
   total: q.totals.total,
   paid: paymentSummary(q).paid,
   lines: q.lines.length,

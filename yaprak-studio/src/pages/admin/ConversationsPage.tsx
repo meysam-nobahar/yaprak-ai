@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Headset, MessagesSquare, ServerOff } from 'lucide-react'
+import { Headset, MessageSquarePlus, MessagesSquare, ServerOff } from 'lucide-react'
 import { toast } from 'sonner'
 import { AdminPage } from '@/components/Admin/AdminPage'
 import { ContextPanel } from '@/components/Admin/inbox/ContextPanel'
 import { InboxList } from '@/components/Admin/inbox/InboxList'
 import { ThreadView } from '@/components/Admin/inbox/ThreadView'
+import { NewChatDialog } from '@/components/Admin/inbox/NewChatDialog'
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -37,6 +39,7 @@ export function ConversationsPage() {
   const [canned, setCanned] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [ctxOpen, setCtxOpen] = useState(false)
+  const [starting, setStarting] = useState(false)
   const lastSeq = useRef(0)
   const listLoaded = useRef(false)
 
@@ -196,7 +199,9 @@ export function ConversationsPage() {
     <AdminPage
       title="گفتگوها"
       description={list ? `${toFa(list.counts.all)} گفتگو${waiting ? ` · ${toFa(waiting)} منتظر کارشناس` : ''}` : 'در حال بارگذاری…'}
+      actions={<Button onClick={() => setStarting(true)}><MessageSquarePlus data-icon="inline-start" aria-hidden /> گفتگوی تازه</Button>}
     >
+      <NewChatDialog open={starting} onOpenChange={setStarting} canned={canned} onStarted={(cid) => { setFilter((f) => ({ ...f, status: 'all', assigned: 'all', query: '', risk: false })); select(cid); void loadList() }} />
       <div
         className={cn(
           'grid h-[calc(100dvh-12.5rem)] min-h-[34rem] overflow-hidden rounded-2xl border border-border-soft bg-card shadow-xs',

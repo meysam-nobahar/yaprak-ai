@@ -11,6 +11,8 @@ export interface IConversationService {
   assign(id: string, adminId: string | null): Promise<InboxDetail>
   addNote(id: string, text: string): Promise<InboxDetail>
   markRead(id: string): Promise<void>
+  /** The team writes first: opens (or reopens) the conversation with a customer and sends the first message, if any. */
+  start(customerId: string, text?: string): Promise<InboxDetail & { created: boolean }>
   /** A draft reply written by the assistant, for the team member to edit and send. */
   suggest(id: string): Promise<string>
   saveMemory(id: string, memory: { summary: string; facts: string[] }): Promise<AssistantMemoryView>
@@ -28,6 +30,7 @@ const offline: IConversationService = {
   assign: noServer,
   addNote: noServer,
   markRead: async () => undefined,
+  start: noServer,
   suggest: noServer,
   saveMemory: noServer,
   saveCustomerMemory: noServer,
@@ -53,6 +56,7 @@ const http: IConversationService = {
   setStatus: (id, status) => apiFetch(base(id), { method: 'PATCH', json: { status } }),
   assign: (id, adminId) => apiFetch(base(id), { method: 'PATCH', json: { assignedAdminId: adminId } }),
   addNote: (id, text) => apiFetch(`${base(id)}/notes`, { method: 'POST', json: { text } }),
+  start: (customerId, text) => apiFetch('/api/admin/conversations', { method: 'POST', json: { customerId, text } }),
   markRead: (id) => apiFetch<unknown>(`${base(id)}/read`, { method: 'POST' }).then(() => undefined),
   suggest: (id) => apiFetch<{ text: string }>(`${base(id)}/suggest`, { method: 'POST' }).then((r) => r.text),
   saveMemory: (id, memory) => apiFetch<{ memory: AssistantMemoryView }>(`${base(id)}/memory`, { method: 'PUT', json: memory }).then((r) => r.memory),

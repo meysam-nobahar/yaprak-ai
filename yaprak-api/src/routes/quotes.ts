@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { AppError, badRequest, conflict, notFound } from '../lib/errors'
 import { maskMobile } from '../sms/mobile'
 import { pushHistory } from './crm'
-import { adminView, changeStatus, createQuote, duplicateQuote, effectiveStatus, getSettings, markViewed, publicView, QuoteInputSchema, SettingsSchema, summaryView, updateQuote } from '../quotes/service'
+import { adminView, assertDeletable, changeStatus, convertToInvoice, createQuote, duplicateQuote, effectiveStatus, getSettings, markViewed, publicView, QuoteInputSchema, SettingsSchema, summaryView, updateQuote } from '../quotes/service'
 import { formatJalali, jalaliOf } from '../quotes/jalali'
 import { QUOTE_STATUSES } from '../quotes/types'
 import { addManualPayment, assertPayable, paymentSummary, settle, voidPayment } from '../quotes/payments'
@@ -24,10 +24,13 @@ export function registerQuotesAdmin(admin: FastifyInstance, { db, config, sms, m
 
   admin.get<{ Querystring: { customerId?: string; status?: string; query?: string } }>('/api/admin/quotes', async (req) => {
     const text = req.query.query?.trim().toLowerCase()
+    const status = req.query.status
+    // "archived" shows only the archive; "invoice" only invoices; every other view leaves archived ones out
     return db.quotes
       .filter((q) => !req.query.customerId || q.customerId === req.query.customerId)
-      .filter((q) => !req.query.status || req.query.status === 'all' || effectiveStatus(q) === req.query.status)
-      .filter((q) => !text || [q.number, q.customer.name, q.customer.phone].some((v) => v.toLowerCase().includes(text)))
+      .filter((q) => (status === 'archived' ? Boolean(q.archived) : !q.archived || Boolean(req.query.customerId)))
+      .filter((q) => !status || status === 'all' || status === 'archived' || (status === 'invoice' ? Boolean(q.invoice) : effectiveStatus(q) === status))
+      .filter((q) => !text || [q.number, q.invoice?.number ?? '', q.customer.name, q.customer.phone].some((v) => v.toLowerCase().includes(text)))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .map(summaryView)
   })
@@ -74,7 +77,9 @@ export function registerQuotesAdmin(admin: FastifyInstance, { db, config, sms, m
     if (status === 'expired') throw conflict('QUOTE_EXPIRED', 'اعتبار این پیش‌فاکتور تمام شده است؛ ابتدا آن را به پیش‌نویس برگردانید و تمدید کنید.')
     const base = (config.PUBLIC_BASE_URL ?? `${req.protocol}://${req.headers.host}`).replace(/\/+$/, '')
     const url = `${base}/q/${q.token}`
-    const text = `${q.customer.name} عزیز، پیش‌فاکتور ${q.number} از یاپراک آماده است (اعتبار تا ${formatJalali(jalaliOf(q.validUntil))}):\n${url}`
+    const text = q.invoice
+      ? `${q.customer.name} عزیز، فاکتور ${q.invoice.number} از یاپراک آماده است:\n${url}`
+      : `${q.customer.name} عزیز، پیش‌فاکتور ${q.number} از یاپراک آماده است (اعتبار تا ${formatJalali(jalaliOf(q.validUntil))}):\n${url}`
     const who = by(req).name
     let delivered = false
 
@@ -89,7 +94,7 @@ export function registerQuotesAdmin(admin: FastifyInstance, { db, config, sms, m
       }
     } else if (channel === 'wa') {
       // goes through the WhatsApp outbox; the gateway sends it a moment later
-      whatsapp.enqueue({ customerId: q.customerId, kind: 'text', text, by: by(req), about: `پیش‌فاکتور ${q.number}` })
+      whatsapp.enqueue({ customerId: q.customerId, kind: 'text', text, by: by(req), about: `${q.invoice ? 'فاکتور' : 'پیش‌فاکتور'} ${q.invoice?.number ?? q.number}` })
     } else if (channel === 'bale') {
       const r = await messaging.sendToCustomer(q.customerId, text, 'bale')
       if (r === 'not-linked') throw conflict('NOT_LINKED', 'این مشتری ربات بله را وصل نکرده است.')
@@ -123,9 +128,19 @@ export function registerQuotesAdmin(admin: FastifyInstance, { db, config, sms, m
 
   admin.delete<{ Params: { id: string } }>('/api/admin/quotes/:id', async (req, reply) => {
     const q = find(req.params.id)
-    if (q.status !== 'draft') throw badRequest('QUOTE_LOCKED', 'فقط پیش‌نویس حذف می‌شود.')
+    assertDeletable(q)
     db.quotes.remove(q.id)
+    pushHistory(db, q.customerId, { kind: 'quote', text: `پیش‌فاکتور ${q.number} حذف شد`, by: by(req).name })
     return reply.code(204).send()
+  })
+
+  /** One button: the agreed quote becomes a numbered sales invoice and is locked. */
+  admin.post<{ Params: { id: string } }>('/api/admin/quotes/:id/invoice', async (req) => adminView(convertToInvoice(db, find(req.params.id), by(req).name)))
+
+  admin.post<{ Params: { id: string } }>('/api/admin/quotes/:id/archive', async (req) => {
+    const { archived } = z.object({ archived: z.boolean() }).parse(req.body)
+    const q = find(req.params.id)
+    return adminView(db.quotes.upsert({ ...q, archived, updatedAt: new Date().toISOString() }))
   })
 }
 

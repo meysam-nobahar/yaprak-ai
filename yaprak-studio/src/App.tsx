@@ -12,7 +12,6 @@ const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>,
 const UploadRoomPage = page(() => import('./pages/customer/UploadRoomPage'), 'UploadRoomPage')
 const ProfilePage = page(() => import('./pages/customer/ProfilePage'), 'ProfilePage')
 const AccountPage = page(() => import('./pages/customer/AccountPage'), 'AccountPage')
-const RecommendationsPage = page(() => import('./pages/customer/RecommendationsPage'), 'RecommendationsPage')
 const StudioPage = page(() => import('./pages/customer/StudioPage'), 'StudioPage')
 const ResultPage = page(() => import('./pages/customer/ResultPage'), 'ResultPage')
 
@@ -61,7 +60,8 @@ function App() {
           <Route path="/taste" element={<JourneyGuard needs={['photo']}><ProfilePage /></JourneyGuard>} />
           <Route path="/profile" element={<Navigate to="/taste" replace />} />
           <Route path="/account" element={<AccountPage />} />
-          <Route path="/recommendations" element={<JourneyGuard needs={['photo', 'size']}><RecommendationsPage /></JourneyGuard>} />
+          {/* the suggestions and the studio became one step; old links land there */}
+          <Route path="/recommendations" element={<Navigate to="/studio" replace />} />
           <Route path="/studio" element={<JourneyGuard needs={['photo', 'size']}><StudioPage /></JourneyGuard>} />
           <Route path="/result" element={<JourneyGuard needs={['result']}><ResultPage /></JourneyGuard>} />
 

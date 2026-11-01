@@ -30,7 +30,7 @@ const NAV = [
   { to: '/admin', label: 'داشبورد', icon: Home, end: true },
   { to: '/admin/customers', label: 'مشتریان', icon: Users },
   { to: '/admin/conversations', label: 'گفتگوها', icon: MessageSquare },
-  { to: '/admin/quotes', label: 'پیش‌فاکتورها', icon: FileText },
+  { to: '/admin/quotes', label: 'پیش‌فاکتور و فاکتور', icon: FileText },
   { to: '/admin/bookings', label: 'رزرو مشاوره', icon: CalendarClock },
   { to: '/admin/products', label: 'محصولات', icon: Package },
   { to: '/admin/fabrics', label: 'پارچه‌ها', icon: SwatchBook },

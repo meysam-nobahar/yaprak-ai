@@ -77,7 +77,7 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
         <p data-hero-fade className="flex items-center gap-3 text-label font-semibold tracking-wide text-white/80">
           <span data-hero-bar aria-hidden className="stitch h-px w-10" /> یاپراک گالری · تهران
         </p>
-        <h1 className="max-w-3xl text-[32px] font-bold leading-[1.5] sm:text-[clamp(38px,6.5vh,46px)] lg:text-[clamp(42px,min(4.2vw,7.5vh),60px)]">
+        <h1 className="max-w-3xl text-[clamp(26px,7.4vw,32px)] font-bold leading-[1.5] sm:text-[clamp(38px,6.5vh,46px)] lg:text-[clamp(42px,min(4.2vw,7.5vh),60px)]">
           {LINES.map((line, li) => (
             <span key={line} className="block">
               {line.split(' ').map((w, wi) => (

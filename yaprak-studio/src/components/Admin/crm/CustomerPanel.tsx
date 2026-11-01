@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Box, Check, Copy, History, ImageIcon, MessagesSquare, Pencil, Phone, Plus, ReceiptText, Sparkles, StickyNote, UserRound, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { CustomerQuotes } from '@/components/Quotes/CustomerQuotes'
@@ -16,6 +16,7 @@ import { ToneBadge } from '@/components/Admin/ToneBadge'
 import { CustomerTimeline } from '@/components/Admin/crm/CustomerTimeline'
 import { StaffPreviewDialog } from '@/components/Admin/crm/StaffPreviewDialog'
 import { NewSceneDialog } from '@/components/Admin/studio/NewSceneDialog'
+import { NewChatDialog } from '@/components/Admin/inbox/NewChatDialog'
 import { PreviewGallery } from '@/components/Admin/crm/PreviewGallery'
 import { SendSmsDialog } from '@/components/Admin/crm/SendSmsDialog'
 import { SendWhatsAppDialog } from '@/components/Admin/crm/SendWhatsAppDialog'
@@ -60,6 +61,8 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
   const [addingTag, setAddingTag] = useState(false)
   const [buildingPreview, setBuildingPreview] = useState(false)
   const [staging, setStaging] = useState(false)
+  const [chatting, setChatting] = useState(false)
+  const navigate = useNavigate()
   const [newTag, setNewTag] = useState('')
 
   // the list already has the basics; the full file (history, previews) arrives a moment later
@@ -271,9 +274,11 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
         <TabsContent value="previews">
           <div className="flex flex-col gap-4">
             {API_ENABLED && <Button variant="outline" className="w-full sm:w-fit" onClick={() => setBuildingPreview(true)}><Sparkles data-icon="inline-start" aria-hidden /> ساخت پیش‌نمایش برای این مشتری</Button>}
+            {API_ENABLED && <Button variant="outline" className="w-full sm:w-fit" onClick={() => setChatting(true)}><MessagesSquare data-icon="inline-start" aria-hidden /> شروع گفتگو با این مشتری</Button>}
             {API_ENABLED && <Button variant="outline" className="w-full sm:w-fit" onClick={() => setStaging(true)}><Box data-icon="inline-start" aria-hidden /> چیدمان سه‌بعدی در استودیو</Button>}
             {detail ? <PreviewGallery items={detail.previewList} customerId={view.id} /> : <Skeleton className="h-48 rounded-lg" />}
           </div>
+          <NewChatDialog open={chatting} onOpenChange={setChatting} customer={{ id: view.id, name: view.name, registered: view.registered }} onStarted={(cid) => navigate(`/admin/conversations?c=${cid}`)} />
           <NewSceneDialog open={staging} onOpenChange={setStaging} customer={{ id: view.id, name: view.name }} />
           <StaffPreviewDialog open={buildingPreview} onOpenChange={setBuildingPreview} customer={{ id: view.id, name: view.name }} onDone={() => void load()} />
         </TabsContent>

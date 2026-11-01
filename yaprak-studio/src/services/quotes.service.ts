@@ -22,6 +22,10 @@ export interface IQuotesService {
   update(id: string, input: QuoteInput): Promise<Quote>
   setStatus(id: string, status: Exclude<QuoteStatus, 'viewed' | 'expired'>): Promise<Quote>
   duplicate(id: string): Promise<Quote>
+  /** The agreed quote becomes a numbered sales invoice and is locked. */
+  toInvoice(id: string): Promise<Quote>
+  /** Hides it from the list (kept for the record) or brings it back. */
+  archive(id: string, archived: boolean): Promise<Quote>
   /** sms and bale are sent by the server; the others return the text and link for the team member to send. */
   share(id: string, channel: ShareChannel): Promise<ShareResult>
   /** The customer's page (no sign-in; the token is the key). */
@@ -49,6 +53,8 @@ const http: IQuotesService = {
   update: (id, input) => apiFetch<Quote>(`/api/admin/quotes/${id}`, { method: 'PATCH', json: input }),
   setStatus: (id, status) => apiFetch<Quote>(`/api/admin/quotes/${id}/status`, { method: 'POST', json: { status } }),
   duplicate: (id) => apiFetch<Quote>(`/api/admin/quotes/${id}/duplicate`, { method: 'POST' }),
+  toInvoice: (id) => apiFetch<Quote>(`/api/admin/quotes/${id}/invoice`, { method: 'POST' }),
+  archive: (id, archived) => apiFetch<Quote>(`/api/admin/quotes/${id}/archive`, { method: 'POST', json: { archived } }),
   share: (id, channel) => apiFetch<ShareResult>(`/api/admin/quotes/${id}/share`, { method: 'POST', json: { channel } }),
   publicView: (token) => apiFetch<PublicQuote>(`/api/public/quotes/${encodeURIComponent(token)}`),
   remove: (id) => apiFetch<unknown>(`/api/admin/quotes/${id}`, { method: 'DELETE' }).then(() => undefined),
@@ -68,6 +74,8 @@ const offline: IQuotesService = {
   update: needsServer,
   setStatus: needsServer,
   duplicate: needsServer,
+  toInvoice: needsServer,
+  archive: needsServer,
   share: needsServer,
   publicView: needsServer,
   remove: needsServer,

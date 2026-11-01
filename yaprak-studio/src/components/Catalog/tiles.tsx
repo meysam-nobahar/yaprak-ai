@@ -50,8 +50,8 @@ export function FabricTile({ fabric, selected, onOpen, note }: FabricTileProps) 
         )}
       </span>
       <span className="flex min-w-0 flex-col px-0.5 leading-tight">
-        <span className={cn('truncate text-[12.5px]', selected ? 'font-bold text-text-primary' : 'font-semibold text-text-primary')}>{fabric.name}</span>
-        <span className="truncate text-[10.5px] text-text-muted">{note ?? <bdi dir="ltr">{fabric.code}</bdi>}</span>
+        <span className={cn('truncate text-[13px]', selected ? 'font-bold text-text-primary' : 'font-semibold text-text-primary')}>{fabric.name}</span>
+        <span className="truncate text-[11.5px] text-text-muted">{note ?? <bdi dir="ltr">{fabric.code}</bdi>}</span>
       </span>
     </button>
   )
@@ -81,7 +81,7 @@ export function SofaTile({ product, selected, recommended, onOpen }: SofaTilePro
         )}
       >
         <ProductImage src={productCover(product)} className="size-full object-contain p-2 mix-blend-multiply" />
-        {recommended && <span className="absolute start-2 top-2 rounded-full bg-surface/90 px-2.5 py-1 text-[11px] font-bold text-brand-green shadow-xs">پیشنهاد ما</span>}
+        {recommended && <span className="absolute start-2 top-2 rounded-full bg-surface/90 px-2.5 py-1 text-[12px] font-bold text-brand-ink shadow-xs">پیشنهاد ما</span>}
         {selected && (
           <span className="absolute end-2 top-2 flex size-7 items-center justify-center rounded-full bg-brand-green text-white shadow-sm">
             <Check className="size-4" aria-hidden />

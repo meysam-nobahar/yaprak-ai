@@ -24,7 +24,7 @@ export function PublicQuotePage() {
   useEffect(() => {
     document.title = 'پیش‌فاکتور | یاپراک'
     let alive = true
-    quotesService.publicView(token).then((q) => { if (alive) setQuote(q) }).catch(() => { if (alive) setFailed(true) })
+    quotesService.publicView(token).then((q) => { if (alive) { setQuote(q); document.title = `${q.invoice ? 'فاکتور' : 'پیش‌فاکتور'} ${toFa(q.invoice?.number ?? q.number)} | یاپراک` } }).catch(() => { if (alive) setFailed(true) })
     return () => { alive = false }
   }, [token])
 
@@ -55,7 +55,7 @@ export function PublicQuotePage() {
         {!quote && <Skeleton className="mx-auto h-[420px] w-full max-w-[148mm] rounded-lg" />}
         {quote && (
           <>
-            {expired && <p role="status" className="rounded-lg bg-warning/10 p-4 text-center text-label text-warning">اعتبار این پیش‌فاکتور در {dateFa(quote.validUntil)} تمام شده است. برای قیمت روز با فروشگاه تماس بگیرید.</p>}
+            {expired && !quote.invoice && <p role="status" className="rounded-lg bg-warning/10 p-4 text-center text-label text-warning">اعتبار این پیش‌فاکتور در {dateFa(quote.validUntil)} تمام شده است. برای قیمت روز با فروشگاه تماس بگیرید.</p>}
             {back === 'ok' && <p role="status" className="flex items-center justify-center gap-2 rounded-lg bg-success/10 p-4 text-center text-label font-semibold text-success"><CircleCheck className="size-4" aria-hidden /> پرداخت شما با موفقیت ثبت شد. سپاس از اعتماد شما.</p>}
             {back === 'failed' && <p role="alert" className="flex items-center justify-center gap-2 rounded-lg bg-error/10 p-4 text-center text-label font-semibold text-error"><TriangleAlert className="size-4" aria-hidden /> پرداخت کامل نشد. اگر مبلغی از حساب شما کم شده، طبق قانون بانکی تا ۷۲ ساعت برمی‌گردد. می‌توانید دوباره امتحان کنید.</p>}
             {quote.status !== 'draft' && !expired && (quote.payment.deposit > 0 || quote.payment.paid > 0) && (

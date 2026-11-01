@@ -283,7 +283,7 @@ function AuthBody() {
                   </div>
                 )}
                 <div className="flex items-start gap-3">
-                  <Checkbox id="au-terms" checked={terms} onCheckedChange={(v) => setTerms(v === true)} aria-invalid={Boolean(errors.terms)} className="mt-1" />
+                  <Checkbox id="au-terms" checked={terms} onCheckedChange={(v) => setTerms(v === true)} aria-invalid={Boolean(errors.terms)} className="mt-0.5 size-6" />
                   <span className="flex flex-col gap-1">
                     <label htmlFor="au-terms" className="cursor-pointer text-label leading-relaxed">
                       <Link to="/terms" target="_blank" className="font-semibold text-brand-green hover:underline">شرایط استفاده</Link> و <Link to="/privacy" target="_blank" className="font-semibold text-brand-green hover:underline">حریم خصوصی</Link> را می‌پذیرم.

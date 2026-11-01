@@ -23,6 +23,8 @@ export interface QuoteLine {
   image?: string
   note?: string
   qty: number
+  /** Unit of measure printed in the invoice's own column: عدد، دست، متر… */
+  unit?: string
   /** Price of one unit, without fabric. */
   unitPrice: number
   fabric?: QuoteFabric
@@ -44,6 +46,16 @@ export interface QuoteTotals {
   taxable: number
   vat: number
   total: number
+}
+
+/** Who buys, as an invoice needs it. All optional: a retail customer often gives only a name and a phone. */
+export interface QuoteBuyer {
+  /** National id (کد ملی) of a person, or the company's national id (شناسه ملی). */
+  nationalId?: string
+  /** Economic code (کد اقتصادی). */
+  economicCode?: string
+  address?: string
+  postalCode?: string
 }
 
 /** Money received against a quote. Amounts are rial. */
@@ -97,6 +109,13 @@ export interface Quote {
   /** Share of the total asked up front (1–100). */
   depositPercent?: number
   payments?: QuotePayment[]
+  buyer?: QuoteBuyer
+  /** How the sale is paid: cash (نقدی) or on credit / by instalments (غیرنقدی). Printed on the invoice. */
+  saleType?: 'cash' | 'credit'
+  /** Set once the quote became a sales invoice: from then on it is locked (no edits, no going back, no delete). */
+  invoice?: { number: string; at: string; by: string }
+  /** Hidden from the list (kept for the record); can be brought back. */
+  archived?: boolean
 }
 
 /** How the A5 sheet looks. Versioned so an old saved template can be upgraded when the layout grows. */
@@ -105,7 +124,7 @@ export interface QuoteTemplate {
   paper: 'A5'
   orientation: 'portrait' | 'landscape'
   brand: { title: string; subtitle: string; logo?: string }
-  seller: { name: string; phone: string; address: string; economicCode?: string }
+  seller: { name: string; phone: string; address: string; economicCode?: string; nationalId?: string; registrationNo?: string; postalCode?: string }
   showImages: boolean
   showFabric: boolean
   showSku: boolean

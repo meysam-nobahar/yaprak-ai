@@ -111,7 +111,7 @@ export function AccountPage() {
   return (
     <CustomerShell step={0} heading="حساب من" backTo="/start">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
-        <PageHeading eyebrow="حساب من" title={customer ? `سلام ${customer.name}` : 'حساب شما'} description="پروفایل، پیش‌نمایش‌های ساخته‌شده و گفتگوهایتان با یاپراک، همه یک‌جا." />
+        <PageHeading title={customer ? `سلام ${customer.name}` : 'حساب شما'} description="پروفایل، پیش‌نمایش‌های ساخته‌شده و گفتگوهایتان با یاپراک، همه یک‌جا." />
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <section data-anim="block" className="relative isolate flex flex-col gap-5 overflow-hidden rounded-[28px] border border-border-soft bg-surface p-5 sm:p-6">
@@ -218,8 +218,8 @@ export function AccountPage() {
               {previews.map((p) => (
                 <button key={p.id} type="button" onClick={() => setZoom(p)} className="group flex cursor-pointer flex-col overflow-hidden rounded-[22px] border border-border-soft bg-surface p-1.5 text-start transition-shadow hover:shadow-[0_24px_50px_-34px_rgba(25,28,24,0.45)]">
                   <span className="relative block aspect-[4/3] overflow-hidden rounded-[17px] bg-surface-soft">
-                    <img src={p.imageUrl} alt={`${p.productName} در اتاق شما`} loading="lazy" className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]" onError={(e) => { e.currentTarget.style.display = 'none' }} />
-                    <ImageOff className="absolute inset-0 -z-0 m-auto size-6 text-text-muted" aria-hidden />
+                    <ImageOff className="absolute inset-0 m-auto size-6 text-text-muted" aria-hidden />
+                    <img src={p.imageUrl} alt={`${p.productName} در اتاق شما`} loading="lazy" className="relative size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]" onError={(e) => { e.currentTarget.style.display = 'none' }} />
                   </span>
                   <span className="flex flex-col gap-1 px-2 py-2.5">
                     <span className="flex items-center gap-2 text-label font-bold"><span className="size-3 shrink-0 rounded-full border border-border-soft" style={{ backgroundColor: p.fabricHex }} aria-hidden /> <span className="truncate">{p.productName} · {p.fabricName}</span></span>

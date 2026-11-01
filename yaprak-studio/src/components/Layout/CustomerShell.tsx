@@ -61,31 +61,33 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
   const scope = usePageEnter()
   const navigate = useNavigate()
   const fill = useRef<HTMLDivElement>(null)
-  const current = JOURNEY_STEPS[step - 1]
-  const back = backTo ?? (step > 1 ? JOURNEY_STEPS[step - 2].path : undefined)
+  const total = JOURNEY_STEPS.length
+  // past the last step (the result) the bar is full and the title says so
+  const current = step > total ? { label: 'نتیجه' } : JOURNEY_STEPS[step - 1]
+  const back = backTo ?? (step > 1 ? JOURNEY_STEPS[Math.min(step, total + 1) - 2].path : undefined)
   const landing = variant === 'landing'
   const inJourney = step > 0 && !landing
-  // inside the four steps the phone keeps only the step's own button at the bottom: the menu would be a third layer
+  // inside the steps the phone keeps only the step's own button at the bottom: the menu would be a third layer
   const quietPhone = inJourney
 
   useGSAP(() => {
     if (!fill.current || !inJourney) return
-    const to = `${(step / 4) * 100}%`
+    const to = `${(Math.min(step, total) / total) * 100}%`
     if (prefersReducedMotion()) return void gsap.set(fill.current, { width: to })
-    gsap.fromTo(fill.current, { width: `${((step - 1) / 4) * 100}%` }, { width: to, duration: 0.8, ease: 'power3.out' })
+    gsap.fromTo(fill.current, { width: `${((Math.min(step, total) - 1) / total) * 100}%` }, { width: to, duration: 0.8, ease: 'power3.out' })
   }, { dependencies: [step] })
 
   return (
     <div ref={scope} className="min-h-dvh bg-canvas" style={quietPhone ? ({ '--bottom-nav-h': '0px' } as CSSProperties) : undefined}>
       <div className="relative isolate mx-auto overflow-clip bg-canvas">
-        <header className="sticky top-0 z-30 border-b border-border-soft/70 bg-surface/75 backdrop-blur-xl backdrop-saturate-150">
+        <header className="sticky top-0 z-30 border-b border-border-soft/70 bg-surface/90 backdrop-blur-xl backdrop-saturate-150">
           <div dir="ltr" className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-3 sm:h-[72px] sm:px-8">
             <Link to="/start" className="flex min-h-11 shrink-0 items-center" aria-label="صفحه‌ی اول یاپراک گالری">
               <Logo className="h-9 sm:h-12" />
             </Link>
 
             <p dir="rtl" className={cn('flex min-w-0 flex-col items-center leading-snug md:hidden', landing && 'hidden')} aria-live="polite">
-              {inJourney && <span className="text-caption text-text-muted">مرحلهٔ {toFa(step)} از {toFa(4)}</span>}
+              {inJourney && step <= total && <span className="text-caption text-text-muted">مرحلهٔ {toFa(step)} از {toFa(total)}</span>}
               <span className="truncate text-body font-bold">{inJourney ? current.label : heading}</span>
             </p>
 
@@ -108,8 +110,8 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
             </div>
           </div>
 
-          <div dir="rtl" className={cn('h-0.5 bg-border-soft md:hidden', !inJourney && 'hidden')} role="progressbar" aria-valuemin={1} aria-valuemax={4} aria-valuenow={step} aria-label="پیشرفت مراحل">
-            <div ref={fill} className="bg-brand-gradient h-full rounded-e-full" style={{ width: `${(step / 4) * 100}%` }} />
+          <div dir="rtl" className={cn('h-0.5 bg-border-soft md:hidden', !inJourney && 'hidden')} role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={Math.min(step, total)} aria-label="پیشرفت مراحل">
+            <div ref={fill} className="bg-brand-gradient h-full rounded-e-full" style={{ width: `${(Math.min(step, total) / total) * 100}%` }} />
           </div>
         </header>
 
@@ -118,7 +120,7 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
           lang="fa"
           className={cn(
             'relative z-10 max-w-full overflow-x-clip',
-            variant === 'studio' && 'p-0 lg:mx-auto lg:max-w-[1440px] lg:px-8 lg:py-6 xl:px-10 xl:py-8',
+            variant === 'studio' && 'p-0 pb-[var(--action-bar-h,0px)] lg:pb-6 lg:mx-auto lg:max-w-[1440px] lg:px-8 lg:py-6 xl:px-10 xl:py-8',
             landing && 'p-0 pb-[calc(var(--action-bar-h,0px)+var(--bottom-nav-h))] md:pb-[var(--action-bar-h,0px)]',
             variant === 'default' && 'mx-auto max-w-[1440px] px-4 pb-[calc(2rem+var(--action-bar-h,0px)+var(--bottom-nav-h))] pt-6 sm:px-8 sm:pt-10 md:pb-[calc(2rem+var(--action-bar-h,0px))] xl:px-12 xl:pb-16'
           )}

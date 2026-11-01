@@ -6,13 +6,12 @@ import { toFa } from '@/utils/format'
 
 export const JOURNEY_STEPS = [
   { n: 1, label: 'عکس اتاق', path: '/start' },
-  { n: 2, label: 'سلیقهٔ شما', path: '/taste' },
-  { n: 3, label: 'انتخاب مبل', path: '/recommendations' },
-  { n: 4, label: 'پیش‌نمایش', path: '/studio' },
+  { n: 2, label: 'اندازهٔ اتاق', path: '/taste' },
+  { n: 3, label: 'انتخاب و ساخت', path: '/studio' },
 ] as const
 
 /**
- * The four steps as an upholstery seam: a knot per step, champagne stitches ahead, a green thread behind.
+ * The three steps as an upholstery seam: a knot per step, champagne stitches ahead, a green thread behind.
  * Every label stays visible; finished steps are links back.
  */
 export function JourneyStepper({ step }: { step: number }) {
@@ -47,7 +46,7 @@ export function JourneyStepper({ step }: { step: number }) {
               </span>
             )}
             {done ? (
-              <Link to={s.path} aria-label={`بازگشت به ${s.label}`} className="rounded-full transition-opacity hover:opacity-75">{knot}</Link>
+              <Link to={s.path} aria-label={`بازگشت به ${s.label}`} className="block rounded-full py-1.5 transition-opacity hover:opacity-75">{knot}</Link>
             ) : (
               <span aria-current={active ? 'step' : undefined}>{knot}</span>
             )}

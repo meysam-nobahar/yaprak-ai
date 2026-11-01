@@ -226,7 +226,7 @@ ${link}`)}`, '_blank', 'noopener')
                 </span>
                 <Switch id="compare-toggle" size="sm" checked={showCompare} onCheckedChange={setCompareOn} aria-label="نمایش قبل و بعد" />
               </label>
-              <button type="button" aria-label="نمایش تمام‌صفحه" onClick={() => setFullscreen(true)} className="flex size-11 items-center justify-center rounded-full bg-text-primary/70 text-white backdrop-blur transition-colors hover:bg-text-primary/85">
+              <button type="button" aria-label="نمایش تمام‌صفحه" onClick={() => setFullscreen(true)} className="glass flex size-11 items-center justify-center rounded-full text-text-primary transition-colors hover:bg-surface">
                 <Maximize2 className="size-[18px]" aria-hidden />
               </button>
             </div>
@@ -321,7 +321,7 @@ ${link}`)}`, '_blank', 'noopener')
               <p className="flex items-center gap-2 text-label font-bold"><MessageCircle className="size-4 text-brand-green" aria-hidden /> از دستیار بپرسید</p>
               <div className="flex flex-wrap gap-2">
                 {ASK.map((q) => (
-                  <button key={q} type="button" onClick={() => useChatDock.getState().openWith(q)} className="cursor-pointer rounded-full border border-border-soft bg-surface px-3 py-2 text-caption font-semibold transition-colors hover:border-brand-green/40 hover:bg-leaf-soft">{q}</button>
+                  <button key={q} type="button" onClick={() => useChatDock.getState().openWith(q)} className="inline-flex min-h-10 cursor-pointer items-center rounded-full border border-border-soft bg-surface px-3.5 text-caption font-semibold transition-colors hover:border-brand-green/40 hover:bg-leaf-soft">{q}</button>
                 ))}
               </div>
               <Button variant="outline" onClick={() => useChatDock.getState().setOpen(true)}><MessageCircle data-icon="inline-start" aria-hidden /> باز کردن گفتگو</Button>

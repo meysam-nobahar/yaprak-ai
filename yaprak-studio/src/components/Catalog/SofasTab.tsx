@@ -47,7 +47,7 @@ export function SofasFilters({ products, categories, filter, onFilter }: Filters
             return (
               <button key={k.id || 'all'} type="button" role="radio" aria-checked={on} onClick={() => onFilter({ ...filter, kindId: k.id })} className={cn('inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-label font-semibold transition-colors', on ? 'border-brand-green bg-brand-green text-white' : 'border-border-soft bg-surface text-text-secondary hover:border-border-default')}>
                 {k.name}
-                <span className={cn('text-[11px] font-normal', on ? 'text-white/80' : 'text-text-muted')}>{toFa(k.productCount)}</span>
+                <span className={cn('text-[12px] font-normal', on ? 'text-white' : 'text-text-muted')}>{toFa(k.productCount)}</span>
               </button>
             )
           })}
@@ -66,7 +66,7 @@ interface ListProps extends FiltersProps {
 
 export function SofasList({ products, categories, filter, onFilter, ranked, selectedId, onOpen, bodyRef }: ListProps) {
   const active = Boolean(filter.query.trim() || filter.kindId)
-  const recommendedIds = useMemo(() => new Set(ranked.slice(0, 3).map((r) => r.product.id)), [ranked])
+  const recommendedIds = useMemo(() => new Set(ranked.slice(0, 4).map((r) => r.product.id)), [ranked])
   const results = useMemo(() => {
     if (!products) return []
     const kindIds = filter.kindId ? new Set(productsInCategory(products, categories, filter.kindId).map((p) => p.id)) : undefined
@@ -97,7 +97,7 @@ export function SofasList({ products, categories, filter, onFilter, ranked, sele
     )
   }
 
-  const top = ranked.slice(0, 3)
+  const top = ranked.slice(0, 4)
   const rest = ranked.slice(3)
   return (
     <div className="flex flex-col gap-6 px-4">

@@ -164,6 +164,13 @@ export function registerConversationsAdmin(admin: FastifyInstance, ctx: Ctx) {
     }
   }
 
+  /** Starts (or reopens) a conversation with a customer who has not written yet. */
+  admin.post('/api/admin/conversations', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const body = z.object({ customerId: z.string().min(1), text: z.string().trim().max(1000).optional() }).parse(req.body)
+    const r = svc.startWith(body.customerId, who(req), body.text)
+    return reply.code(r.created ? 201 : 200).send({ created: r.created, ...detail(r.conversation) })
+  })
+
   admin.get<{ Params: { id: string } }>('/api/admin/conversations/:id', async (req) => detail(svc.get(req.params.id)))
 
   admin.get<{ Params: { id: string }; Querystring: { after?: string } }>('/api/admin/conversations/:id/messages', async (req) => {

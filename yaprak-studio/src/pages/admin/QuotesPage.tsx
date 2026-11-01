@@ -18,7 +18,8 @@ import { QUOTE_STATUSES } from '@/types/quotes'
 import type { QuoteSummary } from '@/types/quotes'
 import { toFa } from '@/utils/format'
 
-const FILTERS = ['all', ...QUOTE_STATUSES] as const
+const FILTERS = ['all', ...QUOTE_STATUSES, 'invoice', 'archived'] as const
+const FILTER_LABEL: Record<(typeof FILTERS)[number], string> = { all: 'همه', ...STATUS_LABEL, invoice: 'فاکتورها', archived: 'بایگانی' }
 
 /** All quotes of the shop. New ones are written from a customer's file («پیش‌فاکتور» tab). */
 export function QuotesPage() {
@@ -49,7 +50,7 @@ export function QuotesPage() {
   const sum = items?.filter((q) => q.status === 'accepted').reduce((a, q) => a + q.total, 0) ?? 0
 
   return (
-    <AdminPage title="پیش‌فاکتورها" description="همه‌ی پیش‌فاکتورهای فروشگاه؛ برای نوشتن تازه، از پرونده‌ی مشتری شروع کنید." actions={(role === 'admin' || role === 'manager') && API_ENABLED ? <Button variant="outline" onClick={() => setSettingsOpen(true)}><Settings2 data-icon="inline-start" aria-hidden /> تنظیمات برگه</Button> : undefined}>
+    <AdminPage title="پیش‌فاکتور و فاکتور" description="همهٔ پیش‌فاکتورها و فاکتورهای فروشگاه. پیش‌فاکتور تازه را از پرونده‌ی مشتری بنویسید و بعد از توافق با یک دکمه به فاکتور تبدیلش کنید." actions={(role === 'admin' || role === 'manager') && API_ENABLED ? <Button variant="outline" onClick={() => setSettingsOpen(true)}><Settings2 data-icon="inline-start" aria-hidden /> تنظیمات برگه</Button> : undefined}>
       {!API_ENABLED && <p className="rounded-lg bg-surface-soft p-4 text-label text-text-secondary">پیش‌فاکتور فقط وقتی برنامه به سرور وصل است کار می‌کند.</p>}
       <div className="flex flex-col gap-3">
         <div className="relative max-w-md">
@@ -57,7 +58,7 @@ export function QuotesPage() {
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="شماره، نام یا موبایل…" className="h-12 ps-11" aria-label="جستجوی پیش‌فاکتور" />
         </div>
         <ToggleGroup type="single" value={status} onValueChange={(v) => v && setStatus(v as typeof status)} aria-label="وضعیت" className="flex-wrap justify-start gap-2">
-          {FILTERS.map((s) => <ToggleGroupItem key={s} value={s} variant="outline" className="h-10 rounded-full px-4">{s === 'all' ? 'همه' : STATUS_LABEL[s]}</ToggleGroupItem>)}
+          {FILTERS.map((s) => <ToggleGroupItem key={s} value={s} variant="outline" className="h-10 rounded-full px-4 data-[state=on]:border-brand-green data-[state=on]:bg-leaf-soft data-[state=on]:font-bold data-[state=on]:text-brand-ink">{FILTER_LABEL[s]}</ToggleGroupItem>)}
         </ToggleGroup>
       </div>
 
@@ -67,14 +68,14 @@ export function QuotesPage() {
         <Empty className="rounded-lg border border-dashed border-border py-12">
           <EmptyHeader>
             <EmptyMedia variant="icon"><FileText aria-hidden /></EmptyMedia>
-            <EmptyTitle>پیش‌فاکتوری پیدا نشد</EmptyTitle>
-            <EmptyDescription>پیش‌فاکتور تازه را از پرونده‌ی هر مشتری، تب «پیش‌فاکتور» بسازید.</EmptyDescription>
+            <EmptyTitle>{status === 'invoice' ? 'هنوز فاکتوری صادر نشده' : status === 'archived' ? 'چیزی در بایگانی نیست' : 'پیش‌فاکتوری پیدا نشد'}</EmptyTitle>
+            <EmptyDescription>{status === 'invoice' ? 'پیش‌فاکتوری را که مشتری پذیرفته باز کنید و «تبدیل به فاکتور» را بزنید.' : 'پیش‌فاکتور تازه را از پرونده‌ی هر مشتری، تب «پیش‌فاکتور» بسازید.'}</EmptyDescription>
           </EmptyHeader>
         </Empty>
       )}
       {items && items.length > 0 && (
         <>
-          <p className="text-label text-text-secondary">{toFa(items.length)} پیش‌فاکتور{sum > 0 ? ` · پذیرفته‌شده‌ها: ${formatToman(sum)} تومان` : ''}</p>
+          <p className="text-label text-text-secondary">{toFa(items.length)} مورد{sum > 0 ? ` · پذیرفته‌شده‌ها: ${formatToman(sum)} تومان` : ''}</p>
           <QuoteList items={items} onOpen={open} />
         </>
       )}

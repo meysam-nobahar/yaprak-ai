@@ -21,6 +21,8 @@ export interface QuoteLine {
   image?: string
   note?: string
   qty: number
+  /** Unit of measure: عدد، دست، متر… */
+  unit?: string
   unitPrice: number
   fabric?: QuoteFabric
   lineTotal: number
@@ -31,6 +33,14 @@ export interface QuoteDiscount {
   enabled: boolean
   type: 'percent' | 'amount'
   value: number
+}
+
+/** Who buys, as an invoice needs it; all optional. */
+export interface QuoteBuyer {
+  nationalId?: string
+  economicCode?: string
+  address?: string
+  postalCode?: string
 }
 
 export interface QuoteTotals {
@@ -46,7 +56,7 @@ export interface QuoteTemplate {
   paper: 'A5'
   orientation: 'portrait' | 'landscape'
   brand: { title: string; subtitle: string; logo?: string }
-  seller: { name: string; phone: string; address: string; economicCode?: string }
+  seller: { name: string; phone: string; address: string; economicCode?: string; nationalId?: string; registrationNo?: string; postalCode?: string }
   showImages: boolean
   showFabric: boolean
   showSku: boolean
@@ -73,6 +83,12 @@ export interface QuoteSheetData {
   delivery: { date?: string; note?: string }
   note?: string
   terms: string[]
+  buyer?: QuoteBuyer
+  saleType?: 'cash' | 'credit'
+  /** Set once the quote became a sales invoice. */
+  invoice?: { number: string; at: string; by?: string }
+  /** What was received so far, for the invoice's payment block. */
+  payment?: PaymentInfo
 }
 
 export type PaymentMethod = 'cash' | 'card' | 'transfer' | 'cheque' | 'gateway'
@@ -114,7 +130,7 @@ export interface Quote extends QuoteSheetData {
   revision: number
   depositPercent?: number
   payments?: QuotePayment[]
-  payment?: PaymentInfo
+  archived?: boolean
 }
 
 export interface QuoteSummary {
@@ -130,6 +146,8 @@ export interface QuoteSummary {
   createdBy: string
   updatedAt: string
   paid?: number
+  invoiceNumber?: string | null
+  archived?: boolean
 }
 
 /** The body the editor sends (the server computes every total again). */
@@ -141,6 +159,7 @@ export interface QuoteInput {
     image?: string
     note?: string
     qty: number
+    unit?: string
     unitPrice: number
     fabric?: QuoteFabric
   }[]
@@ -152,4 +171,6 @@ export interface QuoteInput {
   terms?: string[]
   /** Share of the total asked up front (1–100). */
   depositPercent?: number
+  buyer?: QuoteBuyer
+  saleType?: 'cash' | 'credit'
 }

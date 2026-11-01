@@ -286,6 +286,27 @@ export class ConversationService {
     return m
   }
 
+  /**
+   * The team writes first: opens a conversation with a customer who never wrote (or reopens the closed one) and, when
+   * there is a text, sends it. The customer finds it in their chat the next time they open the site.
+   */
+  startWith(customerId: string, admin: AdminRef, text?: string): { conversation: Conversation; created: boolean } {
+    if (!this.db.customers.get(customerId)) throw notFound('مشتری پیدا نشد.')
+    const found = this.db.conversations.filter((c) => c.customerId === customerId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]
+    let created = false
+    let id = found?.id
+    if (!found) {
+      id = this.create(`staff-${customerId}`, customerId).id
+      created = true
+      this.patch(id, { status: 'human', assignedAdminId: admin.id, handoffReason: 'admin' })
+      this.add(id, 'system', 'کارشناس یاپراک گفتگو را شروع کرد.')
+    } else if (found.status === 'resolved' || found.status === 'ai') {
+      this.setStatus(found.id, 'human', admin)
+    }
+    if (text?.trim()) this.adminReply(id!, admin, text.trim())
+    return { conversation: this.get(id!), created }
+  }
+
   setStatus(id: string, status: ConversationStatus, admin: AdminRef): void {
     const c = this.get(id)
     if (c.status === status) return

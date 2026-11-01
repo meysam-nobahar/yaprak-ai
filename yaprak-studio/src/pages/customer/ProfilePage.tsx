@@ -74,18 +74,18 @@ export function ProfilePage() {
       document.getElementById('q-size')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       return
     }
-    navigate('/recommendations')
+    navigate('/studio')
   }
 
   return (
     <CustomerShell step={2}>
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-14">
         <div className="flex min-w-0 flex-col gap-10">
-          <PageHeading eyebrow="سلیقهٔ شما" icon={Ruler} title="اتاقتان چقدر جا دارد؟" description="با ابعاد اتاق، مبلی پیشنهاد می‌دهیم که درست سر جایش بنشیند." />
+          <PageHeading eyebrow="اندازهٔ اتاق" icon={Ruler} title="اتاقتان چقدر جا دارد؟" description="با ابعاد اتاق، مبلی پیشنهاد می‌دهیم که درست سر جایش بنشیند." />
 
           <section data-anim="block" id="q-size" aria-label="ابعاد اتاق" className="flex scroll-mt-28 flex-col gap-3">
             <RoomSizer value={profile.dimensions} onChange={(dimensions) => patch({ dimensions })} />
-            {tried && !sized && <p role="alert" className="flex items-center gap-2 text-label font-semibold text-warning"><TriangleAlert className="size-4" aria-hidden /> طول و عرض اتاق را بنویسید یا یکی از اندازه‌های آماده را بزنید.</p>}
+            {tried && !sized && <p role="alert" className="flex items-center gap-2 text-label font-semibold text-warning-strong"><TriangleAlert className="size-4" aria-hidden /> طول و عرض اتاق را بنویسید یا یکی از اندازه‌های آماده را بزنید.</p>}
           </section>
 
           {/* the rest is optional and already answered */}
@@ -195,7 +195,7 @@ export function ProfilePage() {
                 <span className="text-caption text-white/75">اتاق شما</span>
                 <span className="text-body-lg font-bold">{sized ? `${toFa(profile.dimensions.length)} × ${toFa(profile.dimensions.width)} متر` : (photo?.label ?? 'عکس اتاق')}</span>
               </span>
-              <Link to="/start" className="glass rounded-full px-4 py-2 text-caption font-semibold text-text-primary">تغییر عکس</Link>
+              <Link to="/start" className="glass inline-flex min-h-10 items-center rounded-full px-4 text-caption font-semibold text-text-primary">تغییر عکس</Link>
             </div>
           </div>
           {photoCheck?.hints.map((h) => (

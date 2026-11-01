@@ -512,3 +512,70 @@ Left as is on purpose: the faded words of the start-page sentence before they li
 ### Tests
 - `test/connectivity.test.ts`: error classification, retry policy, probe wording, relay settings, and Telegram falling back to the shared relay.
 - API: 288 tests.
+
+
+## 2026-11-02: Three-step journey, UI audit fixes, invoices, team-started chats (v1.25.0)
+
+### Customer journey
+- The journey is now three steps: room photo, room size, choose and build.
+  - The suggestions page and the studio became one page, `/studio`. `/recommendations` redirects there.
+  - The sofa and the fabric are swipeable rows with an "all" tile at the end.
+  - The placement note sits right above the build button, with quick options.
+  - The button says what it will build.
+- The old suggestions page was removed.
+
+### Audit of the customer side (Playwright, six viewport sizes from 360 to 1920)
+- **Real bug:** on the phone, the last row of note options sat under the bottom bar; the studio variant of the shell now reserves the bar's height.
+- **Account page:** the "no picture" icon covered every thumbnail.
+- **Room size page:**
+  - the zero placeholder was a dot in Abar
+  - digits stay Persian while typing
+  - the presets fit one row
+  - the eyebrow was renamed to match the step
+- **Hero:** the headline fits two lines on a phone.
+- **Contrast:**
+  - new tokens `warning-strong` and `brand-ink`
+  - the chips and badges use them
+- **Small text** was raised to at least 11.5 px, and **touch targets** to 40 px or more.
+- **Filter sheet:** its top picks went from 3 to 4, so the grid has no hole.
+- **Result page:** the full-screen button matches the glass buttons.
+
+### Conversations
+- **A team member can start a conversation with any customer**, even one who never wrote.
+  - API: `POST /api/admin/conversations {customerId, text?}`.
+  - It reopens the customer's existing conversation (reopening a closed one), otherwise it creates a new one.
+  - Panel: a "گفتگوی تازه" button on the Conversations page and a "شروع گفتگو با این مشتری" button in the customer's file.
+  - A customer who has not signed up gets a note in the dialog explaining that they see the message after signing in.
+
+### Quotes and invoices
+- **Convert to invoice:**
+  - one button turns a sent, viewed or accepted quote into a sales invoice
+  - separate sequence `INV-<Jalali year>-<4 digits>`
+  - locked afterwards: no edit, no delete, no status change
+  - payments can still be recorded
+  - to change an invoice, make a copy
+- **Archive and delete:**
+  - any quote or invoice can be archived (a filter shows the archive)
+  - a quote without received money can be deleted whatever its status, with confirmation
+  - the old rule "only drafts can be deleted" is gone
+- **The sheet gets the parts of a proper invoice:**
+  - title «فاکتور فروش», own number, date and the quote it came from
+  - seller block: national id, economic code, registration number, address, postal code, phone
+  - buyer block: national id or company id, economic code, address, postal code, phone
+  - table: row number, description, quantity, unit of measure, unit price, amount
+  - sum, discount, amount after discount, VAT, final total
+  - total in words, sale terms (cash or credit), delivery, received and remaining
+  - signatures, and the "تسویه‌شده" stamp when fully paid
+- **Editor:** unit of measure per row, buyer details (validated), sale type.
+  - The buyer address is filled from the customer's file when left empty.
+- **Settings sheet:** the seller's new details.
+- **List:** filters «فاکتورها» and «بایگانی», an invoice badge and the invoice number.
+- **Messages to the customer** (SMS, WhatsApp, Bale) say "فاکتور" for an invoice.
+- **Customer link page:** the title carries the invoice number.
+
+### Tests
+- API: 294. Studio: 32. New: `startchat.test.ts`, invoice and archive tests, `numberWords.test.ts`.
+
+### Left out on purpose
+- The faded words of the start page's statement before they light up (axe flags them).
+- The log lines for image jobs and bot errors (proposed, not yet approved).

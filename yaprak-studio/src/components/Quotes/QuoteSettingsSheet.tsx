@@ -84,8 +84,11 @@ export function QuoteSettingsSheet({ open, onOpenChange }: { open: boolean; onOp
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field><FieldLabel htmlFor="qs-sn">نام فروشنده</FieldLabel><Input id="qs-sn" value={t.seller.name} onChange={(e) => patchSeller({ name: e.target.value })} className="h-11" /></Field>
                 <Field><FieldLabel htmlFor="qs-sp">تلفن</FieldLabel><Input id="qs-sp" dir="ltr" value={t.seller.phone} onChange={(e) => patchSeller({ phone: e.target.value })} className="h-11 text-start" /></Field>
-                <Field className="sm:col-span-2"><FieldLabel htmlFor="qs-sa">نشانی</FieldLabel><Input id="qs-sa" value={t.seller.address} onChange={(e) => patchSeller({ address: e.target.value })} className="h-11" /></Field>
-                <Field><FieldLabel htmlFor="qs-ec">کد اقتصادی (اختیاری)</FieldLabel><Input id="qs-ec" dir="ltr" value={t.seller.economicCode ?? ''} onChange={(e) => patchSeller({ economicCode: e.target.value || undefined })} className="h-11 text-start" /></Field>
+                <Field className="sm:col-span-2"><FieldLabel htmlFor="qs-sa">نشانی کامل</FieldLabel><Input id="qs-sa" value={t.seller.address} onChange={(e) => patchSeller({ address: e.target.value })} className="h-11" /></Field>
+                <Field><FieldLabel htmlFor="qs-ec">کد اقتصادی</FieldLabel><Input id="qs-ec" dir="ltr" value={t.seller.economicCode ?? ''} onChange={(e) => patchSeller({ economicCode: e.target.value || undefined })} className="h-11 text-start" /></Field>
+                <Field><FieldLabel htmlFor="qs-ni">شناسهٔ ملی</FieldLabel><Input id="qs-ni" dir="ltr" value={t.seller.nationalId ?? ''} onChange={(e) => patchSeller({ nationalId: e.target.value || undefined })} className="h-11 text-start" /></Field>
+                <Field><FieldLabel htmlFor="qs-rn">شمارهٔ ثبت</FieldLabel><Input id="qs-rn" dir="ltr" value={t.seller.registrationNo ?? ''} onChange={(e) => patchSeller({ registrationNo: e.target.value || undefined })} className="h-11 text-start" /></Field>
+                <Field><FieldLabel htmlFor="qs-pc">کد پستی</FieldLabel><Input id="qs-pc" dir="ltr" value={t.seller.postalCode ?? ''} onChange={(e) => patchSeller({ postalCode: e.target.value || undefined })} className="h-11 text-start" /></Field>
               </div>
               <Separator />
               <Segmented label="جهت کاغذ" value={t.orientation} onChange={(orientation) => patchT({ orientation })} options={[{ value: 'portrait', label: 'عمودی A5' }, { value: 'landscape', label: 'افقی A5' }]} />

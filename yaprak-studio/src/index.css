@@ -28,6 +28,10 @@
 
   --color-success: #16733B;
   --color-warning: #A96405;
+  /* warning text on the cream page: the plain amber is 4.4:1, this one passes AA */
+  --color-warning-strong: #8A5004;
+  /* green text on the pale green chip: the plain brand green is 4.4:1 there, this one passes AA */
+  --color-brand-ink: #4C5738;
   --color-error: #C8433C;
   --color-info: #35758A;
 

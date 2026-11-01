@@ -13,7 +13,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { Segmented } from '@/components/Customer/ChoiceChips'
-import { isValidJalali, jalaliAfterDays, moneyText, readMoney, toRial, toToman, formatToman } from '@/lib/quote'
+import { UNITS, isValidJalali, jalaliAfterDays, moneyText, readMoney, toRial, toToman, formatToman } from '@/lib/quote'
 import { computeTotals, fabricAmount, lineTotal } from '@/lib/quotePricing'
 import { QuoteSheet } from '@/components/Quotes/QuoteSheet'
 import { adminCatalogService } from '@/services/adminCatalog.service'
@@ -23,15 +23,15 @@ import type { Quote, QuoteFabric, QuoteInput, QuoteSheetData, QuoteTemplate } fr
 import { parseNumber, toEn, toFa } from '@/utils/format'
 
 interface EditorFabric { fabricId?: string; name: string; hex?: string; mode: 'per-meter' | 'total'; ppm: string; meters: string; total: string }
-interface EditorLine { key: string; productId?: string; name: string; sku?: string; image?: string; note: string; qty: string; unit: string; fabric?: EditorFabric }
+interface EditorLine { key: string; productId?: string; name: string; sku?: string; image?: string; note: string; qty: string; /** unit of measure */ uom: string; /** price of one unit, as typed */ unit: string; fabric?: EditorFabric }
 
 const newKey = () => Math.random().toString(36).slice(2, 9)
-const blankLine = (): EditorLine => ({ key: newKey(), name: '', note: '', qty: '1', unit: '' })
+const blankLine = (): EditorLine => ({ key: newKey(), name: '', note: '', qty: '1', uom: 'عدد', unit: '' })
 const emptyFabric = (): EditorFabric => ({ name: '', mode: 'per-meter', ppm: '', meters: '', total: '' })
 
 const fromQuote = (q: Quote): EditorLine[] =>
   q.lines.map((l) => ({
-    key: newKey(), productId: l.productId, name: l.name, sku: l.sku, image: l.image, note: l.note ?? '', qty: String(l.qty), unit: moneyText(toToman(l.unitPrice)),
+    key: newKey(), productId: l.productId, name: l.name, sku: l.sku, image: l.image, note: l.note ?? '', qty: String(l.qty), uom: l.unit || 'عدد', unit: moneyText(toToman(l.unitPrice)),
     fabric: l.fabric ? { fabricId: l.fabric.fabricId, name: l.fabric.name, hex: l.fabric.hex, mode: l.fabric.mode, ppm: moneyText(toToman(l.fabric.pricePerMeter ?? 0)), meters: String(l.fabric.meters ?? ''), total: moneyText(toToman(l.fabric.total ?? 0)) } : undefined,
   }))
 
@@ -72,6 +72,8 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
   const [deposit, setDeposit] = useState('')
   const [note, setNote] = useState('')
   const [terms, setTerms] = useState('')
+  const [saleType, setSaleType] = useState<'cash' | 'credit'>('cash')
+  const [buyer, setBuyer] = useState({ nationalId: '', economicCode: '', postalCode: '', address: '' })
   const [saving, setSaving] = useState(false)
   const [picker, setPicker] = useState(false)
   const [tried, setTried] = useState(false)
@@ -106,6 +108,8 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
       setDeposit(quote.depositPercent ? String(quote.depositPercent) : '')
       setNote(quote.note ?? '')
       setTerms(quote.terms.join('\n'))
+      setSaleType(quote.saleType ?? 'cash')
+      setBuyer({ nationalId: quote.buyer?.nationalId ?? '', economicCode: quote.buyer?.economicCode ?? '', postalCode: quote.buyer?.postalCode ?? '', address: quote.buyer?.address ?? '' })
     } else {
       setLines([blankLine()])
       setDiscountOn(false)
@@ -114,6 +118,9 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
       setDeliveryDate('')
       setDeliveryNote('')
       setNote('')
+      setSaleType('cash')
+      // the address is filled by the server from the customer's file when left empty
+      setBuyer({ nationalId: '', economicCode: '', postalCode: '', address: '' })
     }
     return () => { alive = false }
   }, [open, quote])
@@ -123,7 +130,7 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
 
   const addProduct = (p: Product) => {
     const price = p.commercial?.price
-    setLines((l) => [...l.filter((x) => x.name.trim() || x.unit), { key: newKey(), productId: p.id, name: p.name, sku: p.sku, image: p.images?.[0], note: '', qty: '1', unit: price ? moneyText(toToman(price)) : '' }])
+    setLines((l) => [...l.filter((x) => x.name.trim() || x.unit), { key: newKey(), productId: p.id, name: p.name, sku: p.sku, image: p.images?.[0], note: '', qty: '1', uom: 'عدد', unit: price ? moneyText(toToman(price)) : '' }])
     if (price) toast.success('قیمت پایه از کاتالوگ پر شد؛ در صورت لزوم عوضش کنید.')
     setPicker(false)
   }
@@ -145,7 +152,7 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
     number: quote?.number ?? 'پیش‌نویس',
     customer: { name: customer.name, phone: customer.phone },
     status: quote?.status ?? 'draft',
-    lines: rows.map((r, i) => ({ id: lines[i]!.key, productId: lines[i]!.productId, name: lines[i]!.name || 'نام کالا', sku: lines[i]!.sku, image: lines[i]!.image, note: lines[i]!.note || undefined, qty: r.qty, unitPrice: r.unit, fabric: r.fab, fabricAmount: r.fabAmount, lineTotal: r.total })),
+    lines: rows.map((r, i) => ({ id: lines[i]!.key, productId: lines[i]!.productId, name: lines[i]!.name || 'نام کالا', sku: lines[i]!.sku, image: lines[i]!.image, note: lines[i]!.note || undefined, qty: r.qty, unit: lines[i]!.uom, unitPrice: r.unit, fabric: r.fab, fabricAmount: r.fabAmount, lineTotal: r.total })),
     discount,
     vat,
     totals,
@@ -154,18 +161,24 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
     delivery: { date: deliveryDate.trim() || undefined, note: deliveryNote.trim() || undefined },
     note: note.trim() || undefined,
     terms: terms.split('\n').map((x) => x.trim()).filter(Boolean),
+    saleType,
+    buyer: { nationalId: toEn(buyer.nationalId) || undefined, economicCode: toEn(buyer.economicCode) || undefined, postalCode: toEn(buyer.postalCode) || undefined, address: buyer.address.trim() || undefined },
   }
 
+  const digits = (v: string, min: number, max: number) => v.trim() === '' || (new RegExp(`^\\d{${min},${max}}$`).test(toEn(v.trim())))
+  const idBad = !digits(buyer.nationalId, 8, 12)
+  const ecoBad = !digits(buyer.economicCode, 8, 14)
+  const postBad = !digits(buyer.postalCode, 10, 10)
   const dateBad = deliveryDate.trim() !== '' && !isValidJalali(deliveryDate)
   const namesMissing = lines.some((l) => !l.name.trim())
   const noPrice = lines.some((l) => !l.unit.trim())
-  const invalid = lines.length === 0 || namesMissing || noPrice || dateBad
+  const invalid = lines.length === 0 || namesMissing || noPrice || dateBad || idBad || ecoBad || postBad
 
   const save = async () => {
     setTried(true)
     if (invalid) return
     const input: QuoteInput = {
-      lines: lines.map((l, i) => ({ productId: l.productId, name: l.name.trim(), sku: l.sku, image: l.image, note: l.note.trim() || undefined, qty: rows[i]!.qty, unitPrice: rows[i]!.unit, fabric: rows[i]!.fab })),
+      lines: lines.map((l, i) => ({ productId: l.productId, name: l.name.trim(), sku: l.sku, image: l.image, note: l.note.trim() || undefined, qty: rows[i]!.qty, unit: l.uom, unitPrice: rows[i]!.unit, fabric: rows[i]!.fab })),
       discount,
       vat,
       validDays: Math.max(1, Math.round(parseNumber(validDays)) || 7),
@@ -173,6 +186,8 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
       note: note.trim() || undefined,
       terms: terms.split('\n').map((s) => s.trim()).filter(Boolean),
       depositPercent: Math.min(100, Math.round(parseNumber(deposit))) || undefined,
+      saleType,
+      buyer: { nationalId: toEn(buyer.nationalId.trim()), economicCode: toEn(buyer.economicCode.trim()), postalCode: toEn(buyer.postalCode.trim()), address: buyer.address.trim() },
     }
     setSaving(true)
     try {
@@ -204,14 +219,21 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
                 <div key={l.key} className="flex flex-col gap-3 rounded-lg border border-border-soft bg-surface p-4">
                   <div className="flex items-start gap-3">
                     {l.image ? <img src={l.image} alt="" className="size-14 shrink-0 rounded-md object-cover" /> : <span className="flex size-14 shrink-0 items-center justify-center rounded-md bg-surface-soft text-text-muted">{l.productId ? <Package aria-hidden /> : <PenLine aria-hidden />}</span>}
-                    <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-[1fr_5rem]">
-                      <Field data-invalid={tried && !l.name.trim()}>
+                    <div className="grid min-w-0 flex-1 grid-cols-[1fr_4.5rem] gap-3 sm:grid-cols-[1fr_4.5rem_6rem]">
+                      <Field data-invalid={tried && !l.name.trim()} className="col-span-2 sm:col-span-1">
                         <FieldLabel htmlFor={`q-name-${l.key}`}>نام کالا</FieldLabel>
                         <Input id={`q-name-${l.key}`} value={l.name} onChange={(e) => patchLine(l.key, { name: e.target.value })} className="h-11" aria-invalid={tried && !l.name.trim()} placeholder="مثلاً مبل میلان سه‌نفره" />
                       </Field>
                       <Field>
                         <FieldLabel htmlFor={`q-qty-${l.key}`}>تعداد</FieldLabel>
                         <Input id={`q-qty-${l.key}`} inputMode="numeric" dir="ltr" value={l.qty} onChange={(e) => patchLine(l.key, { qty: toEn(e.target.value).replace(/[^\d]/g, '') })} className="h-11 text-center" />
+                      </Field>
+                      <Field>
+                        <FieldLabel>واحد</FieldLabel>
+                        <Select value={l.uom} onValueChange={(v) => patchLine(l.key, { uom: v })} dir="rtl">
+                          <SelectTrigger className="h-11 w-full" aria-label="واحد اندازه‌گیری"><SelectValue /></SelectTrigger>
+                          <SelectContent dir="rtl">{UNITS.map((u) => <SelectItem key={u} value={u}>{u}</SelectItem>)}</SelectContent>
+                        </Select>
                       </Field>
                     </div>
                     <Button variant="ghost" size="icon" aria-label="حذف ردیف" onClick={() => setLines((x) => x.filter((y) => y.key !== l.key))} disabled={lines.length === 1}><Trash2 aria-hidden /></Button>
@@ -310,6 +332,37 @@ export function QuoteEditor({ open, onOpenChange, customer, quote, onSaved }: Pr
             {vatOn && (
               <Field className="max-w-40"><FieldLabel htmlFor="q-vat">درصد مالیات</FieldLabel><Input id="q-vat" inputMode="numeric" dir="ltr" value={vatRate} onChange={(e) => setVatRate(toEn(e.target.value).replace(/[^\d.]/g, ''))} className="h-11 text-start" /></Field>
             )}
+          </section>
+
+          <Separator />
+
+          <section className="flex flex-col gap-4" aria-label="مشخصات خریدار و شرایط فروش">
+            <div className="flex flex-col gap-1">
+              <h3 className="text-body font-bold">مشخصات خریدار</h3>
+              <p className="text-caption text-text-muted">برای فاکتور رسمی لازم است؛ برای فروش خرد می‌توانید خالی بگذارید. نشانی خالی از پروندهٔ مشتری پر می‌شود.</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field data-invalid={idBad}>
+                <FieldLabel htmlFor="q-nid">کد ملی / شناسهٔ ملی</FieldLabel>
+                <Input id="q-nid" dir="ltr" inputMode="numeric" value={buyer.nationalId} onChange={(e) => setBuyer({ ...buyer, nationalId: toEn(e.target.value).replace(/[^\d]/g, '').slice(0, 12) })} className="h-11 text-start" aria-invalid={idBad} placeholder="0012345678" />
+                {idBad && <FieldError>۸ تا ۱۲ رقم بنویسید.</FieldError>}
+              </Field>
+              <Field data-invalid={ecoBad}>
+                <FieldLabel htmlFor="q-eco">کد اقتصادی</FieldLabel>
+                <Input id="q-eco" dir="ltr" inputMode="numeric" value={buyer.economicCode} onChange={(e) => setBuyer({ ...buyer, economicCode: toEn(e.target.value).replace(/[^\d]/g, '').slice(0, 14) })} className="h-11 text-start" aria-invalid={ecoBad} />
+                {ecoBad && <FieldError>۸ تا ۱۴ رقم بنویسید.</FieldError>}
+              </Field>
+              <Field data-invalid={postBad}>
+                <FieldLabel htmlFor="q-post">کد پستی</FieldLabel>
+                <Input id="q-post" dir="ltr" inputMode="numeric" value={buyer.postalCode} onChange={(e) => setBuyer({ ...buyer, postalCode: toEn(e.target.value).replace(/[^\d]/g, '').slice(0, 10) })} className="h-11 text-start" aria-invalid={postBad} />
+                {postBad && <FieldError>کد پستی ۱۰ رقم است.</FieldError>}
+              </Field>
+              <Field>
+                <FieldLabel>شرایط فروش</FieldLabel>
+                <Segmented label="شرایط فروش" value={saleType} onChange={setSaleType} options={[{ value: 'cash', label: 'نقدی' }, { value: 'credit', label: 'غیرنقدی' }]} />
+              </Field>
+              <Field className="sm:col-span-2"><FieldLabel htmlFor="q-addr">نشانی خریدار</FieldLabel><Input id="q-addr" value={buyer.address} onChange={(e) => setBuyer({ ...buyer, address: e.target.value })} className="h-11" placeholder="استان، شهر، خیابان، پلاک" /></Field>
+            </div>
           </section>
 
           <Separator />

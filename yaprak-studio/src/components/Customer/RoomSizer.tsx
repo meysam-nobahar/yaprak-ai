@@ -37,11 +37,12 @@ function Side({ label, value, onChange }: { label: string; value: number; onChan
             id={id}
             inputMode="decimal"
             autoComplete="off"
-            placeholder="۰"
+            placeholder="مثلاً ۴٫۵"
             value={text ?? (value ? toFa(value) : '')}
-            onChange={(e) => { setText(e.target.value); set(parseNumber(e.target.value)) }}
+            // digits turn Persian as they are typed, so the field never shows two kinds of numbers
+            onChange={(e) => { const t = toFa(e.target.value.replace(/[^\d٠-٩۰-۹.,٫]/g, '')); setText(t); set(parseNumber(t)) }}
             onBlur={() => setText(null)}
-            className="h-12 w-full bg-transparent text-center text-[26px] font-bold tabular-nums outline-none placeholder:text-text-muted/50"
+            className="h-12 w-full bg-transparent text-center text-[26px] font-bold tabular-nums outline-none placeholder:text-[15px] placeholder:font-medium placeholder:text-text-muted"
           />
           <span className="pointer-events-none absolute inset-y-0 end-1 flex items-center text-caption text-text-muted">متر</span>
         </div>
@@ -84,7 +85,7 @@ function FloorPlan({ size }: { size: RoomSize }) {
                 <rect width={sofaW} height={sofaD} rx="6" fill="#A2AA83" fillOpacity="0.55" stroke="#6B7650" strokeWidth="1.2" />
                 <rect x="4" y={sofaD * 0.42} width={sofaW - 8} height={sofaD * 0.5} rx="4" fill="#fff" fillOpacity="0.5" />
               </g>
-              <text x={w / 2} y={h + 0} dy="-10" textAnchor="middle" fontSize="11" fill="#6B7650" fontWeight="600">{toFa(long)} متر</text>
+              <text x={w / 2} y={h + 0} dy="-10" textAnchor="middle" fontSize="12.5" fill="#6B7650" fontWeight="600">{toFa(long)} متر</text>
             </>
           )}
         </g>
@@ -109,17 +110,19 @@ export function RoomSizer({ value, onChange }: { value: RoomSize; onChange: (v: 
           <Side label="طول" value={value.length} onChange={(length) => onChange({ ...value, length })} />
           <Side label="عرض" value={value.width} onChange={(width) => onChange({ ...value, width })} />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-caption text-text-muted">دقیق نمی‌دانید؟</span>
+        <div className="flex flex-col gap-2">
+          <span className="text-caption text-text-muted">دقیق نمی‌دانید؟ یکی را بزنید:</span>
+          <div className="grid grid-cols-3 gap-2">
           {PRESETS.map((p) => {
             const on = p.size.length === value.length && p.size.width === value.width
             return (
-              <button key={p.label} type="button" aria-pressed={on} onClick={() => onChange(p.size)} className={cn('inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-label font-semibold transition-colors', on ? 'border-brand-green bg-leaf-soft text-brand-green' : 'border-border-soft bg-surface-soft text-text-secondary hover:border-border-default')}>
+              <button key={p.label} type="button" aria-pressed={on} onClick={() => onChange(p.size)} className={cn('inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2 text-label font-semibold transition-colors', on ? 'border-brand-green bg-leaf-soft text-brand-ink' : 'border-border-soft bg-surface-soft text-text-secondary hover:border-border-default')}>
                 {p.label}
                 <span className="text-caption font-medium text-text-muted">{toFa(p.size.length)}×{toFa(p.size.width)}</span>
               </button>
             )
           })}
+          </div>
         </div>
       </div>
       <FloorPlan size={value} />

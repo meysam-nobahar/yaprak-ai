@@ -11,6 +11,11 @@ export const STATUS_LABEL: Record<QuoteStatus, string> = {
   expired: 'منقضی',
 }
 
+/** What the document is called: a quote until it is converted, then a sales invoice. */
+export const docTitle = (q: { invoice?: unknown }) => (q.invoice ? 'فاکتور فروش' : 'پیش‌فاکتور')
+export const SALE_TYPE_LABEL = { cash: 'نقدی', credit: 'غیرنقدی' } as const
+export const UNITS = ['عدد', 'دست', 'متر', 'جفت', 'سری', 'کیلوگرم'] as const
+
 /** Tone names understood by ToneBadge. */
 export const STATUS_TONE: Record<QuoteStatus, 'gray' | 'blue' | 'amber' | 'green' | 'red'> = {
   draft: 'gray',

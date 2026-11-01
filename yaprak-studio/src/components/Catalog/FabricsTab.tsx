@@ -47,7 +47,7 @@ export function FabricsFilters({ fabrics, collections, pool, filter, onFilter }:
                 {c.cover ? <img src={thumbOf(c.cover)} alt="" loading="lazy" className="size-full object-cover" /> : <Layers className="size-5 text-text-secondary" aria-hidden />}
               </span>
               <span className={cn('w-full truncate text-[11.5px] leading-tight', on ? 'font-bold' : 'font-semibold text-text-secondary')}>{c.name}</span>
-              <span className="-mt-1 text-[10px] text-text-muted">{toFa(c.count)}</span>
+              <span className="-mt-1 text-[11.5px] text-text-muted">{toFa(c.count)}</span>
             </button>
           )
         })}
@@ -124,7 +124,7 @@ export function FabricsList({ fabrics, collections, pool, filter, onFilter, prof
         <section key={g.collection.id} aria-label={`کلکسیون ${g.collection.name}`} className="flex flex-col gap-3 [contain-intrinsic-size:auto_420px] [content-visibility:auto]">
           <div className="flex items-baseline justify-between gap-3">
             <h3 className="text-body-lg font-bold tracking-tight">{g.collection.name} <span className="text-label font-normal text-text-muted">· {toFa(g.fabrics.length)} رنگ</span></h3>
-            <button type="button" onClick={() => onFilter({ ...EMPTY_FABRIC_FILTER, collectionId: g.collection.id })} className="cursor-pointer text-label font-semibold text-brand-green">فقط این کلکسیون</button>
+            <button type="button" onClick={() => onFilter({ ...EMPTY_FABRIC_FILTER, collectionId: g.collection.id })} className="inline-flex min-h-10 cursor-pointer items-center text-label font-semibold text-brand-green">فقط این کلکسیون</button>
           </div>
           <div className={grid}>{g.fabrics.map((f) => <FabricTile key={f.id} fabric={f} selected={f.id === selectedId} onOpen={open(f)} />)}</div>
         </section>
