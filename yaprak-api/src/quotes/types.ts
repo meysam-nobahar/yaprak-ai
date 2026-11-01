@@ -78,6 +78,23 @@ export interface QuotePayment {
   voidedBy?: string
 }
 
+/** A payment promised for a future date (an instalment). Amount is rial; reminders fire before `dueAt`. */
+export interface ScheduledPayment {
+  id: string
+  amount: number
+  /** ISO moment the money is due. */
+  dueAt: string
+  note?: string
+  status: 'pending' | 'paid'
+  createdBy: string
+  createdAt: string
+  /** Reminder offsets (minutes before dueAt; 0 = at the due time) already sent to the team, so none repeats. */
+  notified?: number[]
+  /** When the customer was last sent this instalment (SMS or WhatsApp). */
+  sentAt?: string
+  paidAt?: string
+}
+
 export interface Quote {
   id: string
   /** PF-1405-0001 */
@@ -109,6 +126,8 @@ export interface Quote {
   /** Share of the total asked up front (1–100). */
   depositPercent?: number
   payments?: QuotePayment[]
+  /** Future payments the customer agreed to, with due dates. */
+  schedule?: ScheduledPayment[]
   buyer?: QuoteBuyer
   /** How the sale is paid: cash (نقدی) or on credit / by instalments (غیرنقدی). Printed on the invoice. */
   saleType?: 'cash' | 'credit'

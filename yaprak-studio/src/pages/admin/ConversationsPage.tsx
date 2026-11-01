@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Headset, MessageSquarePlus, MessagesSquare, ServerOff } from 'lucide-react'
+import { Headset, MessagesSquare, ServerOff } from 'lucide-react'
 import { toast } from 'sonner'
 import { AdminPage } from '@/components/Admin/AdminPage'
 import { ContextPanel } from '@/components/Admin/inbox/ContextPanel'
 import { InboxList } from '@/components/Admin/inbox/InboxList'
 import { ThreadView } from '@/components/Admin/inbox/ThreadView'
 import { NewChatDialog } from '@/components/Admin/inbox/NewChatDialog'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -29,7 +28,7 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : undefined)
 export function ConversationsPage() {
   const [params, setParams] = useSearchParams()
   const selectedId = params.get('c')
-  const wide = useMediaQuery('(min-width: 1280px)')
+  const wide = useMediaQuery('(min-width: 1600px)')
   const split = useMediaQuery('(min-width: 1024px)')
 
   const [filter, setFilter] = useState<Required<InboxFilter>>({ status: 'all', assigned: 'all', query: '', risk: false })
@@ -145,7 +144,7 @@ export function ConversationsPage() {
     )
   }
 
-  const listPane = <InboxList items={list?.items ?? null} counts={list?.counts ?? null} filter={filter} onFilter={onFilter} selectedId={selectedId} onSelect={select} />
+  const listPane = <InboxList items={list?.items ?? null} counts={list?.counts ?? null} filter={filter} onFilter={onFilter} selectedId={selectedId} onSelect={select} onNew={() => setStarting(true)} />
 
   const threadPane = detail ? (
     <ThreadView
@@ -196,20 +195,17 @@ export function ConversationsPage() {
   )
 
   return (
-    <AdminPage
-      title="گفتگوها"
-      description={list ? `${toFa(list.counts.all)} گفتگو${waiting ? ` · ${toFa(waiting)} منتظر کارشناس` : ''}` : 'در حال بارگذاری…'}
-      actions={<Button onClick={() => setStarting(true)}><MessageSquarePlus data-icon="inline-start" aria-hidden /> گفتگوی تازه</Button>}
-    >
+    <div className="flex min-w-0 flex-col">
+      <h1 className="sr-only">گفتگوها</h1>
       <NewChatDialog open={starting} onOpenChange={setStarting} canned={canned} onStarted={(cid) => { setFilter((f) => ({ ...f, status: 'all', assigned: 'all', query: '', risk: false })); select(cid); void loadList() }} />
       <div
         className={cn(
-          'grid h-[calc(100dvh-12.5rem)] min-h-[34rem] overflow-hidden rounded-2xl border border-border-soft bg-card shadow-xs',
-          wide ? 'grid-cols-[22rem_minmax(0,1fr)_21rem]' : split ? 'grid-cols-[20rem_minmax(0,1fr)]' : 'grid-cols-1'
+          'grid h-[calc(100dvh-6rem)] min-h-[32rem] overflow-hidden rounded-2xl border border-border-soft bg-card shadow-sm sm:h-[calc(100dvh-7rem)] xl:h-[calc(100dvh-8rem)]',
+          wide ? 'grid-cols-[23rem_minmax(0,1fr)_21rem]' : split ? 'grid-cols-[21rem_minmax(0,1fr)]' : 'grid-cols-1'
         )}
       >
         <section aria-label="گفتگوها" className={cn('flex min-h-0 flex-col border-border-soft', split ? 'border-e' : selectedId && 'hidden')}>{listPane}</section>
-        <section aria-label="گفتگوی انتخاب‌شده" className={cn('flex min-h-0 min-w-0 flex-col', !split && !selectedId && 'hidden')}>{threadPane}</section>
+        <section aria-label="گفتگوی انتخاب‌شده" className={cn('inbox-wallpaper flex min-h-0 min-w-0 flex-col', !split && !selectedId && 'hidden')}>{threadPane}</section>
         {wide && <aside aria-label="اطلاعات مشتری" className="min-h-0 overflow-y-auto border-s border-border-soft bg-surface-soft/40">{ctxPane}</aside>}
       </div>
 
@@ -224,6 +220,6 @@ export function ConversationsPage() {
           </SheetContent>
         </Sheet>
       )}
-    </AdminPage>
+    </div>
   )
 }

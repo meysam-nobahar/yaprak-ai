@@ -579,3 +579,37 @@ Left as is on purpose: the faded words of the start-page sentence before they li
 ### Left out on purpose
 - The faded words of the start page's statement before they light up (axe flags them).
 - The log lines for image jobs and bot errors (proposed, not yet approved).
+
+## 2026-11-03: Future payments and reminders, messenger look, categories and tags (v1.26.0)
+
+### Future payments on invoices
+- On a quote or invoice, "زمان‌بندی پرداخت" promises a payment for a later date and hour (Jalali date, 24-hour clock, quick buttons).
+  - The total of open instalments can never pass what is still owed.
+  - "پرداخت شد" records the instalment as a real payment and closes it.
+  - Moving the date starts its reminders over.
+- Each instalment can be sent to the customer: SMS, WhatsApp phone app, WhatsApp Web (both open `wa.me` in a tab opened at the click), or the automatic WhatsApp outbox.
+- API: `POST/PATCH/DELETE /api/admin/quotes/:id/schedule[/:sid]`, `.../paid`, `.../send`.
+
+### Reminders
+- Home page card "یادآوری‌های پرداخت": open instalments, nearest first, overdue in red, with send buttons.
+- The gear sets the reminder times (default 1 day, 2 hours, 1 hour before, and the due time itself; admin and manager edit them) and, per person, an opt-in "also text me" box with the mobile number.
+- A minute clock texts each opted-in team member once per offset.
+  - After downtime only the latest passed offset is sent, not a burst.
+  - The number cannot be changed here when it is the two-step sign-in number.
+
+### Messenger
+- The inbox looks like Telegram: round avatars with a status dot, name and time, one-line preview, unread badge, tabs under the search, filters in a popover.
+- The thread has the team's bubbles on the reading start side and the customer's opposite, grouped by sender, with the time and read ticks inside the bubble.
+  - Day separators stick to the top.
+  - A "new messages" button appears when scrolled up.
+  - The composer grows with the text; the lock button turns it into an internal note.
+  - Messages spring in, and respect reduced motion.
+- The customer-info column shows only on very wide screens (1600 px); otherwise it is under the header menu.
+
+### Categories and tags
+- New page "دسته‌بندی و برچسب‌ها" (admin and manager): the category tree (add, edit, order, delete) and a tag list.
+- Tags: add, rename, merge (renaming to an existing name) and delete across products and customers at once; product forms suggest the shop's own tags first.
+- API: `GET/POST/PUT/DELETE /api/admin/tags`.
+
+### Tests
+- API: 302. Studio: 32. New: `schedule.test.ts`, `tags.test.ts`.

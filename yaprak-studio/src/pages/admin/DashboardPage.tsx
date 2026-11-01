@@ -10,6 +10,7 @@ import type { ChartConfig } from '@/components/ui/chart'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { OpsInbox } from '@/components/Admin/OpsInbox'
+import { RemindersCard } from '@/components/Admin/RemindersCard'
 import { dashboardService } from '@/services/adminOps.service'
 import type { DashboardData } from '@/services/adminOps.service'
 import { toFa } from '@/utils/format'
@@ -135,7 +136,10 @@ export function DashboardPage() {
       </div>
 
       <div data-anim="block" className="grid gap-4 xl:grid-cols-3">
-        <OpsInbox limit={6} className="xl:col-span-2" />
+        <div className="flex flex-col gap-4 xl:col-span-2">
+          <RemindersCard />
+          <OpsInbox limit={6} />
+        </div>
 
         <div className="flex flex-col gap-4">
           <Card>

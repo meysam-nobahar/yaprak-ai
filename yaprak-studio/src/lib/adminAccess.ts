@@ -16,6 +16,7 @@ const RESTRICTED: { prefix: string; roles: AdminRole[] }[] = [
   { prefix: '/admin/settings', roles: ['admin'] },
   { prefix: '/admin/assistant', roles: ['admin', 'manager'] },
   { prefix: '/admin/products', roles: ['admin', 'manager'] },
+  { prefix: '/admin/taxonomy', roles: ['admin', 'manager'] },
   { prefix: '/admin/fabrics', roles: ['admin', 'manager'] },
   { prefix: '/admin/collections', roles: ['admin', 'manager'] },
   { prefix: '/admin/health', roles: ['admin', 'manager'] },

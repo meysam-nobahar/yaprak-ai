@@ -5,6 +5,7 @@ import { ToneBadge } from '@/components/Admin/ToneBadge'
 import { FitSheet } from '@/components/Quotes/FitSheet'
 import { QuoteEditor } from '@/components/Quotes/QuoteEditor'
 import { useWhatsAppEnabled } from '@/services/whatsapp.service'
+import { QuoteSchedule } from '@/components/Quotes/QuoteSchedule'
 import { QuotePayments } from '@/components/Quotes/QuotePayments'
 import { QuotePrintCopy, QuoteSheet, printQuote } from '@/components/Quotes/QuoteSheet'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
@@ -127,6 +128,7 @@ export function QuoteViewer({ quoteId, onClose, onChanged, onOpen }: Props) {
             {!quote && !failed && <Skeleton className="mx-auto h-[420px] w-full max-w-[148mm] rounded-lg" />}
             {quote && settings && <FitSheet><QuoteSheet quote={quote} template={settings.template} className="max-w-none" /></FitSheet>}
             {quote && <QuotePayments quote={quote} onChange={(q) => { setQuote(q); onChanged() }} />}
+            {quote && <QuoteSchedule quote={quote} onChange={(q) => { setQuote(q); onChanged() }} />}
           </div>
 
           {quote && settings && (

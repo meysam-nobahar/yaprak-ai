@@ -21,6 +21,7 @@ const DashboardPage = page(() => import('./pages/admin/DashboardPage'), 'Dashboa
 const CustomersPage = page(() => import('./pages/admin/CustomersPage'), 'CustomersPage')
 const ConversationsPage = page(() => import('./pages/admin/ConversationsPage'), 'ConversationsPage')
 const ProductsPage = page(() => import('./pages/admin/ProductsPage'), 'ProductsPage')
+const TaxonomyPage = page(() => import('./pages/admin/TaxonomyPage'), 'TaxonomyPage')
 const FabricsPage = page(() => import('./pages/admin/FabricsPage'), 'FabricsPage')
 const CollectionsPage = page(() => import('./pages/admin/CollectionsPage'), 'CollectionsPage')
 const ProjectsPage = page(() => import('./pages/admin/ProjectsPage'), 'ProjectsPage')
@@ -74,6 +75,7 @@ function App() {
             <Route path="customers" element={<CustomersPage />} />
             <Route path="conversations" element={<ConversationsPage />} />
             <Route path="products" element={<ProductsPage />} />
+            <Route path="taxonomy" element={<TaxonomyPage />} />
             <Route path="fabrics" element={<FabricsPage />} />
             <Route path="collections" element={<CollectionsPage />} />
             <Route path="projects" element={<ProjectsPage />} />

@@ -32,7 +32,7 @@ const RULES: Rule[] = [
   { roles: ['admin'], match: (m, p) => WRITE.has(m) && p.startsWith('/api/admin/team') },
   {
     roles: ['admin', 'manager'],
-    match: (m, p) => WRITE.has(m) && ['/api/admin/products', '/api/admin/fabrics', '/api/admin/collections', '/api/admin/categories', '/api/admin/uploads'].some((x) => p === x || p.startsWith(`${x}/`)),
+    match: (m, p) => WRITE.has(m) && ['/api/admin/products', '/api/admin/fabrics', '/api/admin/collections', '/api/admin/categories', '/api/admin/tags', '/api/admin/uploads'].some((x) => p === x || p.startsWith(`${x}/`)),
   },
   { roles: ['admin', 'manager'], match: under('/api/admin/sms') },
   // a studio render goes into a product's gallery: a catalog edit
@@ -52,7 +52,7 @@ const AREAS: { label: string; method: string; path: string }[] = [
   { label: 'نوشتن و فرستادن پیش‌فاکتور، ثبت دریافتی', method: 'POST', path: '/api/admin/quotes' },
   { label: 'رزرو مشاوره (تأیید، جابه‌جایی)', method: 'PATCH', path: '/api/admin/bookings/x' },
   { label: 'دیدن کاتالوگ (محصول، پارچه)', method: 'GET', path: '/api/admin/products' },
-  { label: 'ویرایش محصول، پارچه و دسته‌بندی', method: 'PUT', path: '/api/admin/products/x' },
+  { label: 'ویرایش محصول، پارچه، دسته‌بندی و برچسب', method: 'PUT', path: '/api/admin/products/x' },
   { label: 'ارسال با واتس‌اپ (پیام، تصویر، پیش‌فاکتور)', method: 'POST', path: '/api/admin/whatsapp/send' },
   { label: 'تنظیمات و اتصال واتس‌اپ', method: 'PUT', path: '/api/admin/whatsapp/settings' },
   { label: 'پیامک انبوه', method: 'POST', path: '/api/admin/sms/send' },

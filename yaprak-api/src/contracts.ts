@@ -213,6 +213,8 @@ export interface AdminUser {
   mobile?: string
   /** Two-step sign-in: after the password, a code sent by SMS to `mobile` is required. */
   twoFactor?: boolean
+  /** Also text this person (to `mobile`) when a scheduled customer payment is about to fall due. */
+  remindBySms?: boolean
 }
 
 export interface Customer {

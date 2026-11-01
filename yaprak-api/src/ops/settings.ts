@@ -26,6 +26,8 @@ export interface OpsSettings {
   bookingParallel: number
   /** The earliest bookable time is this many hours from now. */
   bookingLeadHours: number
+  /** Minutes before a scheduled payment's due time at which the team is reminded (the due time itself always counts). */
+  payReminderOffsets: number[]
 }
 
 export const DEFAULT_OPS: OpsSettings = {
@@ -41,6 +43,7 @@ export const DEFAULT_OPS: OpsSettings = {
   bookingDaysAhead: 14,
   bookingParallel: 1,
   bookingLeadHours: 2,
+  payReminderOffsets: [1440, 120, 60],
 }
 
 export const OpsPatchSchema = z
@@ -57,5 +60,6 @@ export const OpsPatchSchema = z
     bookingDaysAhead: z.number().int().min(1).max(60).nullish(),
     bookingParallel: z.number().int().min(1).max(20).nullish(),
     bookingLeadHours: z.number().int().min(0).max(168).nullish(),
+    payReminderOffsets: z.array(z.number().int().min(5).max(43_200)).max(8).nullish(),
   })
   .partial()

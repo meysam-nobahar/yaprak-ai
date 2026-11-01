@@ -3,6 +3,9 @@ import type { PaymentInfo, PaymentMethod, Quote, QuoteInput, QuoteSettings, Quot
 
 export type ShareChannel = 'sms' | 'bale' | 'whatsapp' | 'wa' | 'rubika' | 'link'
 export interface ShareResult { url: string; text: string; delivered: boolean; quote: Quote }
+export interface ScheduleInput { amount: number; dueAt: string; note?: string }
+export interface ScheduleSendResult { text: string; waUrl: string; webUrl: string }
+
 export interface PublicQuote extends QuoteSheetData {
   validDays: number
   preparedBy: string
@@ -33,6 +36,13 @@ export interface IQuotesService {
   remove(id: string): Promise<void>
   addPayment(id: string, input: { amount: number; method: Exclude<PaymentMethod, 'gateway'>; ref?: string; note?: string }): Promise<Quote>
   voidPayment(id: string, paymentId: string, reason: string): Promise<Quote>
+  addScheduled(id: string, input: ScheduleInput): Promise<Quote>
+  updateScheduled(id: string, sid: string, input: Partial<ScheduleInput>): Promise<Quote>
+  removeScheduled(id: string, sid: string): Promise<Quote>
+  /** The instalment arrived: recorded as a payment and closed. */
+  payScheduled(id: string, sid: string, method: Exclude<PaymentMethod, 'gateway'>, ref?: string): Promise<Quote>
+  /** sms and wa are sent by the server; whatsapp only returns the addresses to open. */
+  sendScheduled(id: string, sid: string, channel: 'sms' | 'wa' | 'whatsapp'): Promise<ScheduleSendResult>
   /** The customer pays the deposit or the rest online; returns the bank page to open. */
   payOnline(token: string, kind: 'deposit' | 'rest'): Promise<{ url: string }>
   settings(): Promise<QuoteSettings>
@@ -60,6 +70,11 @@ const http: IQuotesService = {
   remove: (id) => apiFetch<unknown>(`/api/admin/quotes/${id}`, { method: 'DELETE' }).then(() => undefined),
   addPayment: (id, input) => apiFetch<Quote>(`/api/admin/quotes/${id}/payments`, { method: 'POST', json: input }),
   voidPayment: (id, paymentId, reason) => apiFetch<Quote>(`/api/admin/quotes/${id}/payments/${paymentId}`, { method: 'DELETE', json: { reason } }),
+  addScheduled: (id, input) => apiFetch<Quote>(`/api/admin/quotes/${id}/schedule`, { method: 'POST', json: input }),
+  updateScheduled: (id, sid, input) => apiFetch<Quote>(`/api/admin/quotes/${id}/schedule/${sid}`, { method: 'PATCH', json: input }),
+  removeScheduled: (id, sid) => apiFetch<Quote>(`/api/admin/quotes/${id}/schedule/${sid}`, { method: 'DELETE' }),
+  payScheduled: (id, sid, method, ref) => apiFetch<Quote>(`/api/admin/quotes/${id}/schedule/${sid}/paid`, { method: 'POST', json: { method, ref } }),
+  sendScheduled: (id, sid, channel) => apiFetch<ScheduleSendResult>(`/api/admin/quotes/${id}/schedule/${sid}/send`, { method: 'POST', json: { channel } }),
   payOnline: (token, kind) => apiFetch<{ url: string }>(`/api/public/quotes/${encodeURIComponent(token)}/pay`, { method: 'POST', json: { kind } }),
   settings: () => apiFetch<QuoteSettings>('/api/admin/quotes/settings'),
   saveSettings: (s) => apiFetch<QuoteSettings>('/api/admin/quotes/settings', { method: 'PUT', json: s }),
@@ -81,6 +96,11 @@ const offline: IQuotesService = {
   remove: needsServer,
   addPayment: needsServer,
   voidPayment: needsServer,
+  addScheduled: needsServer,
+  updateScheduled: needsServer,
+  removeScheduled: needsServer,
+  payScheduled: needsServer,
+  sendScheduled: needsServer,
   payOnline: needsServer,
   settings: needsServer,
   saveSettings: needsServer,

@@ -43,9 +43,17 @@ interface Data {
   adminBotPending: AdminBotPending[]
   adminBotMemory: AdminBotMemory[]
   adminBotReminders: AdminBotReminder[]
+  tagRegistry: TagRow[]
 }
 
-const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [], otps: [], smsLog: [], conversations: [], messages: [], categories: [], channels: [], identities: [], linkTokens: [], quotes: [], quoteSettings: [], promptVersions: [], auditLog: [], bookings: [], waOutbox: [], waConfig: [], studioScenes: [], adminBots: [], adminBotLinks: [], adminBotCodes: [], adminBotThreads: [], adminBotPending: [], adminBotMemory: [], adminBotReminders: [] })
+/** A tag the team made on purpose (so it can be offered before anything uses it). The id is the tag itself. */
+export interface TagRow {
+  id: string
+  createdAt: string
+  by?: string
+}
+
+const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [], otps: [], smsLog: [], conversations: [], messages: [], categories: [], channels: [], identities: [], linkTokens: [], quotes: [], quoteSettings: [], promptVersions: [], auditLog: [], bookings: [], waOutbox: [], waConfig: [], studioScenes: [], adminBots: [], adminBotLinks: [], adminBotCodes: [], adminBotThreads: [], adminBotPending: [], adminBotMemory: [], adminBotReminders: [], tagRegistry: [] })
 
 export class Table<T extends { id: string }> {
   constructor(
@@ -117,6 +125,7 @@ export interface Db {
   adminBotPending: Table<AdminBotPending>
   adminBotMemory: Table<AdminBotMemory>
   adminBotReminders: Table<AdminBotReminder>
+  tagRegistry: Table<TagRow>
   flush(): Promise<void>
 }
 
@@ -218,6 +227,7 @@ export async function createDb(file?: string): Promise<Db> {
     adminBotPending: new Table(data.adminBotPending, schedule),
     adminBotMemory: new Table(data.adminBotMemory, schedule),
     adminBotReminders: new Table(data.adminBotReminders, schedule),
+    tagRegistry: new Table(data.tagRegistry, schedule),
     async flush() {
       clearTimeout(timer)
       await write()

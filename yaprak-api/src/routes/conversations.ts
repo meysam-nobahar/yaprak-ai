@@ -108,7 +108,7 @@ export function registerConversationsAdmin(admin: FastifyInstance, ctx: Ctx) {
     const cu = c.customerId ? db.customers.get(c.customerId) : undefined
     const assigned = c.assignedAdminId ? db.users.get(c.assignedAdminId) : undefined
     return {
-      id: c.id, ticketNo: c.ticketNo, status: c.status, unreadAdmin: c.unreadAdmin,
+      id: c.id, ticketNo: c.ticketNo, status: c.status, unreadAdmin: c.unreadAdmin, unreadCustomer: c.unreadCustomer,
       lastMessageAt: c.lastMessageAt, lastMessagePreview: c.lastMessagePreview, lastSender: c.lastSender, messageCount: c.messageCount,
       createdAt: c.createdAt, handoffReason: c.handoffReason ?? null, handoffAt: c.handoffAt ?? null, resolvedAt: c.resolvedAt ?? null,
       assignedAdminId: c.assignedAdminId ?? null, assignedName: assigned?.name ?? null,

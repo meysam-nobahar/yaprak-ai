@@ -94,6 +94,18 @@ export interface QuoteSheetData {
 export type PaymentMethod = 'cash' | 'card' | 'transfer' | 'cheque' | 'gateway'
 export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = { cash: 'نقد', card: 'کارت‌خوان', transfer: 'کارت به کارت / حواله', cheque: 'چک', gateway: 'درگاه آنلاین' }
 
+/** A payment promised for a future date. Rial. */
+export interface ScheduledPayment {
+  id: string
+  amount: number
+  /** ISO moment it is due. */
+  dueAt: string
+  note?: string
+  status: 'pending' | 'paid'
+  sentAt?: string
+  paidAt?: string
+}
+
 export interface QuotePayment {
   id: string
   amount: number
@@ -130,6 +142,7 @@ export interface Quote extends QuoteSheetData {
   revision: number
   depositPercent?: number
   payments?: QuotePayment[]
+  schedule?: ScheduledPayment[]
   archived?: boolean
 }
 

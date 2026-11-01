@@ -15,6 +15,8 @@ import { registerTeamAdmin } from './team'
 import { registerBookingsAdmin } from './bookings'
 import { registerWhatsAppAdmin } from './whatsapp'
 import { registerQuotesAdmin } from './quotes'
+import { registerReminders } from './reminders'
+import { registerTagsAdmin } from './tags'
 import { registerStaffPreview } from './staff-preview'
 import { registerStudio } from '../studio/routes'
 import { registerAdminBot } from '../adminbot/routes'
@@ -117,6 +119,8 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
     registerCategoriesAdmin(admin, ctx)
     registerTeamAdmin(admin, ctx)
     registerQuotesAdmin(admin, ctx)
+    registerReminders(admin, ctx)
+    registerTagsAdmin(admin, ctx)
     registerBookingsAdmin(admin, ctx)
     registerWhatsAppAdmin(admin, ctx)
     registerStaffPreview(admin, ctx)

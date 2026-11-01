@@ -106,6 +106,8 @@ export interface InboxItem {
   ticketNo: number
   status: ChatStatus
   unreadAdmin: number
+  /** Team messages the customer has not opened yet (drives the read ticks). */
+  unreadCustomer?: number
   lastMessageAt: string
   lastMessagePreview: string
   lastSender: 'customer' | 'ai' | 'admin' | 'system'

@@ -21,6 +21,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { adminCatalogService, DuplicateSkuError } from '@/services/adminCatalog.service'
 import { autoSku } from '@/lib/catalog'
+import { tagsService } from '@/services/tags.service'
 import type { AdminCategory, Fabric, FabricCollection, Product } from '@/types/models'
 import { parseNumber, toFa } from '@/utils/format'
 
@@ -60,6 +61,10 @@ interface Props {
 }
 
 export function ProductSheet({ open, product, fabrics, categories, collections, productCollections, existingSkus, onOpenChange, onSaved }: Props) {
+  // tags the team keeps (and already uses) come first, then the built-in ideas
+  const [known, setKnown] = useState<string[]>([])
+  useEffect(() => { tagsService.list().then((l) => setKnown(l.map((t) => t.name))).catch(() => undefined) }, [])
+  const suggestions = useMemo(() => [...new Set([...known, ...TAG_SUGGESTIONS])], [known])
   const [name, setName] = useState('')
   const [sku, setSku] = useState('')
   const [category, setCategory] = useState<Product['category']>('sofa')
@@ -199,7 +204,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
 
           <Separator />
 
-          <TagInput label="برچسب‌ها" value={tags} onChange={setTags} suggestions={TAG_SUGGESTIONS} hint="برای فیلتر سبک و جستجو در اپ مشتری استفاده می‌شود؛ هر برچسبی که بخواهید اضافه کنید." />
+          <TagInput label="برچسب‌ها" value={tags} onChange={setTags} suggestions={suggestions} hint="برای فیلتر سبک و جستجو در اپ مشتری استفاده می‌شود؛ هر برچسبی که بخواهید اضافه کنید." />
 
           <Separator />
 

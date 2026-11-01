@@ -1,3 +1,4 @@
+import { runReminders } from './quotes/schedule'
 import cors from '@fastify/cors'
 import jwt from '@fastify/jwt'
 import multipart from '@fastify/multipart'
@@ -151,6 +152,10 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
     const timer = setInterval(sweep, 6 * 3_600_000)
     timer.unref()
     app.addHook('onClose', async () => clearInterval(timer))
+    // instalment reminders: checked every minute
+    const remind = setInterval(() => void runReminders({ db, sms, settings }).catch((e) => app.log.error(e, 'payment reminders failed')), 60_000)
+    remind.unref()
+    app.addHook('onClose', async () => clearInterval(remind))
   }
 
   return { app, jobs, conversations, messaging, adminBots }
