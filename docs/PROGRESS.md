@@ -617,3 +617,8 @@ Left as is on purpose: the faded words of the start-page sentence before they li
 ## 2026-11-03: Arrows and mouse drag on the choose-and-build rows (v1.26.1)
 - The sofa and fabric rows on `/studio` only swiped, so on a desktop the person had no way to move through them.
 - Now round arrows sit at the row's edges (shown only on devices with a mouse, and only when there is more that way), the row can be dragged with the mouse (a drag does not also pick the tile under it), and touch still swipes.
+
+## 2026-11-03: Studio panel without scrollbars, settings side menu (v1.26.2)
+- The choose-and-build panel hides its scrollbar (it still scrolls by wheel, touch and the row arrows).
+- The line under the sofa row now reads "اگر نیاز به تغییری در عکس دارید، از بخش ۳ بنویسید".
+- Settings on a desktop: the 13 tabs became a vertical menu beside the content, so none is hidden off-screen. On a phone it stays a swipeable row.

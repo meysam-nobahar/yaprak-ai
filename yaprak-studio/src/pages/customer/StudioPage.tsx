@@ -106,7 +106,7 @@ export function StudioPage() {
       <Part n={1} title="مبل" hint="پیشنهادها به اندازهٔ اتاق شما">
         <StudioSofaPanel row products={products} selectedId={productId} profile={profile} onSelect={selectProduct} onBrowse={openBrowser} />
         <button type="button" onClick={jumpToNotes} className="inline-flex min-h-10 w-fit cursor-pointer items-center text-label font-semibold text-brand-green underline-offset-4 hover:underline">
-          مدل دیگری در ذهن دارید؟ در بخش ۳ بنویسید
+          اگر نیاز به تغییری در عکس دارید، از بخش ۳ بنویسید
         </button>
       </Part>
       <Part n={2} title="پارچه" hint={product ? `پارچه‌های ${product.name}` : undefined}>
@@ -204,7 +204,7 @@ export function StudioPage() {
       <div className="grid h-[calc(100dvh-8.5rem)] min-h-[34rem] grid-cols-1 gap-6 lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[440px_minmax(0,1fr)] xl:gap-8">
         <aside data-anim="aside" className="min-h-0">
           <Card className="h-full min-h-0 gap-0 overflow-hidden rounded-[28px] border-border-soft p-0 shadow-[0_30px_60px_-40px_rgba(25,28,24,0.35)]">
-            <div className="min-h-0 flex-1 overflow-y-auto p-5">{parts}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-5 scrollbar-none">{parts}</div>
             <div className="flex shrink-0 flex-col gap-2 border-t border-border-soft bg-surface p-4">{buildButton}</div>
           </Card>
         </aside>
