@@ -613,3 +613,7 @@ Left as is on purpose: the faded words of the start-page sentence before they li
 
 ### Tests
 - API: 302. Studio: 32. New: `schedule.test.ts`, `tags.test.ts`.
+
+## 2026-11-03: Arrows and mouse drag on the choose-and-build rows (v1.26.1)
+- The sofa and fabric rows on `/studio` only swiped, so on a desktop the person had no way to move through them.
+- Now round arrows sit at the row's edges (shown only on devices with a mouse, and only when there is more that way), the row can be dragged with the mouse (a drag does not also pick the tile under it), and touch still swipes.
