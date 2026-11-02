@@ -272,7 +272,7 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
         chat: { provider: offline ? 'mock' : 'openrouter', model: offline ? 'rules' : o.chat.model, fallbackModel: offline ? null : o.chat.fallbackModel },
         analysis: { enabled: !offline && o.analysis.enabled, model: o.analysis.model },
         customers: db.customers.size,
-        limits: { concurrency: config.GENERATION_CONCURRENCY, timeoutSeconds: Math.round(config.GENERATION_TIMEOUT_MS / 1000), maxAttempts: config.GENERATION_MAX_ATTEMPTS, dailyPerClient: config.DAILY_GENERATIONS_PER_CLIENT },
+        limits: { concurrency: config.GENERATION_CONCURRENCY, timeoutSeconds: Math.round(config.GENERATION_TIMEOUT_MS / 1000), budgetSeconds: Math.round(config.GENERATION_BUDGET_MS / 1000), maxAttempts: config.GENERATION_MAX_ATTEMPTS, dailyPerClient: config.DAILY_GENERATIONS_PER_CLIENT },
         stats: {
           total: jobs.length,
           succeeded: done.length,

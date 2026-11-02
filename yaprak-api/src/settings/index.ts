@@ -438,7 +438,9 @@ export class SettingsService {
           MODERATION: 'درخواست آزمایشی رد شد.',
           RATE_LIMIT: 'تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره امتحان کنید.',
           TIMEOUT: 'OpenRouter پاسخ نداد.',
-          UNAVAILABLE: 'OpenRouter در دسترس نیست.',
+          UNAVAILABLE: 'OpenRouter یا سرویس مدل الان پاسخ نمی‌دهد (مشکل از سمت آن‌هاست).',
+          ROUTE: `مسیر اینترنت سرور به OpenRouter بسته یا ناپایدار است (${err.message}). اگر رله ندارید، رلهٔ کلادفلر را فعال کنید؛ اگر دارید، نشانی رله را بررسی کنید.`,
+          RELAY: 'رله کلید را نپذیرفت: کلید رله در پنل با RELAY_KEY در کلادفلر یکی نیست.',
           BAD_REQUEST: `درخواست پذیرفته نشد: ${err.message}`,
           NO_OUTPUT: 'پاسخ خالی بود.',
         }

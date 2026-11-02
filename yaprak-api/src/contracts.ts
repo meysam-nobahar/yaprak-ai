@@ -186,6 +186,8 @@ export interface GenerationJob {
   finishedAt?: string
   /** Hidden from the admin project list (the customer still sees it). */
   archived?: boolean
+  /** What went wrong on each earlier attempt (code and technical reason), for the admin panel. */
+  attemptErrors?: { code: string; detail: string; at: string }[]
   /** The model the job asked for (kept even when the job fails before a result exists). */
   requestedModel?: string
   /** The job this one repeats (an admin pressed "run again"). */

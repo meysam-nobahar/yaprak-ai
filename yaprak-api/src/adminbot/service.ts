@@ -202,6 +202,12 @@ export class AdminBotService {
     this.watchers.clear()
   }
 
+  /** Waits, but wakes at once when the loop is stopped (a setting changed, the server shuts down). */
+  private async sleep(state: { stop: boolean }, ms: number) {
+    const until = Date.now() + ms
+    while (!state.stop && Date.now() < until) await new Promise((r) => setTimeout(r, Math.min(1000, until - Date.now())))
+  }
+
   private stopLoop(id: BotChannel) {
     const l = this.loops.get(id)
     if (l) l.stop = true
@@ -227,8 +233,10 @@ export class AdminBotService {
         } catch (e) {
           const msg = e instanceof BotApiError ? e.message : 'خطای ناشناخته'
           this.deps.db.adminBots.upsert({ ...this.config(c.id), lastError: msg })
-          if (e instanceof BotApiError && e.code === 'INVALID_TOKEN') break
-          await new Promise((r) => setTimeout(r, e instanceof BotApiError && e.retryAfterSeconds ? e.retryAfterSeconds * 1000 : wait))
+          // a refused token is checked again every five minutes instead of stopping the bot until the server restarts
+          // (a token fixed in BotFather, or a refusal that was really a route problem, then recovers by itself)
+          const pause = e instanceof BotApiError && e.code === 'INVALID_TOKEN' ? 5 * 60_000 : e instanceof BotApiError && e.retryAfterSeconds ? e.retryAfterSeconds * 1000 : wait
+          await this.sleep(state, pause)
           wait = Math.min(60_000, wait * 2)
         }
       }
@@ -650,12 +658,22 @@ export class AdminBotService {
       const job = this.deps.db.generations.get(jobId)
       if (!job) return
       if (job.status === 'succeeded' && job.result) {
-        const data = await loadImageByUrl(job.result.imageUrl, { storage: this.deps.storage, assetsDir: this.deps.config.assetsDir })
-        await api.sendPhoto(chatId, data, `${job.snapshot.product.name} · ${job.snapshot.fabric.name}`).catch(() => undefined)
+        const caption = `${job.snapshot.product.name} · ${job.snapshot.fabric.name}`
+        try {
+          const full = await loadImageByUrl(job.result.imageUrl, { storage: this.deps.storage, assetsDir: this.deps.config.assetsDir })
+          // a lighter copy for the chat (the messenger compresses photos anyway): a quicker upload on a slow route
+          const data = await sharp(full).resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer().catch(() => full)
+          await api.sendPhoto(chatId, data, caption)
+        } catch {
+          // the picture is made and saved; only sending it failed, so say where it is instead of staying silent
+          await api.sendMessage(chatId, `تصویر «${caption}» ساخته شد، اما ارسالش در پیام‌رسان ناموفق بود. آن را در پنل (پروژه‌های طراحی) ببینید.`).catch(() => undefined)
+        }
         return
       }
       if (job.status === 'failed') {
-        await api.sendMessage(chatId, `ساخت تصویر ناموفق بود: ${job.error?.message ?? 'خطا'}`).catch(() => undefined)
+        // the manager also gets the technical reason (route, relay, credit...), which the customer never sees
+        const why = job.error?.detail ? `\nجزئیات: ${job.error.detail.slice(0, 300)}` : ''
+        await api.sendMessage(chatId, `ساخت تصویر ناموفق بود: ${job.error?.message ?? 'خطا'}${why}`).catch(() => undefined)
         return
       }
       if (Date.now() - started > JOB_WATCH_MS) {
@@ -693,7 +711,8 @@ export async function withRetry<T>(fn: () => Promise<T>, waits = [1500, 4000]): 
 /** The manager reads what went wrong in words, not an HTTP code. */
 export function failureText(e: unknown): string {
   if (e instanceof OpenRouterError) {
-    if (e.kind === 'UNAVAILABLE' || e.kind === 'TIMEOUT') return 'ارتباط سرور با سرویس هوش مصنوعی برقرار نشد (سه بار امتحان کردم). اگر تکرار می‌شود، در پنل «تنظیمات › مدل‌ها و پرامپت» رلهٔ خارج از ایران را فعال کنید. پیامتان را دوباره بفرستید.'
+    if (e.kind === 'RELAY') return 'رله کلید را نپذیرفت؛ کلید رله در پنل با RELAY_KEY در کلادفلر یکی نیست.'
+    if (e.kind === 'UNAVAILABLE' || e.kind === 'TIMEOUT' || e.kind === 'ROUTE') return 'ارتباط سرور با سرویس هوش مصنوعی برقرار نشد (سه بار امتحان کردم). اگر تکرار می‌شود، در پنل «تنظیمات › مدل‌ها و پرامپت» رلهٔ خارج از ایران را فعال کنید. پیامتان را دوباره بفرستید.'
     if (e.kind === 'RATE_LIMIT') return 'سرویس هوش مصنوعی الان شلوغ است؛ یک دقیقهٔ دیگر دوباره بفرستید.'
     if (e.kind === 'QUOTA') return 'اعتبار حساب OpenRouter تمام شده یا به سقف رسیده است.'
     if (e.kind === 'AUTH') return 'کلید OpenRouter پذیرفته نشد؛ آن را در تنظیمات پنل بررسی کنید.'

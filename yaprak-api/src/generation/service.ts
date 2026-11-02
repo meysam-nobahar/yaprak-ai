@@ -9,7 +9,8 @@ import type { Storage } from '../storage'
 import { failureMessage } from './messages'
 import type { SettingsService } from '../settings'
 import { effectiveDimensions, resolveGuidance } from '../catalog/categories'
-import { analyzeRoom } from './analysis'
+import { describeScene, measureRoom } from './analysis'
+import type { RoomScene } from './analysis'
 import { buildPrompt } from './prompts'
 import { allocateStudioReferences, buildStudioPrompt } from '../studio/prompt'
 import type { StudioJobInfo } from '../studio/types'
@@ -18,6 +19,12 @@ import type { ImageProvider, ProviderImage } from './providers/types'
 
 const PROGRESS: Record<GenerationStage, number> = { queued: 5, preparing: 20, composing: 60, finishing: 90, done: 100 }
 const BACKOFF_MS = [1500, 4000, 8000]
+/** With less than this left of the job's budget another attempt cannot finish: the job ends with a clear message instead. */
+const MIN_ATTEMPT_MS = 45_000
+/** Fabric close-ups are sent smaller than product photos: the weave reads the same, and the upload is lighter. */
+const FABRIC_REF_EDGE = 768
+const SCENE_TTL_MS = 30 * 60_000
+const SCENE_CACHE_MAX = 300
 const MAX_PRODUCT_REFS = 4
 const MAX_FABRIC_REFS = 2
 
@@ -37,7 +44,7 @@ export interface JobServiceDeps {
   db: Db
   storage: Storage
   provider: ImageProvider
-  config: Pick<Config, 'GENERATION_CONCURRENCY' | 'GENERATION_TIMEOUT_MS' | 'GENERATION_MAX_ATTEMPTS' | 'DAILY_GENERATIONS_PER_CLIENT' | 'assetsDir'>
+  config: Pick<Config, 'GENERATION_CONCURRENCY' | 'GENERATION_TIMEOUT_MS' | 'GENERATION_MAX_ATTEMPTS' | 'GENERATION_BUDGET_MS' | 'DAILY_GENERATIONS_PER_CLIENT' | 'assetsDir'>
   /** Admin-editable prompt template and vision pre-pass; absent in tests that pin a provider. */
   settings?: SettingsService
   /** Images a visitor without an account may create per device; undefined = unlimited. */
@@ -52,6 +59,8 @@ export class JobService {
   private readonly queue: string[] = []
   private active = 0
   private waiters: (() => void)[] = []
+  /** Room measurements by photo and model: a second picture of the same room does not measure it again. */
+  private readonly scenes = new Map<string, { at: number; scene: Promise<RoomScene | null> }>()
 
   constructor(private readonly deps: JobServiceDeps) {}
 
@@ -181,7 +190,10 @@ export class JobService {
     const started = Date.now()
     const job0 = this.get(id)
     const attempts = job0.attempts + 1
-    this.update(id, { status: 'running', stage: 'preparing', progress: PROGRESS.preparing, attempts, startedAt: job0.startedAt ?? new Date().toISOString() })
+    const firstStart = job0.startedAt ?? new Date().toISOString()
+    this.update(id, { status: 'running', stage: 'preparing', progress: PROGRESS.preparing, attempts, startedAt: firstStart })
+    // every attempt shares one budget, so the customer's page (which waits a little longer) always hears how it ended
+    const left = () => config.GENERATION_BUDGET_MS - (Date.now() - Date.parse(firstStart))
 
     try {
       const job = this.get(id)
@@ -199,15 +211,18 @@ export class JobService {
       const roomForModel = await prepareReference(roomBytes, 1600).then((r) => r.data).catch(() => roomBytes)
       const images: ProviderImage[] = [{ role: 'room', mime: 'image/jpeg', data: roomForModel }]
       const effective = this.deps.settings?.effective()
+      const or = effective?.openrouter
+      // the room is measured while the reference photos are prepared, not before them
+      const scene = !job.studio && or ? this.measure(job.input.roomPhotoId, roomBytes, or) : Promise.resolve(null)
       let prompt: { text: string; version: string }
       if (job.studio) {
         prompt = await this.studioRequest(job.studio, images, maxReferences, assets)
       } else {
         const share = allocateReferences(maxReferences)
         const productCount = await this.attach(images, 'product', job.snapshot.product.images, share.product, assets)
-        const fabricCount = await this.attach(images, 'fabric', job.snapshot.fabric.images, share.fabric, assets)
-        const or = effective?.openrouter
-        const roomAnalysis = or ? await analyzeRoom(roomBytes, 'image/jpeg', this.deps.settings!.openrouter(), { enabled: or.analysisEnabled, model: or.analysisModel }, { name: job.snapshot.product.name, dimensions: effectiveDimensions(job.snapshot.product, job.snapshot.guidance) }, job.snapshot.guidance?.existing) : ''
+        const fabricCount = await this.attach(images, 'fabric', job.snapshot.fabric.images, share.fabric, assets, FABRIC_REF_EDGE)
+        const measured = await scene
+        const roomAnalysis = measured ? describeScene(measured, { name: job.snapshot.product.name, dimensions: effectiveDimensions(job.snapshot.product, job.snapshot.guidance) }, job.snapshot.guidance?.existing).slice(0, 1400) : ''
         prompt = buildPrompt({
           product: job.snapshot.product, guidance: job.snapshot.guidance, fabric: job.snapshot.fabric, productImageCount: productCount, fabricImageCount: fabricCount,
           notes: job.input.notes, profile: job.input.profile, roomAnalysis,
@@ -216,11 +231,12 @@ export class JobService {
 
       this.update(id, { requestedModel: this.deps.settings?.effective().openrouter.imageModel })
       this.setStage(id, 'composing')
+      const timeoutMs = Math.max(10_000, Math.min(config.GENERATION_TIMEOUT_MS, left() - 3000))
       const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), config.GENERATION_TIMEOUT_MS)
+      const timer = setTimeout(() => controller.abort(), timeoutMs)
       let output
       try {
-        output = await provider.generate({ prompt: prompt.text, images, size: roomSize, timeoutMs: config.GENERATION_TIMEOUT_MS, signal: controller.signal })
+        output = await provider.generate({ prompt: prompt.text, images, size: roomSize, timeoutMs, signal: controller.signal, preferFallback: attempts > 1 })
       } finally {
         clearTimeout(timer)
       }
@@ -239,9 +255,10 @@ export class JobService {
       if (done) this.deps.onSucceeded?.(done)
     } catch (e) {
       const err = e instanceof ProviderError ? e : new ProviderError('UNKNOWN', e instanceof Error ? e.message : 'unknown')
-      if (err.retryable && attempts < config.GENERATION_MAX_ATTEMPTS) {
-        const wait = (BACKOFF_MS[attempts - 1] ?? 8000) * (this.deps.backoffScale ?? 1)
-        this.update(id, { status: 'queued', stage: 'queued', progress: PROGRESS.queued })
+      const log = [...(this.get(id).attemptErrors ?? []), { code: err.code, detail: err.message.slice(0, 200), at: new Date().toISOString() }].slice(-5)
+      const wait = (BACKOFF_MS[attempts - 1] ?? 8000) * (this.deps.backoffScale ?? 1)
+      if (err.retryable && attempts < config.GENERATION_MAX_ATTEMPTS && left() - wait >= MIN_ATTEMPT_MS) {
+        this.update(id, { status: 'queued', stage: 'queued', progress: PROGRESS.queued, attemptErrors: log })
         this.active++ // keep idle() honest while waiting to retry
         setTimeout(() => {
           this.active--
@@ -250,7 +267,9 @@ export class JobService {
         }, wait)
         return
       }
-      this.update(id, { status: 'failed', stage: 'done', progress: PROGRESS.done, finishedAt: new Date().toISOString(), error: { code: err.code, message: failureMessage(err.code), detail: err.message.slice(0, 300) } })
+      // the admin sees every attempt, e.g. "1: ROUTE (ECONNRESET) · 2: TIMEOUT"
+      const detail = log.length > 1 ? log.map((l, i) => `${i + 1}: ${l.code} (${l.detail.slice(0, 90)})`).join(' · ') : err.message
+      this.update(id, { status: 'failed', stage: 'done', progress: PROGRESS.done, finishedAt: new Date().toISOString(), attemptErrors: log, error: { code: err.code, message: failureMessage(err.code), detail: detail.slice(0, 400) } })
     }
   }
 
@@ -270,13 +289,27 @@ export class JobService {
     return buildStudioPrompt({ info, counts })
   }
 
+  /** The room's measurement, once per photo and model (kept for half an hour, failures too, so a retry does not wait on it again). */
+  private measure(uploadId: string, roomBytes: Buffer, or: { analysisEnabled: boolean; analysisModel: string }): Promise<RoomScene | null> {
+    if (!or.analysisEnabled) return Promise.resolve(null)
+    const key = `${uploadId}|${or.analysisModel}`
+    const hit = this.scenes.get(key)
+    if (hit && Date.now() - hit.at < SCENE_TTL_MS) return hit.scene
+    const scene = prepareReference(roomBytes, 1024)
+      .then((small) => measureRoom(small.data, 'image/jpeg', this.deps.settings!.openrouter(), { enabled: true, model: or.analysisModel }))
+      .catch(() => null)
+    this.scenes.set(key, { at: Date.now(), scene })
+    if (this.scenes.size > SCENE_CACHE_MAX) this.scenes.delete(this.scenes.keys().next().value!)
+    return scene
+  }
+
   /** Loads up to `limit` reference images; missing files are skipped instead of failing the job. */
-  private async attach(into: ProviderImage[], role: 'product' | 'fabric', urls: string[], limit: number, assets: { storage: Storage; assetsDir: string }): Promise<number> {
+  private async attach(into: ProviderImage[], role: 'product' | 'fabric', urls: string[], limit: number, assets: { storage: Storage; assetsDir: string }, maxEdge?: number): Promise<number> {
     let count = 0
     for (const url of urls) {
       if (count >= limit) break
       try {
-        const ref = await prepareReference(await loadImageByUrl(url, assets))
+        const ref = await prepareReference(await loadImageByUrl(url, assets), maxEdge)
         into.push({ role, mime: ref.mime, data: ref.data })
         count++
       } catch {

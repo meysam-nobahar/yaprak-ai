@@ -109,6 +109,7 @@ export function AiSettings() {
             <Row label="ساخت هم‌زمان">{toFa(limits.concurrency)}</Row>
             <Row label="حداکثر زمان هر ساخت">{toFa(limits.timeoutSeconds)} ثانیه</Row>
             <Row label="تعداد تلاش مجدد">{toFa(limits.maxAttempts)}</Row>
+            {limits.budgetSeconds !== undefined && <Row label="سقف زمان همهٔ تلاش‌ها">{toFa(limits.budgetSeconds)} ثانیه</Row>}
             <Row label="سقف روزانه برای هر بازدیدکننده">{toFa(limits.dailyPerClient)} تصویر</Row>
           </CardContent>
         </Card>

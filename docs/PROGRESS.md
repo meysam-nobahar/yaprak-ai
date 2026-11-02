@@ -647,3 +647,22 @@ Built on `main` at v1.26.2. Measured with Playwright on a 390px phone, slow 4G (
 
 ### Tests
 - API: 305 (+3 in `web-cache.test.ts`; cache headers also asserted in `api.test.ts`). Studio: 35 (+`pwa.test.tsx`, chunk-load error case).
+
+## 2026-11-04: Reliable picture making and bots from the Iranian server (v1.26.4)
+
+### Pictures
+- The customer's page gave up after 3 minutes while the server could keep trying for about 8 (3 attempts x 150 s, plus a room analysis before each). Customers saw "timed out" for pictures that were still being made. Now one budget covers every attempt of a picture (`GENERATION_BUDGET_MS`, 240 s); the page waits 6 minutes.
+- One missed status check on a phone (a dropped connection, the server restarting behind Caddy) failed the whole build. Checks now ride out up to 75 s of silence; the upload and the job request are tried once more on a dropped connection (the job request keeps one idempotency key, so it cannot start twice).
+- The room analysis sent the full photo (up to 2048 px) before every attempt and waited for it. It now runs in parallel with preparing the references, on a 1024 px copy, and is cached per photo and model for 30 minutes.
+- Retries try the fallback model first; fabric references go at 768 px.
+- New error kinds: `ROUTE` (the internet route to OpenRouter failed: no connection, reset, a filter's page, a broken relay; the real reason such as `ECONNRESET` is kept) and `RELAY` (the relay refused its key). Before, both looked like "OpenRouter is down" or "bad key". Each failed attempt is logged on the job and shown to the team; customers never see it.
+- The manager's connection test explains a route failure and a relay key mismatch in words.
+
+### Bots
+- Manager bot: a web page or an empty answer on the route (a filter, a relay that is not deployed) was read as "invalid token", and the listening loop **stopped until the server restarted**. Only the Bot API's own JSON is now read that way, and even a real refusal is checked again every five minutes.
+- Bot calls (send a message, a photo, answer a button) are tried again twice on a dropped connection or a rate limit; long polling keeps its own loop.
+- A finished picture is sent at 1600 px (quicker upload); if sending still fails, the manager gets a message saying where the picture is instead of silence. A failed picture now tells the manager the technical reason too.
+- Customer Bale bot: a stray 403 web page marked the customer as **blocked for good**, so they never received results again. Only Bale's own JSON 403 does that now. Photos get 60 s instead of 20 s, and calls are retried.
+
+### Tests
+- API: 313 (+8). Studio: 37 (+2, `generationPolling.test.ts`).

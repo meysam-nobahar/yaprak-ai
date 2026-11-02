@@ -119,6 +119,13 @@ interface RawCapability {
   max?: number
 }
 
+/** Node's fetch hides the real reason in `cause` ("ECONNRESET", "ENOTFOUND"...); the panel shows it. */
+function networkReason(e: unknown): string {
+  if (!(e instanceof Error)) return 'network error'
+  const cause = (e as Error & { cause?: { code?: string; message?: string } }).cause
+  return [e.message, cause?.code ?? cause?.message].filter(Boolean).join(': ').slice(0, 200)
+}
+
 const dataUrl = (r: Reference) => `data:${r.mime};base64,${r.data.toString('base64')}`
 
 /** Combines the caller's abort signal with a timeout (so a stuck provider never holds a worker). */
@@ -156,7 +163,8 @@ export class OpenRouterClient {
       res = await this.doFetch(`${this.base}${path}`, { ...init, signal })
     } catch (e) {
       if (signal?.aborted || (e instanceof Error && (e.name === 'AbortError' || e.name === 'TimeoutError'))) throw new OpenRouterError('TIMEOUT', 'request timed out or was cancelled')
-      throw new OpenRouterError('UNAVAILABLE', e instanceof Error ? e.message : 'network error')
+      // no answer at all (refused, reset, DNS, TLS cut by a filter): the route failed, not OpenRouter
+      throw new OpenRouterError('ROUTE', networkReason(e))
     }
     if (!res.ok) throw await fromResponse(res)
     return res

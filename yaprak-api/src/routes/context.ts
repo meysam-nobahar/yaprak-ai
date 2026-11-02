@@ -41,7 +41,8 @@ export function clientIdOf(req: FastifyRequest): string {
 
 /** What the customer app may see of a job (no client id, no internal snapshot details). */
 export function publicJob(job: GenerationJob) {
-  const { clientId: _c, customerId: _u, idempotencyKey: _i, snapshot, ...rest } = job
+  // attemptErrors and error.detail are technical text for the team; the customer gets the code and a plain message
+  const { clientId: _c, customerId: _u, idempotencyKey: _i, attemptErrors: _a, snapshot, ...rest } = job
   const error = rest.error ? { code: rest.error.code, message: rest.error.message } : null
   return { ...rest, error, product: { id: snapshot.product.id, name: snapshot.product.name }, fabric: { id: snapshot.fabric.id, name: snapshot.fabric.name, hex: snapshot.fabric.hex } }
 }

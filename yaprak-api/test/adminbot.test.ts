@@ -306,3 +306,33 @@ describe('agent loop', () => {
     expect(chunks('a'.repeat(9000)).length).toBe(3)
   })
 })
+
+describe('the bot connection on an unstable route', () => {
+  const api = (fetchImpl: typeof fetch) => new BotApi({ token: '123:abc', baseUrl: 'https://relay.example', relayKey: 'k'.repeat(12), fetchImpl, retryScale: 0 })
+
+  it('reads a web page from a filter or a missing relay as a network problem, never as a bad token', async () => {
+    const page = (async () => new Response('<html><title>404 Not Found</title></html>', { status: 404 })) as unknown as typeof fetch
+    await expect(api(page).getMe()).rejects.toMatchObject({ code: 'NETWORK' })
+    // the Bot API's own JSON 404 is still a bad token
+    const real = (async () => new Response(JSON.stringify({ ok: false, error_code: 404, description: 'Not Found' }), { status: 404 })) as unknown as typeof fetch
+    await expect(api(real).getMe()).rejects.toMatchObject({ code: 'INVALID_TOKEN' })
+  })
+
+  it('says plainly when the relay refuses its key', async () => {
+    const refused = (async () => new Response(JSON.stringify({ error: { code: 403, message: 'relay key mismatch' } }), { status: 403 })) as unknown as typeof fetch
+    const err = await api(refused).sendMessage('1', 'hi').catch((e) => e)
+    expect(err.code).toBe('BAD_REQUEST')
+    expect(err.message).toContain('RELAY_KEY')
+  })
+
+  it('tries a dropped send again, but leaves long polling to its own loop', async () => {
+    let n = 0
+    const flaky = (async () => { if (++n < 3) throw new TypeError('fetch failed'); return new Response(JSON.stringify({ ok: true, result: { message_id: 5 } })) }) as unknown as typeof fetch
+    expect(await api(flaky).sendMessage('1', 'hi')).toEqual({ message_id: 5 })
+    expect(n).toBe(3)
+    let polls = 0
+    const down = (async () => { polls++; throw new TypeError('fetch failed') }) as unknown as typeof fetch
+    await expect(api(down).getUpdates(0, 1)).rejects.toMatchObject({ code: 'NETWORK' })
+    expect(polls).toBe(1)
+  })
+})

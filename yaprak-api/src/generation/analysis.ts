@@ -94,22 +94,31 @@ export function describeScene(scene: RoomScene, product?: SofaSize, existing: Re
  * simply goes on without it.
  */
 export async function analyzeRoom(room: Buffer, mime: string, client: OpenRouterClient | null, analysis: { enabled: boolean; model: string }, product?: SofaSize, existing: ResolvedPolicy = 'sofas'): Promise<string> {
-  if (!analysis.enabled || !client) return ''
+  const scene = await measureRoom(room, mime, client, analysis)
+  return scene ? describeScene(scene, product, existing).slice(0, 1400) : ''
+}
+
+/**
+ * The measurement alone (it depends on the photo, not on the sofa), so a job can keep it for the same photo: a second
+ * and third picture of one room skip this round trip. `null` when switched off or when anything fails.
+ * The photo should already be small (about 1024 px): measuring needs no detail, and on a slow route every byte counts.
+ */
+export async function measureRoom(room: Buffer, mime: string, client: OpenRouterClient | null, analysis: { enabled: boolean; model: string }, timeoutMs = 20_000): Promise<RoomScene | null> {
+  if (!analysis.enabled || !client) return null
   try {
     const answer = await client.completeChat({
       models: [analysis.model],
       maxTokens: 500,
       temperature: 0.1,
       json: true,
-      timeoutMs: 25_000,
+      timeoutMs,
       messages: [
         { role: 'system', content: SYSTEM },
         { role: 'user', content: [{ type: 'text', text: 'Measure this room photo and answer with the JSON object.' }, { type: 'image_url', image_url: { url: `data:${mime};base64,${room.toString('base64')}` } }] },
       ],
     })
-    const scene = parseScene(answer)
-    return scene ? describeScene(scene, product, existing).slice(0, 1400) : ''
+    return parseScene(answer)
   } catch {
-    return ''
+    return null
   }
 }

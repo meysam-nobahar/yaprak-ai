@@ -5,11 +5,13 @@ export type OpenRouterErrorKind =
   | 'MODERATION' // 403 with moderation reasons: the input was refused
   | 'RATE_LIMIT' // 429
   | 'TIMEOUT' // 408, 504, 524 or our own abort
-  | 'UNAVAILABLE' // 5xx, 503 "no provider", network failure
+  | 'UNAVAILABLE' // 5xx, 503 "no provider": OpenRouter or the model's provider is down
+  | 'ROUTE' // the internet route to OpenRouter failed: no connection, reset, a filter's web page, a broken relay
+  | 'RELAY' // the relay answered but refused our relay key (the key in the panel and in Cloudflare differ)
   | 'BAD_REQUEST' // 400 and the rest of 4xx: our request was wrong
   | 'NO_OUTPUT' // 200, but the answer holds no image / no text
 
-const RETRYABLE: OpenRouterErrorKind[] = ['RATE_LIMIT', 'TIMEOUT', 'UNAVAILABLE']
+const RETRYABLE: OpenRouterErrorKind[] = ['RATE_LIMIT', 'TIMEOUT', 'UNAVAILABLE', 'ROUTE']
 
 export class OpenRouterError extends Error {
   readonly retryable: boolean
@@ -38,6 +40,7 @@ export function fromErrorBody(status: number, body: ErrorBody, retryAfter?: stri
   const seconds = Number(retryAfter)
   const retryAfterMs = Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, 120) * 1000 : undefined
 
+  if (code === 403 && /relay key/i.test(message)) return new OpenRouterError('RELAY', message, code)
   if (code === 401 || code === 498) return new OpenRouterError('AUTH', message, code)
   if (code === 402) return new OpenRouterError('QUOTA', message, code, retryAfterMs)
   if (code === 403) {
@@ -63,7 +66,7 @@ export async function fromResponse(res: Response): Promise<OpenRouterError> {
   // means the route to it failed, not the key or the request: worth retrying, and worth a relay outside Iran.
   if (!body?.error) {
     const title = /<title>([^<]{0,80})<\/title>/i.exec(raw)?.[1]?.trim()
-    return new OpenRouterError(res.status === 408 || res.status === 504 || res.status === 524 ? 'TIMEOUT' : 'UNAVAILABLE', `route blocked or unstable (HTTP ${res.status}${title ? `: ${title}` : ''})`, res.status)
+    return new OpenRouterError(res.status === 408 || res.status === 504 || res.status === 524 ? 'TIMEOUT' : 'ROUTE', `route blocked or unstable (HTTP ${res.status}${title ? `: ${title}` : ''})`, res.status)
   }
   return fromErrorBody(res.status, body, res.headers.get('retry-after'))
 }

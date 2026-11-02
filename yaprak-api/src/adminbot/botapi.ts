@@ -48,6 +48,8 @@ export interface BotApiOptions {
   /** Sent to the relay so nobody else can use it. */
   relayKey?: string
   fetchImpl?: typeof fetch
+  /** Test hook: scales the waits between retries. */
+  retryScale?: number
 }
 
 export class BotApi {
@@ -63,7 +65,25 @@ export class BotApi {
     return { ...(json ? { 'content-type': 'application/json' } : {}), ...(this.opts.relayKey ? { 'x-relay-key': this.opts.relayKey } : {}) }
   }
 
+  /**
+   * One Bot API call. A dropped connection or a busy server is tried again (twice, briefly), except for long polling,
+   * whose loop has its own waits. Only an answer in the Bot API's own JSON is read as "bad token" or "blocked": a web
+   * page from a filter, a proxy or a broken relay is a route problem, never a reason to stop the bot.
+   */
   async call<T>(method: string, body?: Record<string, unknown> | FormData, timeoutMs = 20_000): Promise<T> {
+    const tries = method === 'getUpdates' ? 1 : 3
+    for (let i = 1; ; i++) {
+      try {
+        return await this.once<T>(method, body, timeoutMs)
+      } catch (e) {
+        if (!(e instanceof BotApiError) || i >= tries || (e.code !== 'NETWORK' && e.code !== 'RATE_LIMITED')) throw e
+        const wait = e.retryAfterSeconds ? Math.min(e.retryAfterSeconds, 30) * 1000 : i * 1500
+        await new Promise((r) => setTimeout(r, wait * (this.opts.retryScale ?? 1)))
+      }
+    }
+  }
+
+  private async once<T>(method: string, body: Record<string, unknown> | FormData | undefined, timeoutMs: number): Promise<T> {
     const form = body instanceof FormData
     let res: Response
     try {
@@ -76,8 +96,17 @@ export class BotApi {
     } catch {
       throw new BotApiError('NETWORK', 'اتصال به سرور پیام‌رسان برقرار نشد.')
     }
-    const json = (await res.json().catch(() => ({}))) as Reply<T>
+    const raw = await res.text().catch(() => '')
+    let json: Reply<T>
+    try {
+      json = JSON.parse(raw) as Reply<T>
+    } catch {
+      // not the Bot API talking (a filter's page, a proxy error, a relay that is not deployed)
+      throw new BotApiError('NETWORK', `مسیر به سرور پیام‌رسان پاسخ نامعتبر داد (HTTP ${res.status}).`)
+    }
     if (json.ok && json.result !== undefined) return json.result
+    // the relay refuses a wrong key in its own JSON; that is a setting to fix, not a bad bot token
+    if (res.status === 403 && /relay key/i.test(JSON.stringify(json))) throw new BotApiError('BAD_REQUEST', 'رله کلید را نپذیرفت؛ کلید رله در پنل با RELAY_KEY در کلادفلر یکی نیست.')
     const code = json.error_code ?? res.status
     if (code === 401 || code === 404) throw new BotApiError('INVALID_TOKEN', 'توکن ربات پذیرفته نشد.')
     if (code === 403) throw new BotApiError('BLOCKED', 'گفتگو با ربات بسته شده است.')

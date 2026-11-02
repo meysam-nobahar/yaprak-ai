@@ -65,7 +65,25 @@ interface JobResponse {
 }
 
 const POLL_MS = 1200
-const MAX_WAIT_MS = 3 * 60 * 1000
+/** The server gives one picture 4 minutes in all (every retry included); the page waits longer, so it hears the end. */
+const MAX_WAIT_MS = 6 * 60 * 1000
+/** A phone on a weak connection misses some checks; only this long a silence ends the wait. */
+const MAX_SILENCE_MS = 75 * 1000
+const POLL_TIMEOUT_MS = 15 * 1000
+
+/** Worth asking again: no connection, a request that hung, or the server restarting behind its proxy. */
+const transient = (e: unknown) => (e instanceof ApiError && (e.status === 0 || e.status >= 500)) || (e instanceof DOMException && (e.name === 'AbortError' || e.name === 'TimeoutError'))
+
+/** One more try for a step that failed on the way (the job request is safe to repeat: it carries one idempotency key). */
+async function twice<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn()
+  } catch (e) {
+    if (!transient(e)) throw e
+    await delay(null, 2000)
+    return fn()
+  }
+}
 
 function profileHint(p: ProfileDraft | undefined) {
   if (!p) return undefined
@@ -109,10 +127,11 @@ export const httpGenerationService: IGenerationService = {
       form.append('file', await roomFile(request.roomPhoto))
       return apiFetch<UploadResponse>('/api/uploads', { method: 'POST', body: form })
     }
+    const idempotencyKey = uuid()
     const start = (roomPhotoId: string) =>
       apiFetch<JobResponse>('/api/generations', {
         method: 'POST',
-        headers: { 'Idempotency-Key': uuid() },
+        headers: { 'Idempotency-Key': idempotencyKey },
         json: { roomPhotoId, productId: request.productId, fabricId: request.fabricId, notes: request.notes || undefined, profile: profileHint(request.profile) },
       })
 
@@ -120,24 +139,35 @@ export const httpGenerationService: IGenerationService = {
     let upload: UploadResponse | undefined = request.roomPhoto.uploadId ? { id: request.roomPhoto.uploadId, url: request.roomPhoto.uploadUrl ?? '' } : undefined
     let created: JobResponse
     try {
-      created = await start((upload ??= await uploadRoom()).id)
+      upload ??= await twice(uploadRoom)
+      const roomId = upload.id
+      created = await twice(() => start(roomId))
     } catch (e) {
       if (!(e instanceof ApiError) || e.code !== 'ROOM_PHOTO_NOT_FOUND') throw e
-      upload = await uploadRoom()
-      created = await start(upload.id)
+      upload = await twice(uploadRoom)
+      const roomId = upload.id
+      created = await twice(() => start(roomId))
     }
 
     const deadline = Date.now() + MAX_WAIT_MS
     let job = created
+    let heardAt = Date.now()
     for (;;) {
       onProgress?.({ stage: job.stage, percent: job.progress })
       if (job.status === 'succeeded' && job.result) {
         return { versionNumber, imageUrl: apiUrl(job.result.imageUrl), width: job.result.width, height: job.result.height, beforeUrl: upload.url ? apiUrl(upload.url) : undefined, uploadId: upload.id, productId: request.productId, fabricId: request.fabricId, notes: request.notes, productName: job.product?.name, fabricName: job.fabric?.name, fabricHex: job.fabric?.hex, processingSeconds: Math.max(1, Math.round(job.result.durationMs / 1000)) }
       }
       if (job.status === 'failed') throw new GenerationError(job.error?.message ?? 'ساخت تصویر انجام نشد.', job.error?.code ?? 'UNKNOWN')
-      if (Date.now() > deadline) throw new GenerationError('ساخت تصویر بیش از حد طول کشید. دوباره امتحان کنید.', 'TIMEOUT')
+      if (Date.now() > deadline) throw new GenerationError('ساخت تصویر بیش از حد طول کشید. اگر کامل شود، در «حساب من › پیش‌نمایش‌های من» دیده می‌شود.', 'TIMEOUT')
       await delay(null, POLL_MS)
-      job = await apiFetch<JobResponse>(`/api/generations/${created.id}`)
+      try {
+        job = await apiFetch<JobResponse>(`/api/generations/${created.id}`, { signal: AbortSignal.timeout(POLL_TIMEOUT_MS) })
+        heardAt = Date.now()
+      } catch (e) {
+        // the picture is still being made on the server: a missed check on a weak connection is not a failure
+        if (!transient(e)) throw e
+        if (Date.now() - heardAt > MAX_SILENCE_MS) throw new GenerationError('اتصال اینترنت شما قطع شد. ساخت تصویر روی سرور ادامه دارد؛ بعد از وصل شدن، آن را در «حساب من › پیش‌نمایش‌های من» ببینید.', 'NETWORK')
+      }
     }
   },
 }
