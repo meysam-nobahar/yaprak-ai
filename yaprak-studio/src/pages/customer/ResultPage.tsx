@@ -28,7 +28,7 @@ import { catalogService } from '@/services/catalog.service'
 import { projectService } from '@/services/project.service'
 import { gsap, prefersReducedMotion, useGSAP } from '@/lib/motion'
 import { countRefined, REFINE_KEYS, useProjectStore } from '@/store/project.store'
-import { fabricSwatchStyle, productCover } from '@/lib/catalog'
+import { fabricSwatchStyle, formatSize, productCover } from '@/lib/catalog'
 import { pickFabrics, pickProducts } from '@/lib/recommend'
 import { ProductImage } from '@/components/Common/ProductImage'
 import type { Fabric, Product } from '@/types/models'
@@ -176,7 +176,7 @@ ${link}`)}`, '_blank', 'noopener')
     return pickProducts(profile, products, 4).filter((a) => a.product.id !== current.productId).slice(0, 3).map((a) => ({ ...a, fabricId: pickFabrics(profile, fabrics, a.product.compatibleFabrics)[0]?.fabric.id }))
   }, [products, fabrics, current, profile])
 
-  const tile = 'flex h-auto min-h-16 flex-col gap-1.5 rounded-2xl px-2 py-3 text-[11px] font-semibold lg:min-h-0 lg:flex-row lg:justify-start lg:gap-2 lg:px-3 lg:py-2.5 lg:text-label'
+  const tile = 'flex h-auto min-h-16 flex-col gap-1.5 rounded-2xl px-2 py-3 text-caption font-semibold lg:min-h-0 lg:flex-row lg:justify-start lg:gap-2 lg:px-3 lg:py-2.5 lg:text-label'
   const actionTiles = current && (
     <>
       <Button variant="outline" className={tile} onClick={save} disabled={saving}><FolderOpen aria-hidden /> {saving ? 'ذخیره…' : 'ذخیره'}</Button>
@@ -205,8 +205,9 @@ ${link}`)}`, '_blank', 'noopener')
               </h1>
               {/* the line fills in when the catalog arrives; its height is kept so nothing below jumps */}
               <p className="min-h-[1.6em] text-caption text-text-muted">
-                {product && <bdi dir="ltr">{product.sku}</bdi>}
-                {fabric && <> · پارچه <bdi dir="ltr">{fabric.code}</bdi></>}
+                {/* what the customer can use (seats and size, the fabric code they can ask for in the showroom), not the internal SKU */}
+                {product && [product.seats, formatSize(product, 'wd') && `${formatSize(product, 'wd')} سانتی‌متر`].filter(Boolean).join(' · ')}
+                {fabric && <>{product && (product.seats || formatSize(product, 'wd')) ? ' · ' : ''}کد پارچه <bdi dir="ltr">{fabric.code}</bdi></>}
               </p>
             </div>
             {ordered.length > 1 && <span className="inline-flex h-10 items-center rounded-full border border-border-soft bg-surface px-4 text-label font-bold">نسخهٔ {toFa(current.versionNumber)} از {toFa(ordered.length)}</span>}
@@ -257,7 +258,7 @@ ${link}`)}`, '_blank', 'noopener')
                     <img src={r.imageUrl} alt="" className="h-20 w-full rounded-xl object-cover" loading="lazy" />
                     <span className="flex flex-col px-2 py-2 leading-snug">
                       <span className="text-caption font-bold">نسخهٔ {toFa(r.versionNumber)}</span>
-                      <span className="truncate text-[11px] text-text-muted">{productName(r)} · {fabricName(r)}</span>
+                      <span className="truncate text-caption text-text-muted">{productName(r)} · {fabricName(r)}</span>
                     </span>
                   </button>
                 )

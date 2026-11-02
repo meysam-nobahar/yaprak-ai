@@ -85,7 +85,7 @@ export function MemoryEditor({ memory, onSave }: Props) {
               {memory.facts.map((f) => <li key={f} className="rounded-full bg-accent px-3 py-1 text-caption text-text-secondary">{f}</li>)}
             </ul>
           )}
-          <span className="text-[11px] text-text-muted">به‌روزرسانی: {timeAgoFa(memory.updatedAt)}</span>
+          <span className="text-caption text-text-muted">به‌روزرسانی: {timeAgoFa(memory.updatedAt)}</span>
         </div>
       )}
     </section>

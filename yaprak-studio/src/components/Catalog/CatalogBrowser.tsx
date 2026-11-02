@@ -74,7 +74,7 @@ function Body(props: CatalogBrowserProps) {
   const segment = (t: BrowseTab, label: string, count: number | undefined) => (
     <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => onTabChange(t)} className={cn('flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-label font-bold transition-[background-color,color,box-shadow] duration-200', tab === t ? 'bg-surface text-text-primary shadow-xs' : 'text-text-secondary')}>
       {label}
-      {count !== undefined && <span className="text-[11px] font-normal text-text-muted">{toFa(count)}</span>}
+      {count !== undefined && <span className="text-caption font-normal text-text-muted">{toFa(count)}</span>}
     </button>
   )
 

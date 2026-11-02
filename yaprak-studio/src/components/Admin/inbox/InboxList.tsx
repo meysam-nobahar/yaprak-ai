@@ -95,7 +95,7 @@ export function InboxList({ items, counts, filter, onFilter, selectedId, onSelec
                 )}
               >
                 {t.label}
-                {n > 0 && t.value !== 'all' && <span className={cn('min-w-5 rounded-full px-1.5 text-[11px] leading-5', active ? 'bg-brand-green text-white' : urgent ? 'bg-warning/15 text-warning-strong' : 'bg-surface-soft text-text-muted')}>{toFa(n)}</span>}
+                {n > 0 && t.value !== 'all' && <span className={cn('min-w-5 rounded-full px-1.5 text-caption leading-5', active ? 'bg-brand-green text-white' : urgent ? 'bg-warning/15 text-warning-strong' : 'bg-surface-soft text-text-muted')}>{toFa(n)}</span>}
                 <span className={cn('absolute inset-x-2.5 bottom-0 h-0.5 rounded-full bg-brand-green transition-opacity', active ? 'opacity-100' : 'opacity-0')} aria-hidden />
               </button>
             )
@@ -137,17 +137,17 @@ export function InboxList({ items, counts, filter, onFilter, selectedId, onSelec
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="flex items-center justify-between gap-2">
                     <span className={cn('truncate text-body', unread ? 'font-extrabold' : 'font-bold')}>{name}</span>
-                    <span className={cn('shrink-0 text-[11px]', selected ? 'text-white/80' : unread ? 'font-semibold text-brand-ink' : 'text-text-muted')}>{timeAgoFa(c.lastMessageAt)}</span>
+                    <span className={cn('shrink-0 text-caption', selected ? 'text-white/80' : unread ? 'font-semibold text-brand-ink' : 'text-text-muted')}>{timeAgoFa(c.lastMessageAt)}</span>
                   </span>
                   <span className="flex items-center justify-between gap-2">
                     <span className={cn('truncate text-label', selected ? 'text-white/90' : unread ? 'font-semibold text-text-primary' : 'text-text-secondary')}>
                       {PREFIX[c.lastSender] && <span className={selected ? 'text-white' : 'text-brand-ink'}>{PREFIX[c.lastSender]}</span>}
                       {c.lastMessagePreview || '—'}
                     </span>
-                    {unread && <span className={cn('flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-bold', selected ? 'bg-white text-brand-ink' : 'bg-brand-green text-white')} aria-label={`${toFa(c.unreadAdmin)} پیام خوانده‌نشده`}>{toFa(c.unreadAdmin)}</span>}
+                    {unread && <span className={cn('flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-caption font-bold', selected ? 'bg-white text-brand-ink' : 'bg-brand-green text-white')} aria-label={`${toFa(c.unreadAdmin)} پیام خوانده‌نشده`}>{toFa(c.unreadAdmin)}</span>}
                   </span>
                   {(wait || c.status === 'waiting_human') && (
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption font-semibold">
                       <span className={cn('flex items-center gap-1 rounded-full px-2 py-0.5', selected ? 'bg-white/20 text-white' : wait?.critical ? 'bg-error text-white' : wait?.late ? 'bg-error/10 text-error' : 'bg-warning/15 text-warning-strong')} title={wait?.hint}>
                         <Headset className="size-3" aria-hidden /> {wait ? `${wait.text}${wait.late ? ' · دیر شده' : ''}` : 'منتظر کارشناس'}
                       </span>

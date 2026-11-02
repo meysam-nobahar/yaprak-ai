@@ -224,10 +224,10 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
                         <Link to={`/admin/conversations?c=${c.id}`} className="flex flex-col gap-1 rounded-lg border border-border-soft bg-card p-3 transition-colors duration-150 hover:border-brand-sage focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green">
                           <span className="flex items-center justify-between gap-2 text-label font-semibold">
                             <span>تیکت <bdi>{toFa(c.ticketNo)}</bdi></span>
-                            <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] text-text-secondary">{({ ai: 'دستیار', waiting_human: 'منتظر کارشناس', human: 'با کارشناس', resolved: 'بسته‌شده' } as Record<string, string>)[c.status]}</span>
+                            <span className="rounded-full bg-accent px-2.5 py-0.5 text-caption text-text-secondary">{({ ai: 'دستیار', waiting_human: 'منتظر کارشناس', human: 'با کارشناس', resolved: 'بسته‌شده' } as Record<string, string>)[c.status]}</span>
                           </span>
                           <span className="truncate text-caption text-text-secondary">{c.lastMessagePreview || '—'}</span>
-                          <span className="text-[11px] text-text-muted">{timeAgoFa(c.lastMessageAt)}</span>
+                          <span className="text-caption text-text-muted">{timeAgoFa(c.lastMessageAt)}</span>
                         </Link>
                       </li>
                     ))}

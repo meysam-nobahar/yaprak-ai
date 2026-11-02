@@ -46,8 +46,8 @@ export function FabricsFilters({ fabrics, collections, pool, filter, onFilter }:
               <span className={cn('flex size-14 items-center justify-center overflow-hidden rounded-full border-2 bg-surface-soft shadow-xs transition-[transform,border-color,box-shadow] duration-150 group-active:scale-95 group-focus-visible:ring-2 group-focus-visible:ring-brand-green', on ? 'border-brand-green shadow-[0_0_0_3px_rgba(31,61,46,0.14)]' : 'border-transparent')}>
                 {c.cover ? <img src={thumbOf(c.cover)} alt="" loading="lazy" className="size-full object-cover" /> : <Layers className="size-5 text-text-secondary" aria-hidden />}
               </span>
-              <span className={cn('w-full truncate text-[11.5px] leading-tight', on ? 'font-bold' : 'font-semibold text-text-secondary')}>{c.name}</span>
-              <span className="-mt-1 text-[11.5px] text-text-muted">{toFa(c.count)}</span>
+              <span className={cn('w-full truncate text-caption leading-tight', on ? 'font-bold' : 'font-semibold text-text-secondary')}>{c.name}</span>
+              <span className="-mt-1 text-caption text-text-muted">{toFa(c.count)}</span>
             </button>
           )
         })}

@@ -123,7 +123,7 @@ function ZoomImage({ src, alt }: { src: string; alt: string }) {
         className="size-full object-cover will-change-transform"
         style={{ transform: zoom.on ? `translate(${zoom.x}px, ${zoom.y}px) scale(${SCALE})` : 'none', transition: dragging ? 'none' : 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)' }}
       />
-      {!zoom.on && <span className="pointer-events-none absolute bottom-3 end-3 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm"><ZoomIn className="size-3.5" aria-hidden /> برای دیدن بافت لمس کنید</span>}
+      {!zoom.on && <span className="pointer-events-none absolute bottom-3 end-3 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1.5 text-caption font-semibold text-white backdrop-blur-sm"><ZoomIn className="size-3.5" aria-hidden /> برای دیدن بافت لمس کنید</span>}
     </div>
   )
 }
@@ -195,7 +195,7 @@ export function FabricQuickLook({ fabric, collection, similar, selected, forName
                   <span className="block size-[72px] overflow-hidden rounded-xl border border-border-soft bg-surface-soft transition-transform duration-150 group-active:scale-95" style={{ backgroundColor: f.hex }}>
                     {fabricThumb(f) && <img src={fabricThumb(f)} alt="" loading="lazy" className="size-full object-cover" />}
                   </span>
-                  <span className="truncate text-[11px] font-semibold">{f.name}</span>
+                  <span className="truncate text-caption font-semibold">{f.name}</span>
                 </button>
               ))}
             </div>

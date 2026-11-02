@@ -33,7 +33,7 @@ export function CrmFilters() {
         <PopoverTrigger asChild>
           <Button variant="outline" className="relative h-11" aria-label="فیلترها">
             <Filter aria-hidden /> فیلترها
-            {active > 0 && <Badge className="size-5 rounded-full p-0 text-[10px]">{toFa(active)}</Badge>}
+            {active > 0 && <Badge className="size-5 rounded-full p-0 text-caption">{toFa(active)}</Badge>}
           </Button>
         </PopoverTrigger>
         <PopoverContent align="end" dir="rtl" className="w-72 gap-4">

@@ -4,7 +4,7 @@ import { cn } from '../../utils/cn';
 /**
  * YAPRAK Typography Components
  * Based on MASTER DESIGN SYSTEM
- * All use Lahzeh font (from Tailwind config)
+ * All use the Abar font (the `font-sans` token in src/index.css)
  */
 
 interface TypographyProps {

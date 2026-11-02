@@ -14,7 +14,8 @@
 - **Spacing:** standard 4px Tailwind scale (`p-4` = 16px); design grid values are multiples of 4  
 - **UI kit:** shadcn/ui (radix, RTL) in `src/components/ui/`, mapped to YAPRAK tokens via `:root` vars; `src/components/Common/` are thin wrappers  
 - **Motion:** GSAP + `@gsap/react` via `src/lib/motion.ts` (`usePageEnter`, `popOnce`, `tweenWidth`); always respects `prefers-reduced-motion`  
-- **Responsive:** mobile-first; journey pages go two-column from `lg` (1024px, `useIsDesktop`); cards use container queries; the primary CTA sits in `ActionBar` (bar on phones, floating pill on tablets, inline on desktop); inside the journey the phone bottom menu is hidden  
+- **PWA:** installable (`public/manifest.webmanifest`, `public/sw.js`, icons in `public/icons/`); install offer via `src/lib/pwa.ts` + `Common/InstallApp.tsx`; the service worker never touches `/api` or `/files`  
+- **Responsive:** mobile-first; journey pages go two-column from `lg` (1024px, `useIsDesktop`); cards use container queries; the primary CTA sits in `ActionBar` (bar on phones, floating pill on tablets and small laptops, inline from `xl` 1280px); inside the journey the phone bottom menu is hidden  
 - **State:** Zustand (lightweight)  
 - **Routing:** React Router v7 (routes lazy-loaded)  
 - **Validation:** Zod  

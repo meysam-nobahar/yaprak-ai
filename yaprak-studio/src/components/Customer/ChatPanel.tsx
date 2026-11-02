@@ -149,7 +149,7 @@ export function ChatPanel({
                 </span>
               )}
               <div className={cn('flex max-w-[85%] flex-col gap-1', m.role === 'user' && 'me-auto')}>
-                {m.role === 'admin' && <span className="px-1 text-[11px] font-semibold text-brand-green">{m.author ? `${m.author} · کارشناس یاپراک` : 'کارشناس یاپراک'}</span>}
+                {m.role === 'admin' && <span className="px-1 text-caption font-semibold text-brand-green">{m.author ? `${m.author} · کارشناس یاپراک` : 'کارشناس یاپراک'}</span>}
                 <p
                   className={cn(
                     'whitespace-pre-line rounded-2xl px-4 py-3 text-body leading-relaxed',
@@ -160,7 +160,7 @@ export function ChatPanel({
                 >
                   {m.text}
                 </p>
-                <Caption className="px-1 text-[11px]">{m.time}</Caption>
+                <Caption className="px-1 text-caption">{m.time}</Caption>
               </div>
             </div>
           )

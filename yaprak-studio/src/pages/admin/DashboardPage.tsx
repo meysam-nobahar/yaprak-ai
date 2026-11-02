@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { InstallAppCard } from '@/components/Common/InstallApp'
 import { Link } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 import { ArrowDownRight, ArrowLeft, ArrowUpRight, Banknote, CalendarClock, CircleCheckBig, Flame, MessageSquare, Minus, PenLine, ShoppingBag, TrendingUp, UserPlus, Users } from 'lucide-react'
@@ -62,6 +63,7 @@ export function DashboardPage() {
         </ToggleGroup>
       }
     >
+      <InstallAppCard audience="team" className="lg:hidden" />
       <section data-anim="block" aria-label="شاخص‌ها" className="grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-6">
         {kpis === null
           ? Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)
@@ -170,7 +172,7 @@ export function DashboardPage() {
                       <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-soft text-text-secondary"><Icon className="size-4" aria-hidden /></span>
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span className="text-label leading-relaxed">{a.text}</span>
-                        <span className="text-[11px] text-text-muted">{timeAgoFa(a.at)}</span>
+                        <span className="text-caption text-text-muted">{timeAgoFa(a.at)}</span>
                       </span>
                     </li>
                   )

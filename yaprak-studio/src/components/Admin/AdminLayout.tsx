@@ -7,6 +7,7 @@ import { Logo } from '@/components/Common/Logo'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
+import { InstallAppMenuItem } from '@/components/Common/InstallApp'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
@@ -142,7 +143,7 @@ function NotificationsPopover() {
                 <span className="flex min-w-0 flex-col gap-1">
                   <span className="text-label font-bold">{n.title}</span>
                   <span className="text-caption text-text-secondary">{n.body}</span>
-                  <span className="text-[11px] text-text-muted">{timeAgoFa(n.at)}</span>
+                  <span className="text-caption text-text-muted">{timeAgoFa(n.at)}</span>
                 </span>
               </button>
             </li>
@@ -171,6 +172,7 @@ function UserMenu({ user, onLogout }: { user: TeamMember; onLogout: () => void }
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => navigate('/admin/account')}><UserRound aria-hidden /> حساب من</DropdownMenuItem>
+        <InstallAppMenuItem />
         {canOpenAdminPath(user.role, '/admin/settings') && <DropdownMenuItem onSelect={() => navigate('/admin/settings')}><Settings aria-hidden /> تنظیمات</DropdownMenuItem>}
         <DropdownMenuItem onSelect={onLogout} className="text-error focus:text-error"><LogOut aria-hidden /> خروج از حساب</DropdownMenuItem>
       </DropdownMenuContent>
@@ -234,7 +236,7 @@ function Topbar({ user, onLogout, openSearch }: { user: TeamMember; onLogout: ()
       >
         <Search className="size-[18px]" aria-hidden />
         <span className="flex-1">جستجوی نام، شماره، محصول…</span>
-        <kbd className="rounded-xs border border-border bg-surface px-2 py-0.5 text-[11px]" dir="ltr">Ctrl K</kbd>
+        <kbd className="rounded-xs border border-border bg-surface px-2 py-0.5 text-caption" dir="ltr">Ctrl K</kbd>
       </button>
       <Button variant="outline" size="icon" className="rounded-full md:hidden" aria-label="جستجو" onClick={openSearch}><Search aria-hidden /></Button>
       <div dir="rtl" className="flex items-center gap-2">

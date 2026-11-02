@@ -51,7 +51,7 @@ export function FabricTile({ fabric, selected, onOpen, note }: FabricTileProps) 
       </span>
       <span className="flex min-w-0 flex-col px-0.5 leading-tight">
         <span className={cn('truncate text-[13px]', selected ? 'font-bold text-text-primary' : 'font-semibold text-text-primary')}>{fabric.name}</span>
-        <span className="truncate text-[11.5px] text-text-muted">{note ?? <bdi dir="ltr">{fabric.code}</bdi>}</span>
+        <span className="truncate text-caption text-text-muted">{note ?? <bdi dir="ltr">{fabric.code}</bdi>}</span>
       </span>
     </button>
   )

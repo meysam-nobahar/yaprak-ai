@@ -1,7 +1,7 @@
 import { Armchair } from 'lucide-react'
 import { useRef } from 'react'
 import { gsap, useGSAP } from '@/lib/motion'
-import { MOTION_OK } from '@/lib/scroll'
+import { MOTION_OK, SCRUB_OK } from '@/lib/scroll'
 import { Eyebrow } from '@/components/Start/Eyebrow'
 
 const TEXT = 'مبل فقط یک وسیله نیست؛ جایی است که عصرها رویش می‌نشینید و بچه‌ها کنارش بزرگ می‌شوند. چنین انتخابی را نباید به حدس سپرد.'
@@ -15,6 +15,8 @@ export function Statement() {
       const mm = gsap.matchMedia()
       mm.add(MOTION_OK, () => {
         gsap.fromTo('[data-sw]', { opacity: 0.28 }, { opacity: 1, stagger: 0.1, ease: 'none', scrollTrigger: { trigger: '[data-sw-wrap]', start: 'top 80%', end: 'bottom 45%', scrub: true } })
+      })
+      mm.add(SCRUB_OK, () => {
         gsap.fromTo('[data-st-frame]', { clipPath: 'inset(16% 22% 16% 22% round 200px)' }, { clipPath: 'inset(0% 0% 0% 0% round 32px)', ease: 'none', scrollTrigger: { trigger: '[data-st-frame]', start: 'top 90%', end: 'center 55%', scrub: true } })
         gsap.fromTo('[data-st-img]', { scale: 1.3, yPercent: -6 }, { scale: 1, yPercent: 6, ease: 'none', scrollTrigger: { trigger: '[data-st-frame]', start: 'top bottom', end: 'bottom top', scrub: true } })
       })

@@ -21,7 +21,7 @@ function Frame({ src, label, className }: { src: string | null; label: string; c
   return (
     <span className={cn('relative block aspect-[4/3] overflow-hidden bg-surface-soft', className)}>
       {src ? <img src={src} alt={label} loading="lazy" className="size-full object-cover" /> : <span className="flex size-full items-center justify-center text-text-muted"><ImageOff className="size-5" aria-hidden /></span>}
-      <span className="absolute start-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">{label}</span>
+      <span className="absolute start-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-caption font-semibold text-white backdrop-blur-sm">{label}</span>
     </span>
   )
 }
@@ -64,7 +64,7 @@ export function PreviewGallery({ items, customerId }: { items: PreviewItem[]; cu
                   <span className="size-3.5 shrink-0 rounded-full border border-border" style={{ backgroundColor: p.hex }} aria-hidden />
                   <span className="truncate font-semibold">{p.product} · {p.fabric}</span>
                 </span>
-                <span className={cn('flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold', STATUS[p.status].tone)}>
+                <span className={cn('flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-caption font-semibold', STATUS[p.status].tone)}>
                   {(p.status === 'running' || p.status === 'queued') && <Loader2 className="size-3 animate-spin motion-reduce:animate-none" aria-hidden />}
                   {STATUS[p.status].label}
                 </span>

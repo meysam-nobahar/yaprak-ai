@@ -52,7 +52,7 @@ function ChatButton({ hideOnPhone }: { hideOnPhone: boolean }) {
     >
       <MessageCircle className="size-[18px]" strokeWidth={1.6} aria-hidden />
       <span dir="rtl" className="hidden text-label font-semibold lg:inline">گفتگو</span>
-      {unread > 0 && <span className="absolute -end-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-warning px-1 text-[11px] font-bold text-text-primary">{toFa(unread)}</span>}
+      {unread > 0 && <span className="absolute -end-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-warning px-1 text-caption font-bold text-text-primary">{toFa(unread)}</span>}
     </button>
   )
 }

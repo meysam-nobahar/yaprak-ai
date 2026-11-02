@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, CalendarDays, Check, Clock3, Download, FolderOpen, Headset, ImageOff, LogOut, MapPin, MessageCircle, Pencil, Plus, Sparkles, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
+import { InstallAppCard } from '@/components/Common/InstallApp'
 import { DeleteAccount } from '@/components/Customer/DeleteAccount'
 import { JalaliDateField, PlaceFields } from '@/components/Customer/ProfileFields'
 import type { Place } from '@/components/Customer/ProfileFields'
@@ -112,6 +113,7 @@ export function AccountPage() {
     <CustomerShell step={0} heading="حساب من" backTo="/start">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
         <PageHeading title={customer ? `سلام ${customer.name}` : 'حساب شما'} description="پروفایل، پیش‌نمایش‌های ساخته‌شده و گفتگوهایتان با یاپراک، همه یک‌جا." />
+        <InstallAppCard />
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <section data-anim="block" className="relative isolate flex flex-col gap-5 overflow-hidden rounded-[28px] border border-border-soft bg-surface p-5 sm:p-6">

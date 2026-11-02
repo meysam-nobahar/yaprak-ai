@@ -48,7 +48,7 @@ export function CustomerCard({ customer: c, ownerName, selected, onSelect, onDra
         <span className="relative block aspect-[16/9] overflow-hidden rounded-lg bg-surface-soft">
           <img src={cover} alt="" loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" />
           {c.images.length > 1 && (
-            <span className="absolute bottom-2 start-2 flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+            <span className="absolute bottom-2 start-2 flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-caption font-semibold text-white backdrop-blur-sm">
               <ImageIcon className="size-3" aria-hidden /> {toFa(c.images.length)}
             </span>
           )}
@@ -64,8 +64,8 @@ export function CustomerCard({ customer: c, ownerName, selected, onSelect, onDra
 
       {c.tags.length > 0 && (
         <span className="flex flex-wrap gap-1.5">
-          {c.tags.slice(0, 2).map((t) => <span key={t} className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] text-text-secondary">{t}</span>)}
-          {c.tags.length > 2 && <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] text-text-muted">+{toFa(c.tags.length - 2)}</span>}
+          {c.tags.slice(0, 2).map((t) => <span key={t} className="rounded-full bg-accent px-2.5 py-0.5 text-caption text-text-secondary">{t}</span>)}
+          {c.tags.length > 2 && <span className="rounded-full bg-accent px-2.5 py-0.5 text-caption text-text-muted">+{toFa(c.tags.length - 2)}</span>}
         </span>
       )}
 
@@ -73,7 +73,7 @@ export function CustomerCard({ customer: c, ownerName, selected, onSelect, onDra
         {c.badge ? <ToneBadge tone={c.badge.tone}>{c.badge.label}</ToneBadge> : <span className="text-caption text-text-muted">{timeAgoFa(c.lastActivityAt)}</span>}
         <span className="flex items-center gap-2 text-caption text-text-muted">
           {c.badge && <span>{timeAgoFa(c.lastActivityAt)}</span>}
-          {ownerName && <span className="flex size-6 items-center justify-center rounded-full bg-brand-sage/50 text-[11px] font-bold text-brand-green" title={`مسئول: ${ownerName}`} aria-label={`مسئول: ${ownerName}`}>{ownerName.charAt(0)}</span>}
+          {ownerName && <span className="flex size-6 items-center justify-center rounded-full bg-brand-sage/50 text-caption font-bold text-brand-green" title={`مسئول: ${ownerName}`} aria-label={`مسئول: ${ownerName}`}>{ownerName.charAt(0)}</span>}
         </span>
       </span>
     </button>

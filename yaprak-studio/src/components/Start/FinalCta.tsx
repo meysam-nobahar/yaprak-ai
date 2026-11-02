@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { gsap, useGSAP } from '@/lib/motion'
-import { MOTION_OK } from '@/lib/scroll'
+import { MOTION_OK, SCRUB_OK } from '@/lib/scroll'
 
 /** The last word: a full-width room drifting slower than the page, with one invitation on it. */
 export function FinalCta({ onUpload }: { onUpload: () => void }) {
@@ -9,8 +9,10 @@ export function FinalCta({ onUpload }: { onUpload: () => void }) {
     () => {
       const mm = gsap.matchMedia()
       mm.add(MOTION_OK, () => {
-        gsap.fromTo('[data-fc-img]', { yPercent: -12 }, { yPercent: 12, ease: 'none', scrollTrigger: { trigger: root.current, start: 'top bottom', end: 'bottom top', scrub: true } })
         gsap.from('[data-fc-copy] > *', { autoAlpha: 0, y: 30, stagger: 0.12, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: root.current, start: 'top 70%' } })
+      })
+      mm.add(SCRUB_OK, () => {
+        gsap.fromTo('[data-fc-img]', { yPercent: -12 }, { yPercent: 12, ease: 'none', scrollTrigger: { trigger: root.current, start: 'top bottom', end: 'bottom top', scrub: true } })
       })
       return () => mm.revert()
     },

@@ -622,3 +622,28 @@ Left as is on purpose: the faded words of the start-page sentence before they li
 - The choose-and-build panel hides its scrollbar (it still scrolls by wheel, touch and the row arrows).
 - The line under the sofa row now reads "اگر نیاز به تغییری در عکس دارید، از بخش ۳ بنویسید".
 - Settings on a desktop: the 13 tabs became a vertical menu beside the content, so none is hidden off-screen. On a phone it stays a swipeable row.
+
+## 2026-11-04: Speed, installable app (PWA), visual fixes (v1.26.3)
+Built on `main` at v1.26.2. Measured with Playwright on a 390px phone, slow 4G (1.6 Mbps, 150 ms) and 4x CPU slowdown.
+
+### Speed
+- `index.html`: the viewport meta came after the hero preloads, so phones matched the preloads against a 980px page and downloaded the 205 KB desktop hero too. The viewport is now first, and the hero is preloaded only on `/` and `/start` (every other page, the admin included, had been downloading both hero photos).
+- The logo was a 900x380 picture (85 KB) shown at most 64px tall; `logo-sm.webp` (379x160, 25 KB). The big one stays for the printed quote.
+- First visit, data transferred: `/start` 1348 KB → 520 KB; `/taste`, `/studio`, `/result`, `/admin` ~1 MB → ~410-490 KB. Load event ~2.7 s → ~1.8-2.2 s; LCP 0.7-2.5 s earlier per page.
+- Scroll-linked parallax (hero, statement frame, final call to action) now runs only from 1024px; phones keep the entrance animations. Start page at 6x CPU: 22.9 ms → 21.1 ms per frame.
+- Server (`webCacheControl` in `yaprak-api/src/server.ts`): `index.html`, `sw.js` and the manifest are `no-cache` (before, the page was cached for an hour, so after a release a phone could ask for build files that no longer exist); `/assets/*` a year, immutable; pictures, fonts and icons a week. Same rules in `deploy/nginx.conf`.
+- A page whose code file fails to load (weak connection, or the previous release) shows "این صفحه کامل بارگیری نشد" with a full reload; the old "try again" could never succeed because React keeps the failed import. A `vite:preloadError` after a release reloads once by itself (guarded against loops).
+
+### Installable app (PWA)
+- `public/manifest.webmanifest` (name «یاپراک گالری», standalone, RTL, shortcuts for a new project, my projects and the panel), icons in `public/icons/` (192, 512, maskable 512, Apple 180, favicon 48) made from the logo's Y; the default Vite favicon is gone. Chrome reports no installability errors.
+- `public/sw.js`: pages network-first with the last copy offline; hashed build files cache-first; pictures/fonts/icons stale-while-revalidate (capped); `/api` and `/files` never touched. Registered only in production builds.
+- `src/lib/pwa.ts` keeps the browser's install event; `Common/InstallApp.tsx` shows a dismissible card (customer account page; admin dashboard on phones and tablets) and a menu row in both account menus. iPhone gets the Share → Add to Home Screen steps. A dismissed card returns after 14 days.
+
+### Visual fixes
+- No on-screen text below 12px: 52 hand-set sizes (9.5-11.5px) became `text-caption`; the printed A5 quote sheet keeps its print sizes.
+- Result page: the internal SKU line (`YP-CHILAN · پارچه 8541`) now reads seats · size · fabric code.
+- Admin product list on phones: a product without a category said "—"; it now says «بدون دسته».
+- `theme-color` matches the page background; page title «یاپراک گالری».
+
+### Tests
+- API: 305 (+3 in `web-cache.test.ts`; cache headers also asserted in `api.test.ts`). Studio: 35 (+`pwa.test.tsx`, chunk-load error case).

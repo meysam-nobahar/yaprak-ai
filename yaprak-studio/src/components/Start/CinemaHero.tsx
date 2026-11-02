@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { gsap, prefersReducedMotion, useGSAP } from '@/lib/motion'
-import { MOTION_OK } from '@/lib/scroll'
+import { MOTION_OK, SCRUB_OK } from '@/lib/scroll'
 import { cn } from '@/lib/utils'
 import { toFa } from '@/utils/format'
 
@@ -43,6 +43,8 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
         tl.from('[data-word]', { yPercent: 115, rotate: 4, duration: 1.2, stagger: 0.07 }, 0.15)
           .from('[data-hero-fade]', { autoAlpha: 0, y: 24, duration: 1, stagger: 0.1 }, 0.7)
           .from('[data-hero-bar]', { scaleX: 0, transformOrigin: 'right', duration: 1.2 }, 0.9)
+      })
+      mm.add(SCRUB_OK, () => {
         // scrolling away: the copy lifts and fades, the photograph settles deeper
         gsap.to('[data-hero-copy]', { yPercent: -18, autoAlpha: 0, ease: 'none', scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: true } })
         gsap.to('[data-hero-media]', { scale: 1.08, yPercent: 8, ease: 'none', scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: true } })

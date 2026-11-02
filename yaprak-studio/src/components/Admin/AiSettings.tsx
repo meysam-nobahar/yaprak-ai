@@ -167,7 +167,7 @@ export function AiSettings() {
                   </TableCell>
                   <TableCell>
                     <Badge className={STATUS[j.status].tone}>{j.status === 'succeeded' && <CheckCircle2 className="size-3.5" aria-hidden />}{STATUS[j.status].label}</Badge>
-                    {j.error && <p className="mt-1 max-w-56 text-caption text-error">{FAIL_LABEL[j.error.code] ?? j.error.message}{j.error.detail && <bdi dir="ltr" className="mt-1 block text-[11px] opacity-80">{j.error.detail}</bdi>}</p>}
+                    {j.error && <p className="mt-1 max-w-56 text-caption text-error">{FAIL_LABEL[j.error.code] ?? j.error.message}{j.error.detail && <bdi dir="ltr" className="mt-1 block text-caption opacity-80">{j.error.detail}</bdi>}</p>}
                   </TableCell>
                   <TableCell className="hidden text-label text-text-secondary sm:table-cell">{j.result ? `${toFa(Math.max(1, Math.round(j.result.durationMs / 1000)))} ثانیه` : '—'}</TableCell>
                   <TableCell className="hidden text-label text-text-secondary lg:table-cell">{j.result?.costUsd !== undefined ? <bdi dir="ltr">${j.result.costUsd.toFixed(3)}</bdi> : '—'}</TableCell>

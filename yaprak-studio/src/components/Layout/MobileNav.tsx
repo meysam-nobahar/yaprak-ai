@@ -6,7 +6,7 @@ import { useCustomerStore } from '@/store/customer.store'
 import { toFa } from '@/utils/format'
 import { cn } from '@/lib/utils'
 
-const tab = 'relative flex flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors'
+const tab = 'relative flex flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-caption font-semibold transition-colors'
 
 /** Phone-only bottom bar: home, my projects, chat, account. Always one tap away, whatever step the customer is on. */
 export function MobileNav() {
@@ -32,7 +32,7 @@ export function MobileNav() {
       <button type="button" onClick={() => setOpen(!chatOpen)} aria-pressed={chatOpen} className={cn(tab, chatOpen ? 'text-brand-green' : 'text-text-muted')}>
         <span className="relative">
           <MessageCircle className="size-[22px]" strokeWidth={chatOpen ? 2 : 1.6} aria-hidden />
-          {unread > 0 && <span className="absolute -end-2 -top-1.5 flex min-w-4 items-center justify-center rounded-full bg-warning px-1 text-[10px] font-bold text-text-primary">{toFa(unread)}</span>}
+          {unread > 0 && <span className="absolute -end-2 -top-1.5 flex min-w-4 items-center justify-center rounded-full bg-warning px-1 text-caption font-bold text-text-primary">{toFa(unread)}</span>}
         </span>
         گفتگو
       </button>
