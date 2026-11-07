@@ -14,6 +14,7 @@ import { authService } from '@/services/auth.service'
 import type { LoginResult } from '@/services/auth.service'
 import { useAuthStore } from '@/store/auth.store'
 import { usePageEnter } from '@/lib/motion'
+import { toEn } from '@/utils/format'
 
 const schema = z.object({
   email: z.string().min(1, 'ایمیل را وارد کنید.').email('ایمیل معتبر نیست.'),
@@ -67,7 +68,7 @@ export function LoginPage() {
   const verify = async (e: FormEvent) => {
     e.preventDefault()
     if (!step) return
-    const digits = code.replace(/D/g, '')
+    const digits = toEn(code).replace(/D/g, '')
     if (digits.length < 4) return setErrors({ form: 'کد پیامکی را کامل بنویسید.' })
     setErrors({})
     setPending(true)
@@ -85,8 +86,9 @@ export function LoginPage() {
     <div ref={scope} dir="rtl" lang="fa" className="grid min-h-dvh bg-canvas lg:grid-cols-2">
       <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-20">
         <div className="mx-auto flex w-full max-w-sm flex-col gap-8">
-          <div data-anim="head" className="flex items-center" dir="ltr">
-            <Logo className="h-16" />
+          <div data-anim="head" className="flex items-center gap-3">
+            <Logo className="h-11" />
+            <span className="rounded-full bg-olive-100 px-3 py-1 text-caption font-semibold text-olive-700">پنل مدیریت</span>
           </div>
 
           <div data-anim="head" className="flex flex-col gap-2">
@@ -150,10 +152,10 @@ export function LoginPage() {
       </div>
 
       <div data-anim="aside" className="relative hidden overflow-hidden lg:block">
-        <img src="/images/start/admin-login.webp" alt="" className="absolute inset-0 size-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-brand-green/80 via-brand-green/20 to-transparent" aria-hidden />
+        <img src="/images/brand/admin-login.webp" alt="" className="absolute inset-0 size-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-olive-900/90 via-olive-900/30 to-transparent" aria-hidden />
         <div className="absolute inset-x-12 bottom-12 flex max-w-md flex-col gap-3 text-white">
-          <p className="text-h2 font-bold">هر مشتری، یک پروژه‌ی طراحی؛ همه‌چیز یک‌جا.</p>
+          <p className="text-h2 font-bold">هر مشتری، یک پروژهٔ طراحی؛ همه‌چیز یک‌جا.</p>
           <p className="text-body opacity-90">پیگیری سرنخ‌ها، پاسخ به گفتگوها و مدیریت کاتالوگ در یک پنل.</p>
         </div>
       </div>

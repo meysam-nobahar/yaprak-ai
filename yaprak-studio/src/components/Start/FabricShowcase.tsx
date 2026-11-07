@@ -13,7 +13,7 @@ function Row({ fabrics, reverse }: { fabrics: Fabric[]; reverse?: boolean }) {
       <ul className="marquee flex w-max gap-4 group-hover:[animation-play-state:paused]" style={{ animationDirection: reverse ? 'reverse' : 'normal' }}>
         {[...fabrics, ...fabrics].map((f, i) => (
           <li key={`${f.id}-${i}`} aria-hidden={i >= fabrics.length} className="w-32 shrink-0 sm:w-40">
-            <div className="aspect-square overflow-hidden rounded-[24px] shadow-[0_18px_40px_-24px_rgba(25,28,24,0.5)]">
+            <div className="aspect-square overflow-hidden rounded-2xl shadow-raised">
               <img src={fabricThumb(f)} alt={i < fabrics.length ? f.name : ''} loading="lazy" className="size-full object-cover transition-transform duration-700 hover:scale-110" />
             </div>
             <p dir="rtl" className="mt-2 truncate text-center text-label font-semibold text-text-secondary">{f.name}</p>
@@ -41,7 +41,7 @@ export function FabricShowcase() {
     <section aria-labelledby="fab-h" className="flex flex-col gap-10">
       <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-3 px-5 text-center sm:px-10">
         <Eyebrow icon={Scissors} center>پارچه‌ها</Eyebrow>
-        <h2 id="fab-h" className="text-[26px] font-bold leading-[1.5] sm:text-[32px]">لمسش را ببینید</h2>
+        <h2 id="fab-h" className="text-h1">بافتش را از نزدیک ببینید</h2>
         <p className="text-body-lg text-text-secondary">پارچه‌های واقعی گالری؛ هر کدام را روی مبل خودتان امتحان کنید.</p>
       </div>
       <div className="flex flex-col gap-6 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">

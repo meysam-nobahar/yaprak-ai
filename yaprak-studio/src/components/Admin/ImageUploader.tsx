@@ -74,7 +74,7 @@ export function ImageUploader({ label, value, onChange, max = 8, hint, cover = t
           <li key={`${src}-${i}`} className="group relative aspect-square overflow-hidden rounded-sm border border-border-soft bg-surface-soft">
             <img src={src} alt={`${label} ${toFa(i + 1)}`} className="size-full object-cover" loading="lazy" />
             {cover && i === 0 && (
-              <span className="absolute start-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-brand-green px-2 py-0.5 text-[10px] font-semibold text-white"><Star className="size-3" aria-hidden /> {coverLabel}</span>
+              <span className="absolute start-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-brand-green px-2 py-0.5 text-caption font-semibold text-white"><Star className="size-3" aria-hidden /> {coverLabel}</span>
             )}
             <div className="absolute inset-x-1 bottom-1 flex justify-between gap-1 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
               {cover && i > 0 ? (

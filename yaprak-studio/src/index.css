@@ -3,62 +3,123 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* screens with more width than height to spare: the room and its controls sit side by side, so the room keeps its full height */
+@custom-variant side {
+  @media (min-width: 768px) { @slot; }
+  @media (orientation: landscape) and (max-height: 560px) { @slot; }
+}
+/* a phone on its side */
+@custom-variant short (@media (orientation: landscape) and (max-height: 560px));
 
 @theme {
-  /* the green of the Yaprak logo (#A2AA83): its deep tone carries white text (AA), the logo tone and lighter ones are for gradients, washes and accents */
-  --color-brand-green: #6B7650;
-  --color-brand-green-hover: #5E6845;
-  --color-brand-green-secondary: #8A9468;
-  --color-brand-sage: #A2AA83;
-  --color-leaf: #A2AA83;
-  --color-leaf-soft: #F0F2E8;
-  --color-champagne: #C9A974;
+  /*
+   * Luxury and minimal, in Apple's manner: graphite actions to match the near-black logo, white surfaces, a quiet bronze
+   * for the smallest highlights. Colour comes from the photographs; behind a screen the customer's room is only a trace
+   * of warmth, felt rather than seen (RoomAmbient, room-sheet). Keep it that way: restraint is the point.
+   * The steps keep their old names "olive" (now graphite) and "brass" (now bronze) so the components stay put. Raw
+   * steps first, then the names the components use; a component never picks a raw step or a hex.
+   */
+  --color-olive-50: #F2F2F5;
+  --color-olive-100: #E8E8ED;
+  --color-olive-200: #D2D2D7;
+  --color-olive-300: #AEAEB2;
+  --color-olive-400: #86868B;
+  --color-olive-500: #48484A;
+  --color-olive-600: #2C2C2E;
+  --color-olive-700: #1D1D1F;
+  --color-olive-800: #141416;
+  --color-olive-900: #0B0B0C;
+  --color-brass-50: #F7F5F1;
+  --color-brass-100: #ECE8E0;
+  --color-brass-300: #CDC3B2;
+  --color-brass-400: #B3A68F;
+  --color-brass-500: #8F8069;
+  --color-brass-700: #6B5E49;
 
-  --color-canvas: #FBFAF7;
+  /* the two versions of the wordmark */
+  --color-logo-ink: #1E1E1E;
+  --color-logo-sage: #9EA583;
+
+  /* action: graphite carries white text (14:1); hover a step deeper */
+  --color-brand-green: var(--color-olive-600);
+  --color-brand-green-hover: var(--color-olive-700);
+  --color-brand-green-secondary: var(--color-olive-400);
+  --color-brand-sage: var(--color-olive-300);
+  --color-leaf: var(--color-olive-300);
+  --color-leaf-soft: var(--color-olive-50);
+  --color-champagne: var(--color-brass-400);
+  --color-brass: var(--color-brass-500);
+  /* bronze text on the page or white (AA) */
+  --color-brass-ink: var(--color-brass-700);
+  /* the deep surfaces: photo stages, the waiting screen, the dark cards */
+  --color-ink: var(--color-olive-900);
+  --color-ink-soft: var(--color-olive-800);
+
+  --color-canvas: #F5F5F7;
   --color-surface: #FFFFFF;
-  --color-surface-soft: #F8F9F3;
-  --color-surface-selected: #F2F4EC;
+  --color-surface-soft: #EDEDF0;
+  --color-surface-selected: #EDEDF0;
 
-  --color-text-primary: #191C18;
-  --color-text-secondary: #555A53;
-  --color-text-muted: #6B6F67;
+  --color-text-primary: #1D1D1F;
+  --color-text-secondary: #424245;
+  --color-text-muted: #56565B;
+  /* text on the deep surfaces */
+  --color-text-on-ink: #F5F5F7;
+  --color-text-on-ink-muted: #A1A1A6;
 
-  --color-border-default: #E2E5DA;
-  --color-border-soft: #EEF0E8;
+  --color-border-default: #D9D9DE;
+  --color-border-soft: #E8E8ED;
 
-  --color-success: #16733B;
-  --color-warning: #A96405;
-  /* warning text on the cream page: the plain amber is 4.4:1, this one passes AA */
-  --color-warning-strong: #8A5004;
-  /* green text on the pale green chip: the plain brand green is 4.4:1 there, this one passes AA */
-  --color-brand-ink: #4C5738;
-  --color-error: #C8433C;
-  --color-info: #35758A;
+  --color-success: #147A50;
+  --color-warning: #B45309;
+  /* warning text on the page (AA) */
+  --color-warning-strong: #92400E;
+  /* green text on the pale green chip (AA) */
+  --color-brand-ink: var(--color-olive-700);
+  --color-error: #D70015;
+  --color-info: #0B6E8A;
 
-  --font-sans: 'Abar', 'Tahoma', 'Arial', sans-serif;
+  --font-sans: 'Yekan Bakh', 'Tahoma', 'Arial', sans-serif;
 
-  --text-h1: clamp(1.625rem, 1.2rem + 1.5vw, 2.125rem);
-  --text-h1--line-height: 1.3;
+  /*
+   * One type scale for the whole product. Four weights only: 400 reading text, 600 labels and buttons, 700 headings,
+   * 800 the big display lines. Persian marks need air, so line heights stay looser than a Latin scale; never letter-space
+   * Persian, it breaks the joins between letters.
+   */
+  --text-display: clamp(1.75rem, 1.4rem + 1.9vw, 2.75rem);
+  --text-display--line-height: 1.35;
+  --text-display--font-weight: 800;
+  --text-h1: clamp(1.625rem, 1.4rem + 1vw, 2.25rem);
+  --text-h1--line-height: 1.35;
   --text-h1--font-weight: 700;
-  --text-h2: clamp(1.375rem, 1.1rem + 1vw, 1.625rem);
-  --text-h2--line-height: 1.3;
+  --text-h2: clamp(1.375rem, 1.25rem + 0.6vw, 1.75rem);
+  --text-h2--line-height: 1.4;
   --text-h2--font-weight: 700;
-  --text-h3: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
-  --text-h3--line-height: 1.3;
+  --text-h3: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem);
+  --text-h3--line-height: 1.45;
   --text-h3--font-weight: 700;
-  --text-body-lg: 16px;
-  --text-body-lg--line-height: 1.7;
-  --text-body: 14px;
-  --text-body--line-height: 1.7;
-  --text-btn: 14px;
-  --text-btn--line-height: 1;
+  --text-body-lg: 17px;
+  --text-body-lg--line-height: 1.8;
+  --text-body: 15px;
+  --text-body--line-height: 1.75;
+  --text-btn: 15px;
+  --text-btn--line-height: 1.3;
   --text-btn--font-weight: 600;
-  --text-label: 13px;
-  --text-label--line-height: 1.5;
+  --text-label: 14px;
+  --text-label--line-height: 1.6;
   --text-label--font-weight: 600;
-  --text-caption: 12px;
+  --text-caption: 13px;
   --text-caption--line-height: 1.6;
-  --text-caption--font-weight: 520;
+  --text-caption--font-weight: 400;
+  --text-micro: 12px;
+  --text-micro--line-height: 1.45;
+  --text-micro--font-weight: 600;
+
+  /* Tailwind's tight leadings are made for Latin and would cut the dots and marks of a clipped Persian line */
+  --leading-tight: 1.4;
+  --leading-snug: 1.5;
+  --leading-normal: 1.65;
+  --leading-relaxed: 1.8;
 
   --radius-xs: 8px;
   --radius-sm: 12px;
@@ -70,11 +131,17 @@
   --radius-4xl: 32px;
   --radius-full: 999px;
 
-  --shadow-xs: 0 2px 4px rgba(25, 28, 24, 0.05);
-  --shadow-sm: 0 4px 8px rgba(25, 28, 24, 0.08);
-  --shadow-md: 0 8px 16px rgba(25, 28, 24, 0.12);
-  --shadow-lg: 0 12px 24px rgba(25, 28, 24, 0.15);
-  --shadow-glass: 0 8px 30px rgba(20, 30, 20, 0.06);
+  --shadow-xs: 0 2px 4px rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 4px 8px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 8px 16px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 12px 24px rgba(0, 0, 0, 0.15);
+  --shadow-glass: 0 8px 30px rgba(0, 0, 0, 0.08);
+  /* a tappable card at rest, a bar or button floating over the page, a sheet over everything, a photo on stage */
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -12px rgba(0, 0, 0, 0.18);
+  --shadow-floating: 0 2px 6px rgba(0, 0, 0, 0.06), 0 18px 40px -18px rgba(0, 0, 0, 0.32);
+  --shadow-overlay: 0 24px 64px -24px rgba(0, 0, 0, 0.45);
+  --shadow-media: 0 40px 80px -48px rgba(0, 0, 0, 0.7);
+  --shadow-brand: 0 10px 28px -10px rgba(0, 0, 0, 0.35);
 
   --animate-fade-in: fadeIn 0.18s ease-in;
   --animate-slide-up: slideUp 0.24s ease-out;
@@ -144,28 +211,51 @@
   --input: var(--color-border-default);
   --ring: var(--color-brand-green-secondary);
   --radius: 16px;
-  --sidebar: var(--color-surface);
-  --sidebar-foreground: var(--color-text-primary);
-  --sidebar-primary: var(--color-brand-green);
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: var(--color-surface-selected);
-  --sidebar-accent-foreground: var(--color-text-primary);
-  --sidebar-border: var(--color-border-soft);
-  --sidebar-ring: var(--color-brand-green-secondary);
-  --chart-1: #6B7650;
-  --chart-2: #7E9B6C;
-  --chart-3: #C9A45C;
-  --chart-4: #35758A;
-  --chart-5: #B9533F;
+  /* the team's panel: a graphite sidebar beside the neutral page */
+  --sidebar: var(--color-olive-900);
+  --sidebar-foreground: var(--color-text-on-ink);
+  --sidebar-primary: var(--color-brass-300);
+  --sidebar-primary-foreground: var(--color-olive-900);
+  --sidebar-accent: rgba(255, 255, 255, 0.08);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-ring: var(--color-brass-300);
+  --chart-1: var(--color-olive-700);
+  --chart-2: var(--color-olive-300);
+  --chart-3: var(--color-brass-400);
+  --chart-4: var(--color-info);
+  --chart-5: var(--color-error);
 }
 
-/* Abar (Reza Bakhtiarifard, fontiran.com), variable: weight 100-950 and contrast 0 (low) to 100 (high) in one file */
+/*
+ * Yekan Bakh (Reza Bakhtiarifard, fontiran.com), the static cuts: they work on every old iPad, and the browser only fetches
+ * the weights a page uses. The package's variable file is not used: its weight axis is not CSS's (its Bold sits at 600).
+ */
 @font-face {
-  font-family: 'Abar';
-  src: url('/fonts/abar/Abar-VF.woff2') format('woff2-variations'),
-       url('/fonts/abar/Abar-VF.woff2') format('woff2'),
-       url('/fonts/abar/Abar-VF.woff') format('woff');
-  font-weight: 100 950;
+  font-family: 'Yekan Bakh';
+  src: url('/fonts/yekan-bakh/YekanBakh-Regular.woff2') format('woff2'), url('/fonts/yekan-bakh/YekanBakh-Regular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Yekan Bakh';
+  src: url('/fonts/yekan-bakh/YekanBakh-SemiBold.woff2') format('woff2'), url('/fonts/yekan-bakh/YekanBakh-SemiBold.woff') format('woff');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Yekan Bakh';
+  src: url('/fonts/yekan-bakh/YekanBakh-Bold.woff2') format('woff2'), url('/fonts/yekan-bakh/YekanBakh-Bold.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Yekan Bakh';
+  src: url('/fonts/yekan-bakh/YekanBakh-ExtraBold.woff2') format('woff2'), url('/fonts/yekan-bakh/YekanBakh-ExtraBold.woff') format('woff');
+  font-weight: 800;
   font-style: normal;
   font-display: swap;
 }
@@ -180,14 +270,20 @@
     -webkit-text-size-adjust: 100%;
   }
   body { @apply bg-background text-foreground; margin: 0; }
-  /* Abar in its low-contrast cut everywhere, a touch above regular weight so small text never looks thin */
-  body { font-weight: 480; font-variation-settings: 'CNTR' 0; }
-  @media (prefers-reduced-motion: no-preference) {
-    html { scroll-behavior: smooth; }
-  }
+  body { font-weight: 400; font-kerning: normal; }
+  /* headings keep their lines even instead of leaving one word alone on the last line */
+  h1, h2, h3, h4 { text-wrap: balance; }
   /* app-like touch: no grey flash on tap, no double-tap zoom delay, no rubber-banding of the page */
   html { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+  * { scrollbar-width: thin; scrollbar-color: rgba(0, 0, 0, 0.2) transparent; }
+  [role='dialog'], [role='dialog'] *, [role='tabpanel'] { scrollbar-width: none; }
   button, a, [role='button'], [role='radio'], [role='switch'], label { touch-action: manipulation; }
+  /* whatever can be pressed looks it under a mouse */
+  button:not(:disabled), [role='button'], [role='radio'], [role='tab'], [role='switch'], a[href], label[for], select { cursor: pointer; }
+  button:disabled { cursor: default; }
+  /* an iPhone zooms the page into any field smaller than this when it takes focus */
+  @media (max-width: 767px) { input:not(.text-h3), textarea, select { font-size: 16px; } }
+  ::selection { background-color: var(--color-olive-200); color: var(--color-text-primary); }
   a { color: inherit; text-decoration: none; }
   button, input, select, textarea { font-family: inherit; }
   :focus-visible { outline: 2px solid var(--color-brand-green); outline-offset: 2px; }
@@ -207,10 +303,10 @@
 @layer components {
   .ambient { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
   .ambient > span { position: absolute; border-radius: 9999px; filter: blur(70px); will-change: transform; }
-  .ambient > span:nth-child(1) { width: 38rem; height: 38rem; inset-block-start: -12rem; inset-inline-start: -10rem; background: radial-gradient(circle, rgba(162, 170, 131, 0.4), transparent 68%); }
-  .ambient > span:nth-child(2) { width: 32rem; height: 32rem; inset-block-end: -10rem; inset-inline-end: -8rem; background: radial-gradient(circle, rgba(107, 118, 80, 0.16), transparent 68%); }
-  .ambient > span:nth-child(3) { width: 26rem; height: 26rem; inset-block-start: 38%; inset-inline-start: 42%; background: radial-gradient(circle, rgba(222, 205, 176, 0.5), transparent 70%); }
-  .ambient::after { content: ''; position: absolute; inset: 0; opacity: 0.5; background-image: radial-gradient(rgba(107, 118, 80, 0.09) 1px, transparent 1.2px); background-size: 22px 22px; mask-image: linear-gradient(to bottom, black, transparent 70%); }
+  .ambient > span:nth-child(1) { width: 38rem; height: 38rem; inset-block-start: -12rem; inset-inline-start: -10rem; background: radial-gradient(circle, rgba(111, 196, 151, 0.34), transparent 68%); }
+  .ambient > span:nth-child(2) { width: 32rem; height: 32rem; inset-block-end: -10rem; inset-inline-end: -8rem; background: radial-gradient(circle, rgba(0, 0, 0, 0.14), transparent 68%); }
+  .ambient > span:nth-child(3) { width: 26rem; height: 26rem; inset-block-start: 38%; inset-inline-start: 42%; background: radial-gradient(circle, rgba(205, 195, 178, 0.42), transparent 70%); }
+  .ambient::after { content: ''; position: absolute; inset: 0; opacity: 0.5; background-image: radial-gradient(rgba(0, 0, 0, 0.08) 1px, transparent 1.2px); background-size: 22px 22px; mask-image: linear-gradient(to bottom, black, transparent 70%); }
   @media (prefers-reduced-motion: no-preference) {
     .ambient > span:nth-child(1) { animation: drift-a 26s ease-in-out infinite alternate; }
     .ambient > span:nth-child(2) { animation: drift-b 32s ease-in-out infinite alternate; }
@@ -232,9 +328,99 @@
   .lift:active { transform: scale(0.985); }
 }
 
+/* placeholders while something loads: a warm linen with a slow light passing over it */
+@utility skeleton-sheen {
+  background-color: var(--color-surface-soft);
+  background-image: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.75) 50%, transparent 80%);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-sheen { animation: shimmer 1.6s linear infinite; }
+}
+
 /* phones get a bottom bar; everything fixed to the bottom sits above it */
 :root { --bottom-nav-h: 0px; }
-@media (max-width: 767px) { :root { --bottom-nav-h: calc(3.5rem + env(safe-area-inset-bottom)); } }
+@media (max-width: 767px) { :root { --bottom-nav-h: calc(4.5rem + max(0.75rem, env(safe-area-inset-bottom))); } }
+
+/*
+ * The way things move, as springs (damping and response, sampled into CSS): --ease-spring settles without overshoot and
+ * is the default for everything; --ease-bounce overshoots a little, only for what the finger has just thrown or set down.
+ */
+:root {
+  --ease-spring: linear(0, 0.1071, 0.3042, 0.4952, 0.6497, 0.7641, 0.8446, 0.8993, 0.9356, 0.9592, 0.9744, 0.9841, 0.9901, 0.9939, 0.9963, 0.9977, 0.9986, 0.9992, 0.9995, 0.9997, 1);
+  --ease-bounce: linear(0, 0.0869, 0.2738, 0.4826, 0.6699, 0.817, 0.9206, 0.9859, 1.0214, 1.0361, 1.038, 1.033, 1.0253, 1.0175, 1.0107, 1.0056, 1.0021, 1, 0.9989, 0.9985, 0.9986, 0.9988, 0.9991, 0.9994, 0.9997, 0.9998, 0.9999, 1, 1);
+}
+
+/* anything that can be pressed answers the moment the finger lands, and springs back when it leaves */
+@layer components {
+  .press { transition: transform 420ms var(--ease-spring), background-color 180ms, color 180ms, border-color 180ms, box-shadow 180ms; -webkit-touch-callout: none; }
+  .press:active { transform: scale(0.965); transition-duration: 70ms; transition-timing-function: ease-out; }
+  @media (prefers-reduced-motion: reduce) {
+    .press, .press:active { transform: none; transition: opacity 120ms; }
+    .press:active { opacity: 0.7; }
+  }
+
+  /* the dark material over photographs: heavier than chrome on a plain page, and it keeps white words readable on any picture */
+  .glass-dark { background-color: rgba(20, 26, 19, 0.52); backdrop-filter: blur(20px) saturate(150%); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 8px 24px rgba(20, 26, 19, 0.18); }
+  /* a floating bar: thick enough that what scrolls beneath it never fights its words; a bright top edge is light catching it */
+  .chrome-glass { background-color: rgba(255, 255, 255, 0.78); backdrop-filter: blur(28px) saturate(170%); box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06); }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass { background-color: var(--color-surface); backdrop-filter: none; }
+    .glass-dark { background-color: rgb(20, 26, 19); backdrop-filter: none; }
+    .chrome-glass { background-color: var(--color-surface); backdrop-filter: none; }
+  }
+  @media (prefers-contrast: more) {
+    .glass, .chrome-glass { background-color: var(--color-surface); border: 1px solid var(--color-text-primary); }
+    .glass-dark { background-color: rgb(20, 26, 19); border: 1px solid white; }
+  }
+
+  /* a photo that arrives fades in over its placeholder instead of popping */
+  @media (prefers-reduced-transparency: reduce) { .room-ambient { display: none; } }
+  .img-fade { opacity: 0; transition: opacity 320ms ease-out; }
+  .img-fade[data-loaded] { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .img-fade { transition: none; } }
+
+  /* a light passing slowly over the room while its picture is being made */
+  .scan-line { position: absolute; inset-inline: 0; top: 0; height: 28%; background: linear-gradient(to bottom, transparent, rgba(205, 195, 178, 0.22) 80%, rgba(255, 244, 222, 0.75)); pointer-events: none; }
+  @media (prefers-reduced-motion: no-preference) { .scan-line { animation: scan-line 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; } }
+  @media (prefers-reduced-motion: reduce) { .scan-line { display: none; } }
+
+  /* the guide: everything dims but the real element, and a finger shows the movement */
+  .coach-hole { box-shadow: 0 0 0 200vmax rgba(20, 26, 19, 0.62), 0 0 0 2px var(--color-brass-300), 0 0 24px 4px rgba(205, 195, 178, 0.55); }
+  .coach-finger { position: relative; transform: translate(-30%, -8%); }
+  .coach-ripple { position: absolute; top: -10px; left: -2px; width: 32px; height: 32px; border-radius: 9999px; border: 2px solid white; opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .coach-finger-tap { animation: coach-tap 1.5s var(--ease-spring) infinite; }
+    .coach-finger-tap .coach-ripple { animation: coach-ripple 1.5s ease-out infinite; }
+    .coach-finger-drag { animation: coach-drag 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+  }
+
+  /* the things that stay across the steps of the journey: the same room, the same dock, the same header */
+  .room-stage { view-transition-name: room-stage; }
+  .flow-dock { view-transition-name: flow-dock; }
+  .flow-header { view-transition-name: flow-header; }
+}
+
+@keyframes coach-tap { 0%, 100% { transform: translate(-30%, -8%) scale(1); } 40% { transform: translate(-30%, -8%) scale(0.86); } 60% { transform: translate(-30%, -8%) scale(1); } }
+@keyframes coach-ripple { 0%, 35% { opacity: 0; transform: scale(0.4); } 42% { opacity: 0.9; } 90%, 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes coach-drag { 0%, 12% { transform: translate(-30%, -8%) scale(0.9); opacity: 0; } 22% { opacity: 1; } 70% { transform: translate(calc(-30% - 44px), calc(-8% - 36px)) scale(0.9); opacity: 1; } 88%, 100% { transform: translate(calc(-30% - 44px), calc(-8% - 36px)) scale(1); opacity: 0; } }
+@keyframes scan-line { from { transform: translateY(-40%); } to { transform: translateY(290%); } }
+
+/* moving between steps: the room travels to its next place, the dock and header stay, the rest slides in the direction of travel */
+html[data-nav='forward'] { --nav-from: -28px; --nav-to: 14px; }
+html[data-nav='back'] { --nav-from: 28px; --nav-to: -14px; }
+::view-transition-group(*) { animation-duration: 460ms; animation-timing-function: var(--ease-spring); }
+::view-transition-old(root) { animation: nav-out 200ms ease-out both; }
+::view-transition-new(root) { animation: nav-in 420ms var(--ease-spring) both; }
+::view-transition-image-pair(room-stage) { isolation: isolate; }
+::view-transition-old(room-stage), ::view-transition-new(room-stage) { height: 100%; width: 100%; object-fit: cover; overflow: clip; animation-duration: 280ms; animation-timing-function: ease-out; }
+::view-transition-old(flow-dock), ::view-transition-new(flow-dock) { animation-duration: 180ms; }
+@keyframes nav-out { to { opacity: 0; transform: translateX(var(--nav-to, 0)); } }
+@keyframes nav-in { from { opacity: 0; transform: translateX(var(--nav-from, 0)); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
 
 @utility pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
@@ -304,10 +490,44 @@
 /* ---------- logo-green finish: gradients, moving wave, shine, upholstery patterns ---------- */
 
 @utility bg-brand-gradient {
-  background-image: linear-gradient(125deg, #808B5D 0%, #6B7650 62%, #576140 100%);
+  background-image: linear-gradient(135deg, var(--color-olive-500) 0%, var(--color-olive-600) 55%, var(--color-olive-700) 100%);
+}
+/* the signature surface: deep olive lit by a warm brass glow from one corner (app header cards, the waiting screen) */
+@utility bg-premium {
+  background-color: var(--color-olive-900);
+  background-image:
+    radial-gradient(110% 80% at 100% 0%, rgba(205, 195, 178, 0.34) 0%, transparent 55%),
+    radial-gradient(90% 70% at 0% 100%, rgba(56, 168, 115, 0.32) 0%, transparent 60%),
+    linear-gradient(160deg, var(--color-olive-800) 0%, var(--color-olive-900) 100%);
+  color: var(--color-text-on-ink);
+}
+/* a quiet linen wash for section backgrounds */
+/* a sheet over the room: glass that takes its colour from whatever lies behind it, and plain page where glass cannot be drawn */
+@utility room-sheet {
+  background-color: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(40px) saturate(120%);
+  backdrop-filter: blur(40px) saturate(120%);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { background-color: var(--color-canvas); }
+  @media (prefers-reduced-transparency: reduce) { background-color: var(--color-canvas); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@utility bg-linen-gradient {
+  background-image: linear-gradient(180deg, var(--color-surface) 0%, var(--color-canvas) 100%);
+}
+@utility bg-brass-gradient {
+  background-image: linear-gradient(120deg, var(--color-brass-300) 0%, var(--color-brass-500) 100%);
+}
+@utility text-brass-gradient {
+  background-image: linear-gradient(120deg, var(--color-brass-400) 0%, var(--color-brass-700) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* a hairline that turns brass at the corner: premium cards and selected states */
+@utility ring-brass {
+  box-shadow: 0 0 0 1px var(--color-brass-300), var(--shadow-raised);
 }
 @utility text-brand-gradient {
-  background-image: linear-gradient(120deg, #525C3A 0%, #6B7650 50%, #8A9468 100%);
+  background-image: linear-gradient(120deg, var(--color-olive-700) 0%, var(--color-olive-400) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -316,14 +536,14 @@
 /* the primary button: a deep three-stop green, a fine light rim, a soft highlight along the top and a quiet coloured shadow;
    on hover it lifts a shade. No running effects: the richness is in the material. */
 @utility btn-luxe {
-  background-image: linear-gradient(125deg, #808B5D 0%, #6B7650 62%, #576140 100%);
-  border: 1px solid rgba(222, 228, 196, 0.38);
+  background-image: linear-gradient(135deg, var(--color-olive-500) 0%, var(--color-olive-600) 55%, var(--color-olive-700) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   color: #fff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 20px -6px rgba(87, 97, 64, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), var(--shadow-brand);
   transition: background-image 0.22s, box-shadow 0.22s, transform 0.22s;
   &:hover {
-    background-image: linear-gradient(125deg, #8C9767 0%, #76825A 62%, #616B47 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 28px -8px rgba(87, 97, 64, 0.45);
+    background-image: linear-gradient(135deg, var(--color-olive-600) 0%, var(--color-olive-700) 55%, var(--color-olive-800) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 14px 32px -10px rgba(0, 0, 0, 0.4);
   }
   &:active { transform: translateY(1px); }
 }
@@ -351,12 +571,12 @@
 
 /* chesterfield tufting: the diamond quilting and buttons of a classic sofa, as a quiet background */
 @utility bg-tufting {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%238A9468' stroke-opacity='.06' stroke-width='.8'%3E%3Cpath d='M0 28 28 0 56 28 28 56Z'/%3E%3C/g%3E%3Cg fill='%23C9A974' fill-opacity='.12'%3E%3Ccircle cx='0' cy='28' r='1.6'/%3E%3Ccircle cx='56' cy='28' r='1.6'/%3E%3Ccircle cx='28' cy='0' r='1.6'/%3E%3Ccircle cx='28' cy='56' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%235E6B4C' stroke-opacity='.06' stroke-width='.8'%3E%3Cpath d='M0 28 28 0 56 28 28 56Z'/%3E%3C/g%3E%3Cg fill='%23C29C66' fill-opacity='.14'%3E%3Ccircle cx='0' cy='28' r='1.6'/%3E%3Ccircle cx='56' cy='28' r='1.6'/%3E%3Ccircle cx='28' cy='0' r='1.6'/%3E%3Ccircle cx='28' cy='56' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 56px 56px;
 }
 /* fine herringbone, like a woven upholstery cloth */
 @utility bg-weave {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M0 6 6 0M6 24 18 12M18 0 24 6M12 12 24 24M0 18 6 24M6 0 18 12' stroke='%236B7650' stroke-opacity='.04' stroke-width='1'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M0 6 6 0M6 24 18 12M18 0 24 6M12 12 24 24M0 18 6 24M6 0 18 12' stroke='%233B4834' stroke-opacity='.04' stroke-width='1'/%3E%3C/svg%3E");
   background-size: 24px 24px;
 }
 /* an upholstery seam: a dashed stitch line */
@@ -369,14 +589,14 @@
 
 /* the soft lit stage a product photo stands on (photos are multiplied onto it, so their white backdrop disappears) */
 @utility bg-stage {
-  background-color: #F3F4EE;
-  background-image: radial-gradient(ellipse 80% 70% at 50% 38%, #FFFFFF 0%, #F5F6F0 55%, #ECEEE5 100%);
+  background-color: var(--color-surface-soft);
+  background-image: radial-gradient(ellipse 80% 70% at 50% 38%, #FFFFFF 0%, #F5F5F7 55%, #E8E8ED 100%);
 }
 
 /* The admin messenger: a quiet dotted wallpaper behind the bubbles, and a small spring-in for each new message. */
 .inbox-wallpaper {
   background-color: var(--color-canvas);
-  background-image: radial-gradient(circle at 1px 1px, rgba(107, 118, 80, 0.13) 1px, transparent 0);
+  background-image: radial-gradient(circle at 1px 1px, rgba(0, 0, 0, 0.11) 1px, transparent 0);
   background-size: 22px 22px;
 }
 @media (prefers-reduced-motion: no-preference) {

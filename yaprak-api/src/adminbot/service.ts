@@ -16,6 +16,8 @@ import { runAgent, systemPrompt } from './agent'
 import type { AgentLlm } from './agent'
 import { BotApi, BotApiError, DEFAULT_BASE } from './botapi'
 import type { BotApiOptions, BotChannel, BotMessage, BotUpdate } from './botapi'
+import { BOT_COMMANDS, MENU_ROWS, customerSearch, menuView, routeOfLabel } from './menu'
+import type { MenuCtx, MenuView } from './menu'
 import { TOOLS } from './tools'
 import type { InternalApi, ToolHost } from './tools'
 import type { AdminBotConfig, AdminBotLink, AdminBotPending, AdminBotReminder, AdminBotThread } from './types'
@@ -32,7 +34,9 @@ const JOB_WATCH_MS = 6 * 60_000
 const sha = (s: string) => createHash('sha256').update(s).digest('hex')
 const iso = () => new Date().toISOString()
 
-const HELP = `من دستیار هوشمند یاپراک هستم. هر سؤالی دارید بپرسید یا کاری بخواهید، مثلاً:
+const HELP = `من دستیار هوشمند یاپراک هستم. برای دیدن کارها، گزارش‌ها و فهرست‌ها از منوی پایین صفحه استفاده کنید؛ سریع است و اعتبار هوش مصنوعی مصرف نمی‌کند.
+
+هر سؤال دیگری هم دارید بپرسید یا کاری بخواهید، مثلاً:
 • «امروز چه کارهایی مونده؟»
 • «امروز چند مشتری جدید داشتیم؟»
 • «پروندهٔ خانم احمدی رو بیار»
@@ -45,11 +49,14 @@ const HELP = `من دستیار هوشمند یاپراک هستم. هر سؤا�
 • «به سارا تو واتس‌اپ بگو پیش‌فاکتورش آماده‌ست»
 
 فرمان‌ها:
+/menu منوی اصلی
 /brief گزارش همین حالا
 /reminders یادآوری‌ها
 /memory چیزهایی که به خاطر سپرده‌ام
 /new شروع گفتگوی تازه
 /help همین راهنما`
+
+const MENU_FAILED = 'الان نتوانستم این فهرست را بیاورم. چند لحظهٔ دیگر دوباره امتحان کنید.'
 
 const REPEAT_FA: Record<string, string> = { daily: 'هر روز', weekly: 'هر هفته', monthly: 'هر ماه' }
 const MAX_MEMORIES = 150
@@ -87,6 +94,8 @@ export class AdminBotService {
   private readonly queues = new Map<string, Promise<void>>()
   private readonly watchers = new Set<NodeJS.Timeout>()
   private clock?: NodeJS.Timeout
+  /** A slow route can make one pass of the clock outlast the next; a second pass would send the same things again. */
+  private ticking = false
 
   constructor(private readonly deps: AdminBotDeps) {}
 
@@ -178,7 +187,15 @@ export class AdminBotService {
   }
 
   unlink(id: string) {
-    if (!this.deps.db.adminBotLinks.remove(id)) throw notFound('اتصال پیدا نشد.')
+    const db = this.deps.db
+    const link = db.adminBotLinks.get(id)
+    if (!link || !db.adminBotLinks.remove(id)) throw notFound('اتصال پیدا نشد.')
+    // nothing goes to this chat any more: its reminders move to the manager's other chat, or end with the link
+    const other = db.adminBotLinks.find((l) => l.adminId === link.adminId)
+    for (const r of db.adminBotReminders.filter((x) => x.channel === link.channel && x.chatId === link.chatId)) {
+      if (other) db.adminBotReminders.upsert({ ...r, channel: other.channel, chatId: other.chatId })
+      else db.adminBotReminders.remove(r.id)
+    }
     return { ok: true }
   }
 
@@ -202,6 +219,12 @@ export class AdminBotService {
     this.watchers.clear()
   }
 
+  /** Waits, but wakes at once when the loop is stopped (a setting changed, the server shuts down). */
+  private async sleep(state: { stop: boolean }, ms: number) {
+    const until = Date.now() + ms
+    while (!state.stop && Date.now() < until) await new Promise((r) => setTimeout(r, Math.min(1000, until - Date.now())))
+  }
+
   private stopLoop(id: BotChannel) {
     const l = this.loops.get(id)
     if (l) l.stop = true
@@ -213,6 +236,7 @@ export class AdminBotService {
     if (!api) return
     const state = { stop: false, api }
     this.loops.set(c.id, state)
+    void api.setCommands(BOT_COMMANDS).catch(() => undefined)
     void (async () => {
       let wait = 1000
       while (!state.stop) {
@@ -227,8 +251,10 @@ export class AdminBotService {
         } catch (e) {
           const msg = e instanceof BotApiError ? e.message : 'خطای ناشناخته'
           this.deps.db.adminBots.upsert({ ...this.config(c.id), lastError: msg })
-          if (e instanceof BotApiError && e.code === 'INVALID_TOKEN') break
-          await new Promise((r) => setTimeout(r, e instanceof BotApiError && e.retryAfterSeconds ? e.retryAfterSeconds * 1000 : wait))
+          // a refused token is checked again every five minutes instead of stopping the bot until the server restarts
+          // (a token fixed in BotFather, or a refusal that was really a route problem, then recovers by itself)
+          const pause = e instanceof BotApiError && e.code === 'INVALID_TOKEN' ? 5 * 60_000 : e instanceof BotApiError && e.retryAfterSeconds ? e.retryAfterSeconds * 1000 : wait
+          await this.sleep(state, pause)
           wait = Math.min(60_000, wait * 2)
         }
       }
@@ -287,7 +313,10 @@ export class AdminBotService {
       await api.sendMessage(chatId, 'گفتگوی تازه شروع شد.')
       return
     }
-    if (/^\/help\b/.test(text)) { await api.sendMessage(chatId, HELP); return }
+    if (/^\/help\b/.test(text)) { await api.sendMenu(chatId, HELP, MENU_ROWS); return }
+    if (/^\/menu\b/.test(text)) { await api.sendMenu(chatId, 'از منوی پایین صفحه انتخاب کنید.', MENU_ROWS); return }
+    const route = routeOfLabel(text)
+    if (route) { await this.openMenu(channel, api, chatId, user, route); return }
     if (/^\/brief\b/.test(text)) { await api.sendChatAction(chatId, 'typing'); await api.sendMessage(chatId, await this.brief(user)); return }
     if (/^\/reminders\b/.test(text)) {
       const list = this.local(user, channel, chatId).reminders()
@@ -304,6 +333,15 @@ export class AdminBotService {
     const thread = this.thread(channel, chatId)
     let imageDataUrl: string | undefined
     const fileId = m.photo?.length ? m.photo[m.photo.length - 1]!.file_id : m.document?.mime_type?.startsWith('image/') ? m.document.file_id : undefined
+    if (thread.awaiting) {
+      delete thread.awaiting
+      this.deps.db.adminBotThreads.upsert({ ...thread, updatedAt: iso() })
+      if (text && !fileId) {
+        const view = await customerSearch(this.menuCtx(user, channel, chatId), text).catch(() => ({ text: MENU_FAILED }) as MenuView)
+        await api.sendMessage(chatId, view.text, view.buttons)
+        return
+      }
+    }
     if (fileId) {
       try {
         await api.sendChatAction(chatId, 'typing')
@@ -330,6 +368,7 @@ export class AdminBotService {
     await api.sendChatAction(chatId, 'typing')
     const typing = setInterval(() => void api.sendChatAction(chatId, 'typing'), 5000)
     const userText = text || 'یک عکس فرستادم.'
+    const knownMemories = new Set(this.memories(user.id).map((x) => x.id))
     try {
       const turn = await runAgent({
         llm,
@@ -339,13 +378,16 @@ export class AdminBotService {
         user: { text: fileId ? `${userText}\n[The manager sent a photo; it is saved as the room photo for generate_preview.${botModel(model)?.vision === false ? ' You cannot see it with this model; ask what is in it if that matters.' : ''}]` : userText, imageDataUrl: botModel(model)?.vision === false ? undefined : imageDataUrl },
         host: this.host(channel, api, chatId, user, thread.photoId),
       })
+      this.recordUsage(turn.costUsd, turn.unpriced)
       const answer = turn.text || (turn.proposals.length ? 'برای انجام، تأیید کنید:' : '…')
       for (const part of chunks(answer)) await api.sendMessage(chatId, part)
       for (const p of turn.proposals) {
-        const pending: AdminBotPending = { id: randomBytes(6).toString('hex'), chatId, channel, adminId: user.id, tool: p.tool, args: p.args, summary: p.summary, createdAt: iso(), expiresAt: new Date(Date.now() + PENDING_TTL_MS).toISOString() }
+        const pending: AdminBotPending = { id: randomBytes(6).toString('hex'), chatId, channel, adminId: user.id, tool: p.tool, args: p.args, summary: p.summary, photoId: thread.photoId, createdAt: iso(), expiresAt: new Date(Date.now() + PENDING_TTL_MS).toISOString() }
         this.deps.db.adminBotPending.upsert(pending)
         await api.sendMessage(chatId, p.summary, [[{ text: '✓ انجام بده', data: `ok:${pending.id}` }, { text: 'لغو', data: `no:${pending.id}` }]])
       }
+      // the assistant saves memories without asking, so the manager sees each one and can take it back
+      for (const saved of this.memories(user.id).filter((x) => !knownMemories.has(x.id))) await api.sendMessage(chatId, `🧠 به خاطر سپردم: ${saved.text}`, [[{ text: 'فراموش کن', data: `mf:${saved.id}` }]])
       thread.turns.push({ role: 'user', text: fileId ? `[عکس] ${userText}` : userText, at: iso() }, { role: 'assistant', text: answer, at: iso() })
     } catch (e) {
       await api.sendMessage(chatId, failureText(e))
@@ -359,7 +401,7 @@ export class AdminBotService {
 
   private async onStart(channel: BotChannel, api: BotApi, m: BotMessage, code?: string) {
     const chatId = String(m.chat.id)
-    if (this.owner(channel, chatId)) { await api.sendMessage(chatId, `خوش برگشتید!\n\n${HELP}`); return }
+    if (this.owner(channel, chatId)) { await api.sendMenu(chatId, `خوش برگشتید!\n\n${HELP}`, MENU_ROWS); return }
     const found = code ? this.deps.db.adminBotCodes.find((c) => c.hash === sha(code) && !c.usedAt && Date.parse(c.expiresAt) > Date.now()) : undefined
     const user = found ? this.deps.db.users.get(found.adminId) : undefined
     if (!found || !user || user.active === false || user.role !== 'admin') {
@@ -369,13 +411,20 @@ export class AdminBotService {
     this.deps.db.adminBotCodes.upsert({ ...found, usedAt: iso() })
     const name = [m.from?.first_name, m.from?.last_name].filter(Boolean).join(' ') || undefined
     this.deps.db.adminBotLinks.upsert({ id: randomUUID(), channel, chatId, adminId: user.id, username: m.from?.username, displayName: name, linkedAt: iso(), lastSeenAt: iso() })
-    await api.sendMessage(chatId, `سلام ${user.name}! حساب شما وصل شد.\n\n${HELP}`)
+    await api.sendMenu(chatId, `سلام ${user.name}! حساب شما وصل شد.\n\n${HELP}`, MENU_ROWS)
   }
 
   private async onButton(channel: BotChannel, api: BotApi, q: NonNullable<BotUpdate['callback_query']>) {
     const chatId = String(q.message?.chat.id ?? q.from.id)
     const [verb, id] = (q.data ?? '').split(':')
     const user = this.owner(channel, chatId)
+    if (user && verb === 'm') return this.onMenuButton(channel, api, q, chatId, user)
+    if (user && verb === 'mf' && id) {
+      const forgotten = this.local(user, channel, chatId).forget(id)
+      await api.answerCallback(q.id, forgotten ? 'فراموش شد' : 'پیدا نشد')
+      if (forgotten && q.message) await api.editMessageText(chatId, q.message.message_id, '🧠 فراموش شد.').catch(() => undefined)
+      return
+    }
     if (user && id && (verb === 'rd' || verb === 'rs' || verb === 'rt')) return this.onReminderButton(api, q, chatId, user, verb, id)
     const p = id ? this.deps.db.adminBotPending.get(id) : undefined
     if (!user || !p || p.chatId !== chatId || p.channel !== channel || p.adminId !== user.id) { await api.answerCallback(q.id, 'این درخواست پیدا نشد.'); return }
@@ -388,14 +437,74 @@ export class AdminBotService {
     const tool = TOOLS[p.tool]
     const thread = this.thread(channel, chatId)
     try {
-      const out = (await tool!.run(p.args, this.host(channel, api, chatId, user, thread.photoId))) as { error?: string; started?: boolean }
+      const out = (await tool!.run(p.args, this.host(channel, api, chatId, user, p.photoId ?? thread.photoId))) as { error?: string; started?: boolean }
       if (out?.error) throw new Error(out.error)
       await edit(`${p.summary}\n\n✓ ${out?.started ? 'شروع شد؛ تصویر آماده که شد همین‌جا می‌فرستم.' : 'انجام شد'}`)
       thread.turns.push({ role: 'assistant', text: `(انجام شد: ${p.summary})`, at: iso() })
       this.deps.db.adminBotThreads.upsert(thread)
     } catch (e) {
-      await edit(`${p.summary}\n\n✕ انجام نشد: ${e instanceof Error ? e.message.slice(0, 200) : 'خطا'}`)
+      // it did not happen, so the same button can try again until the request expires
+      this.deps.db.adminBotPending.upsert({ ...p, doneAt: undefined })
+      const failed = `${p.summary}\n\n✕ انجام نشد: ${e instanceof Error ? e.message.slice(0, 200) : 'خطا'}`
+      if (q.message) await api.editMessageText(chatId, q.message.message_id, failed, [[{ text: 'دوباره امتحان کن', data: `ok:${p.id}` }, { text: 'لغو', data: `no:${p.id}` }]]).catch(() => undefined)
     }
+  }
+
+  /* ---------- the menu (no AI involved) ---------- */
+
+  private menuCtx(user: AdminUser, channel: BotChannel, chatId: string): MenuCtx {
+    return {
+      api: {
+        get: async (path) => this.unwrap(await this.deps.callApi(user.id, 'GET', path)),
+        send: async (method, path, body) => this.unwrap(await this.deps.callApi(user.id, method, path, body)),
+      },
+      bot: this.local(user, channel, chatId),
+      brief: () => this.brief(user),
+      usage: (days) => this.usage(days),
+      userName: (id) => this.deps.db.users.get(id)?.name,
+    }
+  }
+
+  /** Builds one screen of the menu, remembers whether it asked a question, and never throws. */
+  private async menuScreen(channel: BotChannel, chatId: string, user: AdminUser, route: string): Promise<MenuView> {
+    const view = await menuView(route, this.menuCtx(user, channel, chatId)).catch((): MenuView => ({ text: MENU_FAILED }))
+    const thread = this.thread(channel, chatId)
+    if (thread.awaiting !== view.awaiting) {
+      const { awaiting: _old, ...rest } = thread
+      this.deps.db.adminBotThreads.upsert({ ...rest, ...(view.awaiting ? { awaiting: view.awaiting } : {}), updatedAt: iso() })
+    }
+    return view
+  }
+
+  private async openMenu(channel: BotChannel, api: BotApi, chatId: string, user: AdminUser, route: string) {
+    const view = await this.menuScreen(channel, chatId, user, route)
+    await api.sendMessage(chatId, view.text, view.buttons)
+  }
+
+  /** A button inside a menu message replaces that message, so the chat does not fill up with old lists. */
+  private async onMenuButton(channel: BotChannel, api: BotApi, q: NonNullable<BotUpdate['callback_query']>, chatId: string, user: AdminUser) {
+    await api.answerCallback(q.id)
+    const view = await this.menuScreen(channel, chatId, user, (q.data ?? '').slice(2))
+    if (!q.message) { await api.sendMessage(chatId, view.text, view.buttons); return }
+    await api.editMessageText(chatId, q.message.message_id, view.text, view.buttons).catch(async (e) => {
+      // the same screen pressed again is not an error; anything else (a message too old to edit) comes as a new one
+      if (!(e instanceof BotApiError && /not modified/i.test(e.message))) await api.sendMessage(chatId, view.text, view.buttons)
+    })
+  }
+
+  /* ---------- what the AI costs ---------- */
+
+  private recordUsage(costUsd: number, unpriced: boolean) {
+    const id = tehran(new Date()).day
+    const old = this.deps.db.adminBotUsage.get(id)
+    this.deps.db.adminBotUsage.upsert({ id, costUsd: (old?.costUsd ?? 0) + costUsd, turns: (old?.turns ?? 0) + 1, unpriced: (old?.unpriced ?? 0) + (unpriced ? 1 : 0) })
+  }
+
+  /** The AI answers of the last `days` Tehran days, today included. */
+  usage(days: number, now = new Date()) {
+    const from = tehran(new Date(now.getTime() - (days - 1) * 86_400_000)).day
+    const rows = this.deps.db.adminBotUsage.filter((u) => u.id >= from)
+    return { costUsd: rows.reduce((a, u) => a + u.costUsd, 0), turns: rows.reduce((a, u) => a + u.turns, 0), unpriced: rows.reduce((a, u) => a + u.unpriced, 0) }
   }
 
   /* ---------- memory, reminders, report, notices ---------- */
@@ -440,7 +549,12 @@ export class AdminBotService {
       },
       setAlerts: (on) => {
         const l = linkOf()
-        if (l) db.adminBotLinks.upsert({ ...l, alerts: on, alertCursor: iso(), alertSeen: [] })
+        // customers already waiting are not news when the switch goes on
+        if (l) db.adminBotLinks.upsert({ ...l, alerts: on, alertCursor: iso(), alertSeen: db.conversations.filter((c) => c.status === 'waiting_human').map((c) => c.id) })
+      },
+      schedule: () => {
+        const l = linkOf()
+        return { briefTime: l?.briefTime ?? null, alerts: Boolean(l?.alerts) }
       },
     }
   }
@@ -465,6 +579,16 @@ export class AdminBotService {
 
   /** Sends what is due: reminders, the morning report, notices. Runs every 30 seconds; exposed for tests. */
   async tick(now = new Date()) {
+    if (this.ticking) return
+    this.ticking = true
+    try {
+      await this.sendDue(now)
+    } finally {
+      this.ticking = false
+    }
+  }
+
+  private async sendDue(now: Date) {
     const db = this.deps.db
     const apis = new Map<BotChannel, BotApi | null>()
     const apiFor = (ch: BotChannel) => {
@@ -476,6 +600,8 @@ export class AdminBotService {
       const api = apiFor(r.channel)
       const user = db.users.get(r.adminId)
       if (!api || !user || user.role !== 'admin' || user.active === false) continue
+      // a chat that was unlinked gets nothing, least of all a customer's name and number
+      if (!db.adminBotLinks.find((l) => l.channel === r.channel && l.chatId === r.chatId && l.adminId === r.adminId)) continue
       const who = r.customerId ? db.customers.get(r.customerId) : undefined
       const sent = await api.sendMessage(r.chatId, `⏰ یادآوری: ${r.text}${who ? `\n(${who.name}${who.mobile ? ` · ${who.mobile}` : ''})` : ''}`, [[{ text: '✓ انجام شد', data: `rd:${r.id}` }, { text: 'یک ساعت دیگر', data: `rs:${r.id}` }, { text: 'فردا', data: `rt:${r.id}` }]]).catch(() => null)
       if (!sent) continue
@@ -484,6 +610,8 @@ export class AdminBotService {
     }
     // finished one-off reminders are kept a month for the panel's list
     for (const r of db.adminBotReminders.filter((x) => Boolean(x.done) && Date.parse(x.sentAt ?? x.dueAt) < now.getTime() - 30 * 86_400_000)) db.adminBotReminders.remove(r.id)
+    // proposals nobody answered are of no use a day after they expire
+    for (const p of db.adminBotPending.filter((x) => Date.parse(x.expiresAt) < now.getTime() - 86_400_000)) db.adminBotPending.remove(p.id)
 
     const { day, hm } = tehran(now)
     for (const link of db.adminBotLinks.list()) {
@@ -491,8 +619,9 @@ export class AdminBotService {
       const user = db.users.get(link.adminId)
       if (!api || !user || user.role !== 'admin' || user.active === false) continue
       if (link.briefTime && hm >= link.briefTime && link.lastBriefDay !== day) {
-        db.adminBotLinks.upsert({ ...link, lastBriefDay: day })
-        await api.sendMessage(link.chatId, await this.brief(user, now)).catch(() => undefined)
+        // marked only once it has gone, so a dropped route means another try at the next check instead of no report
+        const sent = await this.brief(user, now).then((text) => api.sendMessage(link.chatId, text)).catch(() => null)
+        if (sent) db.adminBotLinks.upsert({ ...db.adminBotLinks.get(link.id)!, lastBriefDay: day })
       }
       if (link.alerts) await this.notices(api, db.adminBotLinks.get(link.id)!, now)
     }
@@ -529,14 +658,20 @@ export class AdminBotService {
     const since = link.alertCursor ?? now.toISOString()
     const after = (t?: string) => Boolean(t && t > since && t <= now.toISOString())
     const out: string[] = []
-    for (const b of db.bookings.filter((x) => after(x.createdAt))) out.push(`📅 درخواست مشاورهٔ تازه: ${b.name} · ${b.date} ساعت ${b.time}${b.topic ? ` · ${b.topic}` : ''}`)
+    for (const b of db.bookings.filter((x) => after(x.createdAt))) out.push(`📅 درخواست مشاورهٔ تازه: ${b.name} · ${faMoment(atTehran(b.date, b.time))}${b.topic ? ` · ${b.topic}` : ''}`)
     for (const c of db.customers.filter((x) => after(x.createdAt) && !x.lead)) out.push(`👤 مشتری تازه ثبت‌نام کرد: ${c.name || c.mobile}${c.city ? ` از ${c.city}` : ''}`)
     for (const q of db.quotes.filter((x) => x.status === 'accepted' && after(x.decidedAt))) out.push(`✅ پیش‌فاکتور پذیرفته شد: ${q.customer.name} · ${new Intl.NumberFormat('fa-IR').format(Math.round(q.totals.total / 10))} تومان`)
     const seen = new Set(link.alertSeen ?? [])
     const waiting = db.conversations.filter((c) => c.status === 'waiting_human')
     for (const c of waiting.filter((x) => !seen.has(x.id))) out.push(`💬 ${(c.customerId && db.customers.get(c.customerId)?.name) || 'یک مهمان'} در گفتگوی سایت منتظر پاسخ کارشناس است (تیکت ${c.ticketNo}).`)
+    // several at once go together in as few messages as fit; the cursor moves only after they have gone, so a dropped
+    // route delays the news instead of losing it
+    try {
+      for (const part of chunks(out.join('\n\n'))) await api.sendMessage(link.chatId, part)
+    } catch {
+      return
+    }
     db.adminBotLinks.upsert({ ...link, alertCursor: now.toISOString(), alertSeen: waiting.map((c) => c.id).slice(-200) })
-    for (const text of out.slice(0, 10)) await api.sendMessage(link.chatId, text).catch(() => undefined)
   }
 
   /** Addresses to measure from the panel's connection test (getMe of each configured bot, through its route). */
@@ -636,7 +771,7 @@ export class AdminBotService {
           roomId = `up_${randomUUID().replace(/-/g, '').slice(0, 20)}`
           this.deps.db.uploads.upsert({ ...up, id: roomId, clientId, createdAt: iso() })
         }
-        const job = this.deps.jobs.create(clientId, { roomPhotoId: roomId, productId, fabricId, notes }, undefined, customerId, { staff: true })
+        const job = this.deps.jobs.create(clientId, { action: 'place', roomPhotoId: roomId, productId, fabricId, notes }, undefined, customerId, { staff: true })
         this.watch(api, chatId, job.id)
         return job.id
       },
@@ -650,12 +785,22 @@ export class AdminBotService {
       const job = this.deps.db.generations.get(jobId)
       if (!job) return
       if (job.status === 'succeeded' && job.result) {
-        const data = await loadImageByUrl(job.result.imageUrl, { storage: this.deps.storage, assetsDir: this.deps.config.assetsDir })
-        await api.sendPhoto(chatId, data, `${job.snapshot.product.name} · ${job.snapshot.fabric.name}`).catch(() => undefined)
+        const caption = `${job.snapshot.product.name} · ${job.snapshot.fabric.name}`
+        try {
+          const full = await loadImageByUrl(job.result.imageUrl, { storage: this.deps.storage, assetsDir: this.deps.config.assetsDir })
+          // a lighter copy for the chat (the messenger compresses photos anyway): a quicker upload on a slow route
+          const data = await sharp(full).resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer().catch(() => full)
+          await api.sendPhoto(chatId, data, caption)
+        } catch {
+          // the picture is made and saved; only sending it failed, so say where it is instead of staying silent
+          await api.sendMessage(chatId, `تصویر «${caption}» ساخته شد، اما ارسالش در پیام‌رسان ناموفق بود. آن را در پنل (پروژه‌های طراحی) ببینید.`).catch(() => undefined)
+        }
         return
       }
       if (job.status === 'failed') {
-        await api.sendMessage(chatId, `ساخت تصویر ناموفق بود: ${job.error?.message ?? 'خطا'}`).catch(() => undefined)
+        // the manager also gets the technical reason (route, relay, credit...), which the customer never sees
+        const why = job.error?.detail ? `\nجزئیات: ${job.error.detail.slice(0, 300)}` : ''
+        await api.sendMessage(chatId, `ساخت تصویر ناموفق بود: ${job.error?.message ?? 'خطا'}${why}`).catch(() => undefined)
         return
       }
       if (Date.now() - started > JOB_WATCH_MS) {
@@ -693,7 +838,8 @@ export async function withRetry<T>(fn: () => Promise<T>, waits = [1500, 4000]): 
 /** The manager reads what went wrong in words, not an HTTP code. */
 export function failureText(e: unknown): string {
   if (e instanceof OpenRouterError) {
-    if (e.kind === 'UNAVAILABLE' || e.kind === 'TIMEOUT') return 'ارتباط سرور با سرویس هوش مصنوعی برقرار نشد (سه بار امتحان کردم). اگر تکرار می‌شود، در پنل «تنظیمات › مدل‌ها و پرامپت» رلهٔ خارج از ایران را فعال کنید. پیامتان را دوباره بفرستید.'
+    if (e.kind === 'RELAY') return 'رله کلید را نپذیرفت؛ کلید رله در پنل با RELAY_KEY در کلادفلر یکی نیست.'
+    if (e.kind === 'UNAVAILABLE' || e.kind === 'TIMEOUT' || e.kind === 'ROUTE') return 'ارتباط سرور با سرویس هوش مصنوعی برقرار نشد (سه بار امتحان کردم). اگر تکرار می‌شود، در پنل «تنظیمات › مدل‌ها و پرامپت» رلهٔ خارج از ایران را فعال کنید. پیامتان را دوباره بفرستید.'
     if (e.kind === 'RATE_LIMIT') return 'سرویس هوش مصنوعی الان شلوغ است؛ یک دقیقهٔ دیگر دوباره بفرستید.'
     if (e.kind === 'QUOTA') return 'اعتبار حساب OpenRouter تمام شده یا به سقف رسیده است.'
     if (e.kind === 'AUTH') return 'کلید OpenRouter پذیرفته نشد؛ آن را در تنظیمات پنل بررسی کنید.'

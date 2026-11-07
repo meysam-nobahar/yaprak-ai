@@ -26,16 +26,21 @@ describe('room fit', () => {
 
 function SizerHarness() {
   const [size, setSize] = useState({ length: 0, width: 0 })
-  return <RoomSizer value={size} onChange={setSize} />
+  return <RoomSizer value={size} onChange={setSize} photoUrl="/images/room-studio.jpg" />
 }
 
 describe('room sizer', () => {
   it('fills both sides from a preset and works out the area and the sofa that fits', () => {
     render(<SizerHarness />)
-    expect(screen.getByText('طول و عرض را بنویسید تا اتاق را ببینید')).toBeTruthy()
+    expect(screen.getByText(/از گوشه تا گوشهٔ اتاق/)).toBeTruthy()
+    // the photo asks for both measures until they are known
+    expect(screen.getAllByText('چند متر؟')).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: /متوسط/ }))
     expect(screen.getByText(/۲۰ متر مربع/)).toBeTruthy()
     expect(screen.getByText(/۳ متر/, { selector: 'b' })).toBeTruthy()
+    // and draws them on it
+    expect(screen.getByText('۴ متر')).toBeTruthy()
+    expect(screen.getByText('۵ متر')).toBeTruthy()
   })
 })
 

@@ -56,7 +56,18 @@ export interface AdminBotThread {
   turns: { role: 'user' | 'assistant'; text: string; at: string }[]
   /** The last photo the manager sent, ready to be used as a room photo (an upload id). */
   photoId?: string
+  /** The menu asked for a customer's name; the next message is searched without calling the AI. */
+  awaiting?: 'customer'
   updatedAt: string
+}
+
+/** What the assistant's AI answers cost on one Tehran day (the id is the day, "2026-11-06"). */
+export interface AdminBotUsage {
+  id: string
+  costUsd: number
+  /** Answers made that day; `unpriced` of them came back without a cost, so the total is a lower bound. */
+  turns: number
+  unpriced: number
 }
 
 /** A change the assistant proposed, waiting for the manager's "do it" button. */
@@ -68,6 +79,8 @@ export interface AdminBotPending {
   tool: string
   args: Record<string, unknown>
   summary: string
+  /** The room photo when this was proposed, so a later photo cannot change what was confirmed. */
+  photoId?: string
   createdAt: string
   expiresAt: string
   doneAt?: string

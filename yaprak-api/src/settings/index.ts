@@ -12,7 +12,7 @@ import { AssistantPatchSchema, DEFAULT_ASSISTANT, PERSONA_PRESETS } from '../ass
 import type { AssistantPatch, AssistantSettings } from '../assistant/settings'
 import { OpenRouterClient } from '../openrouter/client'
 import {
-  CHAT_MODELS, CHAT_MODEL_IDS, DEFAULT_ANALYSIS_MODEL, DEFAULT_CHAT_FALLBACK, DEFAULT_CHAT_MODEL, DEFAULT_IMAGE_MODEL, IMAGE_MODELS, IMAGE_MODEL_IDS, QUALITIES, RESOLUTIONS,
+  CHAT_MODELS, CHAT_MODEL_IDS, DEFAULT_ANALYSIS_MODEL, DEFAULT_CHAT_FALLBACK, DEFAULT_CHAT_MODEL, DEFAULT_IMAGE_FALLBACK, DEFAULT_IMAGE_MODEL, IMAGE_MODELS, IMAGE_MODEL_IDS, QUALITIES, RESOLUTIONS,
   imageModel, isChatModel, isImageModel,
 } from '../openrouter/catalog'
 import type { Quality, Resolution } from '../openrouter/catalog'
@@ -195,7 +195,7 @@ export class SettingsService {
     const pick = <T extends string>(stored: unknown, env: string | undefined, fallback: T, ok: (x: unknown) => x is string): T => (ok(stored) ? stored : ok(env) ? env : fallback) as T
     const imageModelId = pick(o.imageModel, c.OPENROUTER_IMAGE_MODEL, DEFAULT_IMAGE_MODEL, isImageModel)
     const chatModelId = pick(o.chatModel, c.OPENROUTER_CHAT_MODEL, DEFAULT_CHAT_MODEL, isChatModel)
-    const imageFallback = o.imageFallbackModel ?? c.OPENROUTER_IMAGE_FALLBACK_MODEL
+    const imageFallback = o.imageFallbackModel ?? c.OPENROUTER_IMAGE_FALLBACK_MODEL ?? DEFAULT_IMAGE_FALLBACK
     const chatFallback = o.chatFallbackModel ?? c.OPENROUTER_CHAT_FALLBACK_MODEL ?? DEFAULT_CHAT_FALLBACK
     return {
       openrouter: {
@@ -438,7 +438,9 @@ export class SettingsService {
           MODERATION: 'درخواست آزمایشی رد شد.',
           RATE_LIMIT: 'تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره امتحان کنید.',
           TIMEOUT: 'OpenRouter پاسخ نداد.',
-          UNAVAILABLE: 'OpenRouter در دسترس نیست.',
+          UNAVAILABLE: 'OpenRouter یا سرویس مدل الان پاسخ نمی‌دهد (مشکل از سمت آن‌هاست).',
+          ROUTE: `مسیر اینترنت سرور به OpenRouter بسته یا ناپایدار است (${err.message}). اگر رله ندارید، رلهٔ کلادفلر را فعال کنید؛ اگر دارید، نشانی رله را بررسی کنید.`,
+          RELAY: 'رله کلید را نپذیرفت: کلید رله در پنل با RELAY_KEY در کلادفلر یکی نیست.',
           BAD_REQUEST: `درخواست پذیرفته نشد: ${err.message}`,
           NO_OUTPUT: 'پاسخ خالی بود.',
         }

@@ -40,7 +40,7 @@ export function StageStepper({ value, onChange, disabled }: Props) {
             >
               {passed ? <Check className="size-4" aria-hidden /> : i + 1}
             </button>
-            <span className={cn('px-0.5 text-center text-[11px] leading-tight sm:text-caption', active ? 'font-bold text-text-primary' : 'text-text-secondary')}>{s.label}</span>
+            <span className={cn('px-0.5 text-center text-caption leading-tight', active ? 'font-bold text-text-primary' : 'text-text-secondary')}>{s.label}</span>
           </li>
         )
       })}

@@ -15,7 +15,7 @@ export function ShowroomStrip() {
           <article key={b.id} className="flex flex-col gap-4 rounded-3xl border border-border-soft bg-surface p-6">
             <header className="flex flex-col gap-0.5">
               <h3 className="text-body-lg font-bold">{b.name}</h3>
-              <p className="text-caption text-[#8a6d3f]">{b.area}</p>
+              <p className="text-caption text-brass-ink">{b.area}</p>
             </header>
             <p className="flex items-start gap-2 text-label leading-relaxed text-text-secondary"><MapPin className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} aria-hidden />{b.address}</p>
             <div className="mt-auto flex flex-wrap gap-2">

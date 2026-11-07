@@ -93,7 +93,7 @@ export function ModelSettings() {
               </button>
             ))}
           </div>
-          <Textarea ref={area} dir="ltr" lang="en" spellCheck={false} value={template} onChange={(e) => setTemplate(e.target.value)} rows={24} className="min-h-96 resize-y rounded-sm p-4 text-start font-mono text-[13px] leading-relaxed" aria-label="متن پرامپت" />
+          <Textarea ref={area} dir="ltr" lang="en" spellCheck={false} value={template} onChange={(e) => setTemplate(e.target.value)} rows={24} className="min-h-96 resize-y rounded-sm p-4 text-start font-mono text-caption leading-relaxed" aria-label="متن پرامپت" />
           <div className="flex flex-wrap items-center justify-between gap-3 text-caption text-text-muted">
             <span>{toFa(template.length)} نویسه از {toFa(8000)}</span>
             <span>متغیرهای ستاره‌دار (*) باید در متن باشند.</span>
@@ -134,7 +134,7 @@ export function ModelSettings() {
         <DialogContent dir="rtl" className="max-w-3xl gap-4">
           <DialogTitle>متن نهایی ارسالی به مدل</DialogTitle>
           <DialogDescription>نمونه‌ی واقعی با مبل و پارچه‌ی انتخابی و یک تحلیل اتاق نمونه · نسخه <bdi dir="ltr">{preview?.version}</bdi> · {toFa(preview?.characters ?? 0)} نویسه</DialogDescription>
-          <pre dir="ltr" className="max-h-[60dvh] overflow-auto whitespace-pre-wrap rounded-sm bg-surface-soft p-4 text-start font-mono text-[12.5px] leading-relaxed">{preview?.text}</pre>
+          <pre dir="ltr" className="max-h-[60dvh] overflow-auto whitespace-pre-wrap rounded-sm bg-surface-soft p-4 text-start font-mono text-caption leading-relaxed">{preview?.text}</pre>
         </DialogContent>
       </Dialog>
     </div>

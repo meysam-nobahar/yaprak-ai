@@ -57,7 +57,7 @@ export function PlaceFields({ value, onChange, cityError }: { value: Place; onCh
       </div>
       {cityError && <p role="alert" className="text-caption font-semibold text-error">{cityError}</p>}
       <div className="flex flex-col gap-2">
-        <label htmlFor={`${id}-a`} className="flex items-center gap-2 text-label font-semibold">نشانی <span className="text-caption font-medium text-text-muted">اختیاری</span></label>
+        <label htmlFor={`${id}-a`} className="flex items-center gap-2 text-label font-semibold">نشانی <span className="text-caption font-semibold text-text-muted">اختیاری</span></label>
         <input id={`${id}-a`} value={value.address} onChange={(e) => onChange({ ...value, address: e.target.value })} placeholder="محله، خیابان…" autoComplete="street-address" maxLength={300} className={cn(control, 'pe-4')} />
       </div>
     </div>
@@ -80,7 +80,7 @@ export function JalaliDateField({ value, onChange, label = 'تاریخ تولد'
 
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 flex items-center gap-2 text-label font-semibold">{label}{optional && <span className="text-caption font-medium text-text-muted">اختیاری</span>}</legend>
+      <legend className="mb-2 flex items-center gap-2 text-label font-semibold">{label}{optional && <span className="text-caption font-semibold text-text-muted">اختیاری</span>}</legend>
       <div className="grid grid-cols-[1fr_1.4fr_1.2fr] gap-2">
         <Select id={`${id}-d`} label="روز" value={d ? String(Number(d)) : ''} onChange={(nd) => set(y, m, nd)} invalid={Boolean(error)}>
           <option value="">روز</option>

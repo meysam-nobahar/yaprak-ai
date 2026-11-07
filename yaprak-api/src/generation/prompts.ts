@@ -5,7 +5,7 @@ import type { GenerationSnapshot, RoomProfileHint } from '../contracts'
 import { sanitizeNotes } from '../lib/sanitize'
 
 /** Bump on ANY wording change of the built-in template so results can be compared per prompt version. */
-export const PROMPT_VERSION = 'v2.2.0'
+export const PROMPT_VERSION = 'v3.0.0'
 
 export type ImageRole = 'room' | 'product' | 'fabric' | 'guide'
 
@@ -21,6 +21,8 @@ export interface PromptInput {
   profile?: RoomProfileHint
   /** Short English description of the customer's room produced by the vision step (optional). */
   roomAnalysis?: string
+  /** The customer's answer to "keep the furniture already in the room?"; overrides the category's rule. */
+  keepExisting?: boolean
 }
 
 export interface BuiltPrompt {
@@ -33,25 +35,26 @@ export interface BuiltPrompt {
 /**
  * Written for Gemini image editing ("Nano Banana"): narrative, specific instructions, an explicit
  * "change only this" scope and labelled reference images work far better than keyword lists.
- * Admins can edit it; {{placeholders}} are filled per request. Category-specific wording comes in through
- * {{category}}, {{category_block}} and {{existing_rule}}, so one template serves every kind of furniture.
+ * Admins can edit it; {{placeholders}} are filled per request. The built-in one is photo-first: the reference photos
+ * carry the design and only the true size is said in words (written descriptions that disagreed with a photo, such as
+ * the side of a chaise, misled the model). {{model_details}}, {{category_block}} and {{room_analysis}} stay available
+ * for an edited template.
  */
-export const DEFAULT_TEMPLATE = `You are a professional interior photographer's retoucher. You are editing a real photograph that belongs to a customer of the furniture brand Yaprak.
-
-GOAL
-Using the room photograph (image 1) as the base, add the {{category}} "{{product_name}}" ({{product_line}}) so that the result looks like a genuine photograph taken after the furniture was delivered. Its upholstery is the fabric {{fabric_line}}.
+export const DEFAULT_TEMPLATE = `Image 1 is a photo of a customer's room. Put the {{category}} "{{product_name}}" from the reference photos into it, where a professional interior designer would place it, so the result looks like a real photograph taken after the furniture was delivered.
 
 ATTACHED IMAGES (in this exact order)
 {{image_list}}
 
-{{model_details}}{{category_block}}{{room_analysis}}{{room_context}}HOW TO EDIT
-1. Base image: keep image 1 exactly as it is. Except for furniture that rule 2 asks you to remove, everything outside the new piece's footprint must stay unchanged: walls, floor, windows, curtains, rugs, plants, other furniture, decorations, camera position, perspective, lens distortion, grain, white balance and aspect ratio.
+THE PIECE
+{{product_line}}. Upholstery: the fabric {{fabric_line}}.
+
+HOW TO EDIT
+1. Keep image 1 exactly as it is outside the new piece and the furniture that rule 2 removes: walls, floor, windows, curtains, rugs, plants, lamps, art, the camera angle, the framing and the aspect ratio.
 2. {{existing_rule}}
-3. Shape fidelity: reproduce the reference piece faithfully. Same silhouette and proportions, same number of seat and back cushions, same arm style, same chaise side, same legs or base. Never simplify it, mirror it or turn it into a generic one.
-4. Fabric: apply the fabric from the close-up photos on all upholstered surfaces, at a realistic weave scale, following seams, piping, folds and cushion shapes. Keep the colour faithful to {{fabric_hex}} under the room's own lighting. Do not recolour legs, frames or metal parts; they keep the materials of the reference piece.
-5. Scale: the piece must have its true real-world size. Use cues in the photo (a door is about 205 cm high, a ceiling about 260 cm, a standard coffee table about 45 cm high) and follow the SCALE PLAN when one is given{{size_cue}}. Do not enlarge or shrink it to fit the space.
-6. Light: match the direction, softness and colour temperature of the light already in the room. Add soft contact shadows under the legs and where the piece meets the wall, plus subtle ambient occlusion. It must sit on the floor, never float.
-7. Output: one photorealistic image with the same framing, resolution and aspect ratio as image 1. No text, captions, borders, watermarks, collages, split screens or before/after layouts.
+3. Build the piece exactly as in its reference photos: shape, proportions, cushions, arms, legs, and the side its chaise is on as the photos show it. Never mirror it or turn it into a generic piece.
+4. Give it its true real-world size{{size_cue}}: a door is about 205 cm high, a ceiling about 260 cm.
+5. Apply the fabric from the close-up on every upholstered surface at a realistic weave scale, following seams and cushions; legs and frame keep the materials of the reference photos.
+6. Photorealistic, with the room's own light and soft contact shadows; it stands on the floor. One image with the same framing as image 1; no text, borders, collages or before/after layouts.
 
 {{notes_block}}`
 
@@ -198,7 +201,7 @@ export function buildPrompt(input: PromptInput, template?: string): BuiltPrompt 
     image_list: images,
     model_details: modelDetails(product),
     category_block: block,
-    existing_rule: existingRule(guidance?.existing ?? 'sofas', kind),
+    existing_rule: existingRule(input.keepExisting === true ? 'none' : input.keepExisting === false ? 'sofas' : guidance?.existing ?? 'sofas', kind),
     room_analysis: analysis ? `ROOM ANALYSIS (measured automatically from the photo; follow it)\n${analysis}\n\n` : '',
     room_context: roomContext(profile),
     size_cue: profile?.dimensions ? `; the room is about ${profile.dimensions.length} x ${profile.dimensions.width} m` : '',
@@ -213,7 +216,7 @@ export function buildPrompt(input: PromptInput, template?: string): BuiltPrompt 
     .replace(/\n{3,}/g, '\n\n')
     .trim()
   // an admin-edited template without {{category_block}} still gets the category's guidance: appended, before the notes
-  if (block && !/\{\{\s*category_block\s*\}\}/.test(source)) text = `${text}\n\n${block.trim()}`
+  if (block && source !== DEFAULT_TEMPLATE && !/\{\{\s*category_block\s*\}\}/.test(source)) text = `${text}\n\n${block.trim()}`
 
   return { text, version: promptVersionFor(source === DEFAULT_TEMPLATE ? undefined : source), imageRoles: roles }
 }

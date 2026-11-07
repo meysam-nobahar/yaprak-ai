@@ -45,12 +45,48 @@ export interface ChatMessage {
   author?: string
 }
 
-export interface GenerationRequest {
+/**
+ * One change to a picture: place = the first piece on the room photo; add, fabric, remove and edit change an earlier
+ * version (add a piece, re-cover one, take one out, or the customer's own words).
+ */
+export type StepAction = 'place' | 'add' | 'fabric' | 'remove' | 'edit'
+
+/** A piece in the picture, with the names it had when it was built. */
+export interface ScenePiece {
+  productId: string
+  productName?: string
+  /** Null for a piece without upholstery. */
+  fabricId: string | null
+  fabricName?: string
+  fabricHex?: string
+  /** Shown with its chaise on the other side. */
+  mirror?: boolean
+}
+
+export interface StepOptions {
+  action?: StepAction
+  /** The version this step changes (every action but place). */
+  parentJobId?: string
+  /** fabric / remove: which piece of that version, 0 = the first one placed. */
+  piece?: number
+  mirror?: boolean
+  /** place: keep the furniture already in the room. */
+  keepExisting?: boolean
+  /** edit: the change in the customer's words. */
+  instruction?: string
+  /** place / add: where the customer tapped on the picture for this piece, 0-1 from the top left. */
+  spot?: { x: number; y: number }
+}
+
+export interface GenerationRequest extends StepOptions {
+  /** The piece this step is about (for remove and edit: the main piece). */
   productId: string
   fabricId: string
   notes: string
   roomPhoto: RoomPhoto
   profile?: ProfileDraft
+  /** The pieces of the version being changed (the offline mock builds the next scene from it). */
+  baseScene?: ScenePiece[]
 }
 
 export type GenerationStage = 'queued' | 'preparing' | 'composing' | 'finishing' | 'done'
@@ -78,4 +114,9 @@ export interface GenerationResult {
   productName?: string
   fabricName?: string
   fabricHex?: string
+  /** The server's job, which the next step builds on. */
+  jobId?: string
+  /** What this version did, and every piece in it (absent on versions from before steps: one piece). */
+  action?: StepAction
+  scene?: ScenePiece[]
 }

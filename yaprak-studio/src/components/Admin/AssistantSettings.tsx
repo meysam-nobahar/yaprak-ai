@@ -365,7 +365,7 @@ export function AssistantSettings() {
             {turns.map((t, i) => (
               <div key={i} className={cn('flex max-w-[85%] flex-col gap-1', t.role === 'user' ? 'self-start' : 'self-end')}>
                 <p className={cn('whitespace-pre-line rounded-2xl px-4 py-2.5 text-body leading-relaxed', t.role === 'user' ? 'rounded-ss-md border border-border-soft bg-card' : 'rounded-se-md bg-accent')}>{t.content}</p>
-                {t.handoff && <span className="flex items-center gap-1.5 px-1 text-[11px] font-semibold text-warning"><Headset className="size-3.5" aria-hidden /> در گفتگوی واقعی، این پیام به کارشناس ارجاع می‌شد.</span>}
+                {t.handoff && <span className="flex items-center gap-1.5 px-1 text-caption font-semibold text-warning"><Headset className="size-3.5" aria-hidden /> در گفتگوی واقعی، این پیام به کارشناس ارجاع می‌شد.</span>}
               </div>
             ))}
             {asking && <span className="self-end"><Spinner /></span>}

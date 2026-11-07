@@ -9,8 +9,8 @@ export function QuotaNote({ className }: { className?: string }) {
   return (
     <p className={cn('text-center text-caption text-text-muted', className)} aria-live="polite">
       {quota.left > 0
-        ? `${toFa(quota.left)} پیش‌نمایش رایگان از ${toFa(quota.limit)} باقی است`
-        : 'پیش‌نمایش‌های رایگان تمام شد؛ برای ادامه ثبت‌نام کنید.'}
+        ? `${toFa(quota.left)} تصویر رایگان از ${toFa(quota.limit)} باقی است`
+        : 'تصویرهای رایگان تمام شد؛ برای ادامه ثبت‌نام کنید.'}
     </p>
   )
 }

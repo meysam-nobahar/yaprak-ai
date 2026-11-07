@@ -11,11 +11,15 @@ const html = (status: number) => new Response('<html><head><title>403 Forbidden<
 describe('a filtered or unstable route to OpenRouter', () => {
   it('treats a web page instead of JSON as a route failure worth retrying, but a JSON 403 as a key problem', async () => {
     const page = await fromResponse(html(403))
-    expect(page.kind).toBe('UNAVAILABLE')
+    expect(page.kind).toBe('ROUTE')
     expect(page.retryable).toBe(true)
     expect(page.message).toContain('403 Forbidden')
     const json = await fromResponse(new Response(JSON.stringify({ error: { code: 403, message: 'Key disabled' } }), { status: 403 }))
     expect(json.kind).toBe('AUTH')
+    // the relay's own refusal is told apart from OpenRouter's: the fix is in Cloudflare, not in the OpenRouter key
+    const relay = await fromResponse(new Response(JSON.stringify({ error: { code: 403, message: 'relay key mismatch' } }), { status: 403 }))
+    expect(relay.kind).toBe('RELAY')
+    expect(relay.retryable).toBe(false)
   })
 
   it('retries what a retry can fix, and gives up on the rest at once', async () => {

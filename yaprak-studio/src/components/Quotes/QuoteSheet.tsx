@@ -20,14 +20,14 @@ export function QuoteSheet({ quote, template, className }: { quote: QuoteSheetDa
       dir="rtl"
       lang="fa"
       aria-label={`${docTitle(quote)} ${invoice?.number ?? quote.number}`}
-      className={cn('quote-sheet relative mx-auto flex max-w-full flex-col gap-3.5 bg-white p-[8mm] text-[11px] leading-[1.7] text-[#191C18] shadow-sm', SIZE[t.orientation], className)}
+      className={cn('quote-sheet relative mx-auto flex max-w-full flex-col gap-3.5 bg-white p-[8mm] text-[11px] leading-[1.7] text-text-primary shadow-sm', SIZE[t.orientation], className)}
     >
       <SheetHeader quote={quote} template={t} />
       <Parties quote={quote} template={t} />
 
       <table className="w-full border-collapse text-[10.5px]">
         <thead>
-          <tr className="bg-[#1F3D2E] text-white">
+          <tr className="bg-ink text-white">
             <th className="w-7 px-1.5 py-1.5 text-center font-semibold">ردیف</th>
             <th className="px-1.5 py-1.5 text-start font-semibold">شرح کالا</th>
             <th className="w-9 px-1.5 py-1.5 text-center font-semibold">تعداد</th>
@@ -38,28 +38,28 @@ export function QuoteSheet({ quote, template, className }: { quote: QuoteSheetDa
         </thead>
         <tbody>
           {quote.lines.map((l, i) => (
-            <tr key={l.id} className="break-inside-avoid border-b border-[#E4E1D8] align-top">
-              <td className="px-1.5 py-2 text-center text-[#80857D]">{toFa(i + 1)}</td>
+            <tr key={l.id} className="break-inside-avoid border-b border-border-default align-top">
+              <td className="px-1.5 py-2 text-center text-text-muted">{toFa(i + 1)}</td>
               <td className="px-1.5 py-2">
                 <div className="flex gap-2">
                   {t.showImages && l.image && <img src={l.image} alt="" className="size-11 shrink-0 rounded-[4px] object-cover" />}
                   <div className="flex min-w-0 flex-col">
                     <span className="text-[11.5px] font-bold">{l.name}</span>
-                    {t.showSku && l.sku && <span dir="ltr" className="w-fit text-[9.5px] text-[#80857D]">{l.sku}</span>}
+                    {t.showSku && l.sku && <span dir="ltr" className="w-fit text-[9.5px] text-text-muted">{l.sku}</span>}
                     {t.showFabric && l.fabric && (
-                      <span className="flex items-center gap-1 text-[10px] text-[#4B5148]">
+                      <span className="flex items-center gap-1 text-[10px] text-text-secondary">
                         {l.fabric.hex && <i className="inline-block size-2.5 rounded-full border border-black/10" style={{ backgroundColor: l.fabric.hex }} />}
                         پارچه: {l.fabric.name}
                         {l.fabric.mode === 'per-meter' ? ` · ${toFa(l.fabric.meters ?? 0)} متر × ${formatToman(l.fabric.pricePerMeter ?? 0)}` : ''}
                         {l.fabricAmount > 0 && ` = ${formatToman(l.fabricAmount)}`}
                       </span>
                     )}
-                    {l.note && <span className="text-[10px] text-[#4B5148]">{l.note}</span>}
+                    {l.note && <span className="text-[10px] text-text-secondary">{l.note}</span>}
                   </div>
                 </div>
               </td>
               <td className="px-1.5 py-2 text-center">{toFa(l.qty)}</td>
-              <td className="px-1.5 py-2 text-center text-[#4B5148]">{l.unit || 'عدد'}</td>
+              <td className="px-1.5 py-2 text-center text-text-secondary">{l.unit || 'عدد'}</td>
               <td className="px-1.5 py-2 text-end">{formatToman(l.unitPrice)}</td>
               <td className="px-1.5 py-2 text-end font-bold">{formatToman(l.lineTotal)}</td>
             </tr>
@@ -70,25 +70,25 @@ export function QuoteSheet({ quote, template, className }: { quote: QuoteSheetDa
       <Totals quote={quote} />
 
       {quote.note && (
-        <section className="break-inside-avoid rounded-[6px] border border-[#E4E1D8] p-2.5 text-[10.5px]">
+        <section className="break-inside-avoid rounded-[6px] border border-border-default p-2.5 text-[10.5px]">
           <p><b>توضیحات: </b>{quote.note}</p>
         </section>
       )}
 
       {quote.terms.length > 0 && (
-        <ul className="list-disc ps-4 text-[9.5px] text-[#4B5148]">
+        <ul className="list-disc ps-4 text-[9.5px] text-text-secondary">
           {quote.terms.map((x, i) => <li key={i}>{x}</li>)}
         </ul>
       )}
 
-      <div className="mt-auto grid grid-cols-2 gap-4 pt-6 text-center text-[10px] text-[#80857D]">
-        <div className="border-t border-[#C9C6BC] pt-1">{t.signatures.seller}</div>
-        <div className="border-t border-[#C9C6BC] pt-1">{t.signatures.customer}</div>
+      <div className="mt-auto grid grid-cols-2 gap-4 pt-6 text-center text-[10px] text-text-muted">
+        <div className="border-t border-olive-200 pt-1">{t.signatures.seller}</div>
+        <div className="border-t border-olive-200 pt-1">{t.signatures.customer}</div>
       </div>
       {invoice ? (
-        <p className="text-center text-[9.5px] text-[#80857D]">این فاکتور بر اساس پیش‌فاکتور شمارهٔ <bdi dir="ltr">{toFa(quote.number)}</bdi> صادر شده است.</p>
+        <p className="text-center text-[9.5px] text-text-muted">این فاکتور بر اساس پیش‌فاکتور شمارهٔ <bdi dir="ltr">{toFa(quote.number)}</bdi> صادر شده است.</p>
       ) : (
-        t.footer && <p className="text-center text-[9.5px] text-[#80857D]">{t.footer}</p>
+        t.footer && <p className="text-center text-[9.5px] text-text-muted">{t.footer}</p>
       )}
 
       {stamp && (

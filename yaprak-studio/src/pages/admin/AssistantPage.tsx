@@ -60,7 +60,7 @@ export function AssistantPage() {
                 {m.role === 'assistant' && <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-brand-green" aria-hidden><Leaf className="size-5" strokeWidth={1.5} /></span>}
                 <div className={cn('flex max-w-[85%] flex-col gap-1', m.role === 'user' && 'items-end')}>
                   <p className={cn('rounded-lg px-4 py-3 text-body leading-relaxed', m.role === 'assistant' ? 'bg-card shadow-xs' : 'bg-brand-green text-white')}>{m.text}</p>
-                  <span className="px-1 text-[11px] text-text-muted">{clockFa(m.at)}</span>
+                  <span className="px-1 text-caption text-text-muted">{clockFa(m.at)}</span>
                 </div>
               </div>
             ))}

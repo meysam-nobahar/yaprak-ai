@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MutableRefObject, PointerEvent, ReactNode } from 'react'
-import { Check, ChevronRight, Ruler, Users, ZoomIn } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Palette, Ruler, Users, ZoomIn } from 'lucide-react'
+import { toFa } from '@/utils/format'
 import { ProductImage } from '@/components/Common/ProductImage'
 import { Button } from '@/components/ui/button'
 import { colorFamily, COLOR_FAMILIES } from '@/lib/catalogFilter'
@@ -123,7 +124,7 @@ function ZoomImage({ src, alt }: { src: string; alt: string }) {
         className="size-full object-cover will-change-transform"
         style={{ transform: zoom.on ? `translate(${zoom.x}px, ${zoom.y}px) scale(${SCALE})` : 'none', transition: dragging ? 'none' : 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)' }}
       />
-      {!zoom.on && <span className="pointer-events-none absolute bottom-3 end-3 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm"><ZoomIn className="size-3.5" aria-hidden /> برای دیدن بافت لمس کنید</span>}
+      {!zoom.on && <span className="pointer-events-none absolute bottom-3 end-3 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1.5 text-caption font-semibold text-white backdrop-blur-sm"><ZoomIn className="size-3.5" aria-hidden /> برای دیدن بافت لمس کنید</span>}
     </div>
   )
 }
@@ -179,7 +180,7 @@ export function FabricQuickLook({ fabric, collection, similar, selected, forName
       </div>
       <div className="flex flex-col gap-4 p-4">
         <div className="flex flex-col gap-1.5">
-          <h4 className="text-h3 font-bold tracking-tight">{fabric.name}</h4>
+          <h4 className="text-h3 font-bold">{fabric.name}</h4>
           <div className="flex flex-wrap items-center gap-2 text-caption text-text-secondary">
             <span>کد <bdi dir="ltr" className="font-semibold">{fabric.code}</bdi></span>
             {collection && <span className="rounded-full bg-surface-soft px-2.5 py-1">کلکسیون {collection.name}</span>}
@@ -195,7 +196,7 @@ export function FabricQuickLook({ fabric, collection, similar, selected, forName
                   <span className="block size-[72px] overflow-hidden rounded-xl border border-border-soft bg-surface-soft transition-transform duration-150 group-active:scale-95" style={{ backgroundColor: f.hex }}>
                     {fabricThumb(f) && <img src={fabricThumb(f)} alt="" loading="lazy" className="size-full object-cover" />}
                   </span>
-                  <span className="truncate text-[11px] font-semibold">{f.name}</span>
+                  <span className="truncate text-caption font-semibold">{f.name}</span>
                 </button>
               ))}
             </div>
@@ -203,6 +204,37 @@ export function FabricQuickLook({ fabric, collection, similar, selected, forName
         )}
       </div>
     </Frame>
+  )
+}
+
+/** The piece's photos on their stage; with more than one, a counter and arrows step through them (and a swipe). */
+function Gallery({ product }: { product: Product }) {
+  const photos = [...new Set([productCover(product), ...(product.images ?? [])].filter(Boolean) as string[])]
+  const [i, setI] = useState(0)
+  const start = useRef<number | null>(null)
+  const n = photos.length
+  const go = (d: number) => setI((k) => (k + d + n) % n)
+  const nav = 'absolute top-1/2 flex size-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-surface/90 text-text-primary shadow-floating backdrop-blur transition-transform active:scale-95'
+  return (
+    <div
+      className="bg-stage relative"
+      onPointerDown={(e) => { start.current = e.clientX }}
+      onPointerUp={(e) => {
+        if (start.current === null || n < 2) return
+        const dx = e.clientX - start.current
+        start.current = null
+        if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1)
+      }}
+    >
+      <ProductImage src={photos[i]} alt={`مبل ${product.name}`} className="mx-auto aspect-[4/3] w-full max-w-[720px] object-contain p-6 pb-10 mix-blend-multiply" />
+      {n > 1 && (
+        <>
+          <button type="button" onClick={() => go(-1)} aria-label="عکس قبلی" className={`${nav} start-3`}><ChevronRight className="size-5" aria-hidden /></button>
+          <button type="button" onClick={() => go(1)} aria-label="عکس بعدی" className={`${nav} end-3`}><ChevronLeft className="size-5" aria-hidden /></button>
+          <span className="absolute inset-x-0 bottom-9 mx-auto w-fit rounded-full bg-surface/90 px-3 py-1 text-caption font-bold tabular-nums shadow-floating" aria-live="polite">{toFa(i + 1)} / {toFa(n)}</span>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -231,26 +263,34 @@ export function SofaQuickLook({ product, reasons, selected, origin, onClose, onC
       closeRef={closeRef}
       footer={
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Button size="lg" className="flex-1" variant={selected ? 'secondary' : 'default'} onClick={done(onChoose)}>
+          <Button size="lg" className="w-full shrink-0 sm:w-auto sm:flex-1" variant={selected ? 'secondary' : 'default'} onClick={done(onChoose)}>
             <Check data-icon="inline-start" aria-hidden /> {selected ? 'این مبل انتخاب شده است' : 'انتخاب این مبل'}
           </Button>
-          <Button size="lg" variant="outline" className="flex-1" onClick={done(onChooseAndFabrics)}>انتخاب و دیدن پارچه‌ها</Button>
+          <Button size="lg" variant="outline" className="w-full shrink-0 sm:w-auto sm:flex-1" onClick={done(onChooseAndFabrics)}>انتخاب و دیدن پارچه‌ها</Button>
         </div>
       }
     >
-      <div className="bg-stage">
-        <ProductImage src={productCover(product)} alt={`مبل ${product.name}`} className="mx-auto aspect-[4/3] w-full max-w-[720px] object-contain p-4 mix-blend-multiply" />
-      </div>
-      <div className="flex flex-col gap-4 p-4">
-        <div className="flex flex-col gap-2">
-          <h4 className="text-h2 font-bold tracking-tight">{product.name}</h4>
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-text-secondary">
-            {product.seats && <span className="inline-flex items-center gap-1"><Users className="size-3.5" aria-hidden /> {product.seats}</span>}
-            {size && <span className="inline-flex items-center gap-1"><Ruler className="size-3.5" aria-hidden /> {size} سانتی‌متر</span>}
-            <span>{product.collection}</span>
-          </p>
+      <Gallery product={product} />
+      {/* the details on a sheet that rises over the picture */}
+      <div className="relative -mt-6 flex flex-col gap-5 rounded-t-2xl bg-surface p-5 shadow-[0_-12px_32px_-20px_rgba(28,37,27,0.35)]">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-caption font-semibold text-brass-ink">{product.collection}</span>
+          <h4 className="text-h2 font-bold">{product.name}</h4>
+          {product.description && <p className="text-body leading-relaxed text-text-secondary">{product.description}</p>}
         </div>
-        {product.description && <p className="text-body leading-relaxed text-text-secondary">{product.description}</p>}
+        <ul className="grid grid-cols-3 gap-2">
+          {[
+            { icon: Users, label: 'ظرفیت', value: product.seats || '—' },
+            { icon: Ruler, label: 'ابعاد', value: size ? `${size} سانت` : 'به سفارش' },
+            { icon: Palette, label: 'پارچه', value: product.compatibleFabrics.length ? `${toFa(product.compatibleFabrics.length)} انتخاب` : 'همهٔ پارچه‌ها' },
+          ].map((f) => (
+            <li key={f.label} className="flex flex-col items-center gap-1.5 rounded-2xl border border-border-soft bg-surface px-2 py-3 text-center shadow-raised">
+              <span className="flex size-9 items-center justify-center rounded-full bg-leaf-soft text-brand-green"><f.icon className="size-[18px]" strokeWidth={1.75} aria-hidden /></span>
+              <span className="text-caption text-text-muted">{f.label}</span>
+              <span className="text-label font-bold leading-snug">{f.value}</span>
+            </li>
+          ))}
+        </ul>
         {reasons.length > 0 && (
           <div className="flex flex-col gap-2 rounded-xl bg-surface-soft p-3">
             <p className="text-caption font-bold text-brand-green">چرا مناسب شماست؟</p>

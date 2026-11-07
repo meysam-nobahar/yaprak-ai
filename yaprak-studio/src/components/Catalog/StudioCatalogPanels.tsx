@@ -9,8 +9,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { fabricSwatchStyle, formatSize, productCover } from '@/lib/catalog'
 import { groupByCollection } from '@/lib/catalogFilter'
 import { pickFabrics, pickProducts } from '@/lib/recommend'
+import { pickableCategories, productsInCategory } from '@/lib/categories'
+import { cn } from '@/lib/utils'
 import { toFa } from '@/utils/format'
-import type { Fabric, FabricCollection, Product } from '@/types/models'
+import type { Fabric, FabricCollection, Product, ShopCategory } from '@/types/models'
 
 /** What is chosen now, large and calm, so the person always knows where they are. */
 function Summary({ image, title, meta }: { image: React.ReactNode; title: string; meta: string }) {
@@ -28,6 +30,8 @@ function Summary({ image, title, meta }: { image: React.ReactNode; title: string
 
 interface SofaProps {
   products: Product[] | null
+  /** The shop's kinds of sofa, offered as chips above the row. */
+  categories?: ShopCategory[]
   selectedId: string
   profile: ProfileArg
   onSelect: (id: string) => void
@@ -40,7 +44,7 @@ interface SofaProps {
  * A swipeable row: the suggestions, the chosen one kept in it, and a last tile that opens the whole catalog.
  * On touch it swipes; with a mouse it can be dragged, and round arrows at the edges step through it (they show only when there is more that way).
  */
-function Row({ children, more, onMore }: { children: React.ReactNode; more: string; onMore: () => void }) {
+function Row({ children, more, onMore, selectedKey }: { children: React.ReactNode; more: string; onMore: () => void; selectedKey?: string }) {
   const box = useRef<HTMLDivElement>(null)
   const [can, setCan] = useState({ back: false, forward: false })
   const [dragging, setDragging] = useState(false)
@@ -55,12 +59,22 @@ function Row({ children, more, onMore }: { children: React.ReactNode; more: stri
     setCan({ back: at > 4, forward: at < max - 4 })
   }, [])
 
-  // the chosen one is brought into view once, when the row first appears
+  // the chosen one comes to the centre of the row: at once when the row appears, softly when it changes.
+  // the row is scrolled by hand because scrollIntoView would also move everything around it
+  const first = useRef(true)
   useEffect(() => {
-    // sideways only: the page itself must not move
-    const y = window.scrollY
-    box.current?.querySelector('[data-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
-    window.scrollTo({ top: y })
+    const el = box.current
+    const tile = el?.querySelector('[data-selected="true"]')
+    if (el && tile) {
+      const a = tile.getBoundingClientRect()
+      const b = el.getBoundingClientRect()
+      const soft = !first.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      el.scrollBy({ left: a.left + a.width / 2 - (b.left + b.width / 2), behavior: soft ? 'smooth' : 'auto' })
+    }
+    first.current = false
+  }, [selectedKey])
+
+  useEffect(() => {
     measure()
     const el = box.current
     if (!el) return
@@ -103,7 +117,7 @@ function Row({ children, more, onMore }: { children: React.ReactNode; more: stri
         className={`-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 scrollbar-none lg:-mx-5 lg:px-5 ${dragging ? 'cursor-grabbing select-none' : 'snap-x [@media(hover:hover)]:cursor-grab'}`}
       >
         {children}
-        <button type="button" onClick={onMore} className="flex w-24 shrink-0 cursor-pointer snap-start flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border-default bg-surface-soft p-3 text-center text-caption font-semibold text-text-secondary transition-colors hover:border-brand-green/50 hover:text-brand-green">
+        <button type="button" onClick={onMore} className="press flex w-24 shrink-0 cursor-pointer snap-start flex-col items-center justify-center gap-2 self-start rounded-2xl bg-black/[0.05] p-3 text-center text-caption font-semibold text-text-secondary aspect-[3/4] hover:text-brand-green">
           <ArrowLeft className="size-5" aria-hidden />
           {more}
         </button>
@@ -114,22 +128,39 @@ function Row({ children, more, onMore }: { children: React.ReactNode; more: stri
   )
 }
 
-export function StudioSofaPanel({ products, selectedId, profile, onSelect, onBrowse, row }: SofaProps) {
+export function StudioSofaPanel({ products, categories = [], selectedId, profile, onSelect, onBrowse, row }: SofaProps) {
   const selected = products?.find((p) => p.id === selectedId)
-  const top = useMemo(() => (products ? pickProducts(profile, products, 4) : []), [products, profile])
+  const [kindId, setKindId] = useState('')
+  const kinds = pickableCategories(categories)
+  const pool = useMemo(() => (products && kindId ? productsInCategory(products, categories, kindId) : products), [products, categories, kindId])
+  const top = useMemo(() => (pool ? pickProducts(profile, pool, row ? 6 : 4) : []), [pool, profile, row])
   if (!products) return <div className="flex flex-col gap-4"><Skeleton className="h-24 rounded-2xl" /><Skeleton className="h-40 rounded-2xl" /></div>
 
   if (row) {
     // a stable order (tapping does not reshuffle); a sofa picked from the full catalog joins at the front
     const list = selected && !top.some((r) => r.product.id === selected.id) ? [selected, ...top.map((r) => r.product)] : top.map((r) => r.product)
     return (
-      <Row more={`همهٔ مبل‌ها (${toFa(products.length)})`} onMore={() => onBrowse('sofas')}>
-        {list.map((p) => (
-          <div key={p.id} data-selected={p.id === selectedId} className="w-40 shrink-0 snap-start sm:w-44">
-            <SofaTile product={p} selected={p.id === selectedId} onOpen={() => onSelect(p.id)} />
+      <div className="flex flex-col gap-2.5">
+        {kinds.length > 1 && (
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none lg:-mx-5 lg:px-5" role="radiogroup" aria-label="نوع مبل">
+            {[{ id: '', name: 'همه' }, ...kinds].map((k) => {
+              const on = kindId === k.id
+              return (
+                <button key={k.id || 'all'} type="button" role="radio" aria-checked={on} onClick={() => setKindId(k.id)} className={cn('press inline-flex h-10 shrink-0 cursor-pointer items-center rounded-full px-4 text-label font-semibold', on ? 'bg-brand-green text-white' : 'bg-black/[0.05] text-text-secondary hover:text-text-primary')}>
+                  {k.name}
+                </button>
+              )
+            })}
           </div>
-        ))}
-      </Row>
+        )}
+        <Row more={`همهٔ مبل‌ها (${toFa(products.length)})`} onMore={() => onBrowse('sofas')} selectedKey={selectedId}>
+          {list.map((p) => (
+            <div key={p.id} data-selected={p.id === selectedId} className="w-32 shrink-0 snap-center lg:w-40">
+              <SofaTile product={p} selected={p.id === selectedId} onOpen={() => onSelect(p.id)} />
+            </div>
+          ))}
+        </Row>
+      </div>
     )
   }
 
@@ -176,9 +207,9 @@ export function StudioFabricPanel({ fabrics, pool, collections, selectedId, prof
   if (row) {
     const list = selected && !top.some((f) => f.id === selected.id) ? [selected, ...top] : top
     return (
-      <Row more={`همهٔ پارچه‌ها (${toFa(pool.length)})`} onMore={() => onBrowse('fabrics')}>
+      <Row more={`همهٔ پارچه‌ها (${toFa(pool.length)})`} onMore={() => onBrowse('fabrics')} selectedKey={selectedId}>
         {list.map((f) => (
-          <div key={f.id} data-selected={f.id === selectedId} className="w-24 shrink-0 snap-start">
+          <div key={f.id} data-selected={f.id === selectedId} className="w-28 shrink-0 snap-center">
             <FabricTile fabric={f} selected={f.id === selectedId} onOpen={() => onSelect(f.id)} />
           </div>
         ))}
@@ -210,7 +241,7 @@ export function StudioFabricPanel({ fabrics, pool, collections, selectedId, prof
             {groups.map((g) => (
               <button key={g.collection.id} type="button" onClick={() => onBrowse('fabrics', g.collection.id)} className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-border-soft bg-surface px-3.5 text-label font-semibold text-text-secondary transition-colors hover:border-brand-green/50 hover:text-text-primary">
                 {g.collection.name}
-                <span className="text-[12px] font-normal text-text-muted">{toFa(g.fabrics.length)}</span>
+                <span className="text-micro font-normal text-text-muted">{toFa(g.fabrics.length)}</span>
               </button>
             ))}
           </div>

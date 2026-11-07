@@ -6,7 +6,7 @@ import { BRAND, BRANCHES } from '@/lib/brand'
 export function SiteFooter() {
   return (
     <footer className="flex flex-col items-center gap-4 border-t border-border-soft pt-8 text-center">
-      <Logo className="h-12" />
+      <Logo className="h-8" />
       <p className="text-label font-semibold text-text-secondary">{BRAND.tagline}</p>
       <nav aria-label="پیوندهای پایین صفحه" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-caption text-text-muted">
         <Link to="/privacy" className="inline-flex min-h-11 items-center hover:text-text-primary">حریم خصوصی</Link>

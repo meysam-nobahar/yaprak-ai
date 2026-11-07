@@ -10,6 +10,8 @@ const KIND_TO_CODE: Record<OpenRouterError['kind'], ChatError['code']> = {
   RATE_LIMIT: 'RATE_LIMIT',
   TIMEOUT: 'TIMEOUT',
   UNAVAILABLE: 'UNAVAILABLE',
+  ROUTE: 'UNAVAILABLE',
+  RELAY: 'AUTH',
   BAD_REQUEST: 'UNKNOWN',
   NO_OUTPUT: 'UNAVAILABLE',
 }

@@ -5,10 +5,10 @@ import { BRANCHES } from '@/lib/brand'
 /** From the picture to the real thing: both showrooms, a call or a route one tap away, and a visit to book. */
 export function VisitCard({ sofaName, onBook }: { sofaName?: string; onBook?: () => void }) {
   return (
-    <section aria-labelledby="visit-h" className="relative isolate flex flex-col gap-4 overflow-hidden rounded-[28px] border border-border-soft bg-surface p-5">
+    <section aria-labelledby="visit-h" className="relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-border-soft bg-surface p-5">
       <span aria-hidden className="bg-tufting absolute inset-0 -z-10 opacity-70 [mask-image:linear-gradient(to_bottom,black,transparent_70%)]" />
       <div className="flex flex-col gap-1">
-        <p className="text-caption font-semibold text-[#8a6d3f]">در شوروم یاپراک</p>
+        <p className="text-caption font-semibold text-brass-ink">در شوروم یاپراک</p>
         <h2 id="visit-h" className="text-body-lg font-bold">{sofaName ? `${sofaName} را از نزدیک ببینید` : 'از نزدیک ببینید'}</h2>
         <p className="text-caption text-text-muted">پارچه را لمس کنید و روی خود مبل بنشینید.</p>
       </div>

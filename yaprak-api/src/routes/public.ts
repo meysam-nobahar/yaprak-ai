@@ -63,7 +63,11 @@ export function registerPublic(app: FastifyInstance, { config, db, storage, jobs
     const customerId = await who(req)
     const input = CreateGenerationSchema.parse(req.body)
     if (gate()) {
-      if (!activeProducts().some((p) => p.id === input.productId) || !allFabrics().some((f) => f.id === input.fabricId)) throw badRequest('CATALOG_INCOMPLETE', 'این مبل یا پارچه هنوز برای ساخت پیش‌نمایش آماده نیست. گزینهٔ دیگری انتخاب کنید.')
+      const products = activeProducts()
+      const fabrics = allFabrics()
+      // only a step that brings in a product or a fabric is checked; remove and edit work on what is already in the picture
+      const brings = input.action === 'place' || input.action === 'add' || input.action === 'fabric'
+      if (brings && (!products.some((x) => x.id === input.productId) || (input.fabricId && !fabrics.some((f) => f.id === input.fabricId)))) throw badRequest('CATALOG_INCOMPLETE', 'این مبل یا پارچه هنوز برای ساخت پیش‌نمایش آماده نیست. گزینهٔ دیگری انتخاب کنید.')
     }
     const key = req.headers['idempotency-key']
     const job = jobs.create(clientId, input, typeof key === 'string' && key.length <= 80 ? key : undefined, customerId)

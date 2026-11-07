@@ -622,3 +622,95 @@ Left as is on purpose: the faded words of the start-page sentence before they li
 - The choose-and-build panel hides its scrollbar (it still scrolls by wheel, touch and the row arrows).
 - The line under the sofa row now reads "اگر نیاز به تغییری در عکس دارید، از بخش ۳ بنویسید".
 - Settings on a desktop: the 13 tabs became a vertical menu beside the content, so none is hidden off-screen. On a phone it stays a swipeable row.
+
+## 2026-11-04: Speed, installable app (PWA), visual fixes (v1.26.3)
+Built on `main` at v1.26.2. Measured with Playwright on a 390px phone, slow 4G (1.6 Mbps, 150 ms) and 4x CPU slowdown.
+
+### Speed
+- `index.html`: the viewport meta came after the hero preloads, so phones matched the preloads against a 980px page and downloaded the 205 KB desktop hero too. The viewport is now first, and the hero is preloaded only on `/` and `/start` (every other page, the admin included, had been downloading both hero photos).
+- The logo was a 900x380 picture (85 KB) shown at most 64px tall; `logo-sm.webp` (379x160, 25 KB). The big one stays for the printed quote.
+- First visit, data transferred: `/start` 1348 KB → 520 KB; `/taste`, `/studio`, `/result`, `/admin` ~1 MB → ~410-490 KB. Load event ~2.7 s → ~1.8-2.2 s; LCP 0.7-2.5 s earlier per page.
+- Scroll-linked parallax (hero, statement frame, final call to action) now runs only from 1024px; phones keep the entrance animations. Start page at 6x CPU: 22.9 ms → 21.1 ms per frame.
+- Server (`webCacheControl` in `yaprak-api/src/server.ts`): `index.html`, `sw.js` and the manifest are `no-cache` (before, the page was cached for an hour, so after a release a phone could ask for build files that no longer exist); `/assets/*` a year, immutable; pictures, fonts and icons a week. Same rules in `deploy/nginx.conf`.
+- A page whose code file fails to load (weak connection, or the previous release) shows "این صفحه کامل بارگیری نشد" with a full reload; the old "try again" could never succeed because React keeps the failed import. A `vite:preloadError` after a release reloads once by itself (guarded against loops).
+
+### Installable app (PWA)
+- `public/manifest.webmanifest` (name «یاپراک گالری», standalone, RTL, shortcuts for a new project, my projects and the panel), icons in `public/icons/` (192, 512, maskable 512, Apple 180, favicon 48) made from the logo's Y; the default Vite favicon is gone. Chrome reports no installability errors.
+- `public/sw.js`: pages network-first with the last copy offline; hashed build files cache-first; pictures/fonts/icons stale-while-revalidate (capped); `/api` and `/files` never touched. Registered only in production builds.
+- `src/lib/pwa.ts` keeps the browser's install event; `Common/InstallApp.tsx` shows a dismissible card (customer account page; admin dashboard on phones and tablets) and a menu row in both account menus. iPhone gets the Share → Add to Home Screen steps. A dismissed card returns after 14 days.
+
+### Visual fixes
+- No on-screen text below 12px: 52 hand-set sizes (9.5-11.5px) became `text-caption`; the printed A5 quote sheet keeps its print sizes.
+- Result page: the internal SKU line (`YP-CHILAN · پارچه 8541`) now reads seats · size · fabric code.
+- Admin product list on phones: a product without a category said "—"; it now says «بدون دسته».
+- `theme-color` matches the page background; page title «یاپراک گالری».
+
+### Tests
+- API: 305 (+3 in `web-cache.test.ts`; cache headers also asserted in `api.test.ts`). Studio: 35 (+`pwa.test.tsx`, chunk-load error case).
+
+## 2026-11-04: Reliable picture making and bots from the Iranian server (v1.26.4)
+
+### Pictures
+- The customer's page gave up after 3 minutes while the server could keep trying for about 8 (3 attempts x 150 s, plus a room analysis before each). Customers saw "timed out" for pictures that were still being made. Now one budget covers every attempt of a picture (`GENERATION_BUDGET_MS`, 240 s); the page waits 6 minutes.
+- One missed status check on a phone (a dropped connection, the server restarting behind Caddy) failed the whole build. Checks now ride out up to 75 s of silence; the upload and the job request are tried once more on a dropped connection (the job request keeps one idempotency key, so it cannot start twice).
+- The room analysis sent the full photo (up to 2048 px) before every attempt and waited for it. It now runs in parallel with preparing the references, on a 1024 px copy, and is cached per photo and model for 30 minutes.
+- Retries try the fallback model first; fabric references go at 768 px.
+- New error kinds: `ROUTE` (the internet route to OpenRouter failed: no connection, reset, a filter's page, a broken relay; the real reason such as `ECONNRESET` is kept) and `RELAY` (the relay refused its key). Before, both looked like "OpenRouter is down" or "bad key". Each failed attempt is logged on the job and shown to the team; customers never see it.
+- The manager's connection test explains a route failure and a relay key mismatch in words.
+
+### Bots
+- Manager bot: a web page or an empty answer on the route (a filter, a relay that is not deployed) was read as "invalid token", and the listening loop **stopped until the server restarted**. Only the Bot API's own JSON is now read that way, and even a real refusal is checked again every five minutes.
+- Bot calls (send a message, a photo, answer a button) are tried again twice on a dropped connection or a rate limit; long polling keeps its own loop.
+- A finished picture is sent at 1600 px (quicker upload); if sending still fails, the manager gets a message saying where the picture is instead of silence. A failed picture now tells the manager the technical reason too.
+- Customer Bale bot: a stray 403 web page marked the customer as **blocked for good**, so they never received results again. Only Bale's own JSON 403 does that now. Photos get 60 s instead of 20 s, and calls are retried.
+
+### Tests
+- API: 313 (+8). Studio: 37 (+2, `generationPolling.test.ts`).
+
+
+## 2026-11-06: Manager bot: a menu that needs no AI, and ten fixes (v1.27.0)
+
+### Menu
+- A fixed menu under the chat box on Telegram and Bale (`adminbot/menu.ts`): today's tasks, report, consultations, quotes, conversations, customers, reminders, settings. Also `/menu`, and the "/" command list (`setMyCommands`, its failure is ignored).
+- Every screen reads the panel's own API with no AI call, so a tap is instant and free. Buttons edit the same message (`m:<route>`).
+- Reading only for now, apart from the bot's own things (cancel a reminder, report time, notices switch). A conversation read here is not marked as read in the panel.
+- Customer search: the menu asks, and the next message is searched without the AI (`AdminBotThread.awaiting`).
+
+### Cost
+- Each AI answer's cost is summed per Tehran day (table `adminBotUsage`), shown under Report › هزینهٔ هوش مصنوعی with the picture costs. Answers that came back without a price are counted, so the total reads as a lower bound. A turn that fails midway is not counted.
+- `chatWithTools` now asks OpenRouter for usage explicitly.
+
+### Fixes
+- Unlinking a chat left its reminders running, so a customer's name and number kept going to it. They now move to the manager's other chat, or end with the link; the clock also skips any chat without a link.
+- The `bookings` tool read the 20 earliest bookings. It now takes the latest requested and can filter by date and status. `quotes` can filter too; `conversations` returns 20 rows and the counts.
+- Confirmations cut the text (WhatsApp 600 of 1000, notes 200 of 500, captions 200). They now show all of it.
+- Notices past the tenth were dropped, and any notice was lost if sending failed. They now go together in as few messages as fit, and the cursor moves only after sending. A partly sent batch can repeat.
+- The morning report was marked as sent before sending; it is now tried again at the next check.
+- Clock passes could overlap on a slow route and send a reminder twice; only one runs at a time.
+- Money reached the model in rial with no unit. It now gets `total_toman`, `paid_toman` and `price_toman`.
+- A failed confirmed action left a dead button; it now offers to try again until the request expires.
+- A picture used the latest photo at the moment of the button; it now uses the photo of the proposal (`AdminBotPending.photoId`).
+- Consultation dates in notices and in the ops inbox (also in the panel) are Persian instead of `2026-11-06`.
+- A memory the assistant saves is announced with a "فراموش کن" button. Switching notices on in the bot no longer announces customers already waiting. Proposals are removed a day after they expire.
+
+### Tests
+- API: 339 (+17 in `adminbot.test.ts`), all with a fake Telegram.
+
+### Open
+- Not tried on a real Telegram or Bale bot. Bale's support for the fixed menu and the command list still needs checking.
+- Next: action buttons on consultations and conversations, notices with buttons, choosing which notices arrive.
+
+## 2026-11-06: Old iPads open the site, Yekan Bakh typeface
+
+### Old iPads
+- **Cause:** the build was written for Safari 16.4+. On older Safari a chunk with `static {}` (Radix collection) or `??=` is a syntax error, and all of Tailwind's CSS sits in `@layer`, which Safari before 15.4 ignores. Reproduced in WebKit 14.2: an error message on an unstyled page.
+- **Fix:** `build/legacyGate.ts` picks the path with one inline test in `index.html`. Modern browsers get the same files as before; older ones get ES5 files with polyfills (`@vitejs/plugin-legacy`), their own flattened stylesheet (no `@layer`, physical right/left, `vh`, a flex-gap fallback) and `src/lib/legacyShims.ts`. A browser that still fails sees a Persian message with a reload button.
+- plugin-legacy's own check is not used: it lets iOS 12 to 16.3 through to the modern files.
+
+### Typeface
+- Abar replaced by **Yekan Bakh**, static cuts (`public/fonts/yekan-bakh/`, 31 KB each, Regular and Bold preloaded). The package's variable file is not used: its Bold sits at 600 on the weight axis, so CSS weights would land wrong. The Abar web files moved to the git-ignored `abar pro v2/webfont/`.
+- One scale in `@theme`: `display`, `h1`, `h2`, `h3`, `body-lg`, `body`, `btn`, `label`, `caption`, `micro`. Reading text 15px and up from 14. Weights 400, 600, 700, 800 only (`font-medium` became `font-semibold`).
+- Raw sizes (`text-[26px]`, `text-sm`) moved to the scale, except the A5 quote sheet. Nothing on screen is under 12px. Letter-spacing removed from Persian. `leading-tight`, `snug`, `normal` and `relaxed` loosened for Persian marks.
+
+### Open
+- Tested in WebKit 14.2 and Chromium. Not tried on a real iPad, nor on iOS 12 or 15, where touch controls that rely on pointer events (Radix dropdowns) need checking on iOS 12.

@@ -31,9 +31,18 @@ Chat / analysis: `google/gemini-3.8-flash` (default), `openai/gpt-6-luna` (defau
 | Kind | Job behaviour | Customer sees |
 |---|---|---|
 | RATE_LIMIT, TIMEOUT, UNAVAILABLE | retried (backoff); UNAVAILABLE/NO_OUTPUT also tries the fallback model | "try again in a moment" |
+| ROUTE (no connection, reset, a filter's web page, a broken relay) | retried; the model is not switched (the route is the problem) | "the connection dropped several times; try again in a few minutes" |
+| RELAY (the relay refused `x-relay-key`) | fails at once | "service not connected"; the panel says the relay key in the panel and `RELAY_KEY` in Cloudflare differ |
 | QUOTA (402, budget 403) | fails at once, no retry | "capacity is full" (add credit at openrouter.ai) |
 | AUTH (401) | fails at once | "service not connected" (check the key) |
 | MODERATION (403 + reasons) | fails at once | "this photo could not be processed" |
+
+## Time budget and retries (Iranian server)
+- One picture has **one budget for all its attempts** (`GENERATION_BUDGET_MS`, default 240 s). Each attempt gets `min(GENERATION_TIMEOUT_MS, what is left)`; no retry starts with less than 45 s left. The customer's page waits 6 minutes and tolerates up to 75 s of missed status checks, so it always hears how the job ended.
+- **Retries ask the fallback model first** (when one is set): the main model just failed or was too slow, and the customer is waiting.
+- The **room measurement** (vision pre-pass) runs while the reference photos are prepared, on a 1024 px copy, and is kept per photo for 30 minutes: a second picture of the same room skips it, and a retry never waits on it again.
+- Fabric close-ups are sent at 768 px (product photos stay at 1024 px, the room at 1600 px): a lighter upload on a slow route.
+- Every failed attempt is kept on the job (`attemptErrors`) and shown to the team as `1: ROUTE (fetch failed: ECONNRESET) · 2: TIMEOUT`; customers only get the code and a plain message.
 
 ## Settings and old data
 Stored under `settings.openrouter` (`apiKey`, `imageModel`, `imageFallbackModel`, `quality`, `resolution`, `chatModel`, `chatFallbackModel`, `analysisEnabled`, `analysisModel`). An older database is migrated on read: the OpenRouter key stays; the KIE, Gemini and CleanAPIs keys are not read and are deleted on the next save in the panel. Environment defaults: `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`, `OPENROUTER_IMAGE_MODEL`, `OPENROUTER_IMAGE_FALLBACK_MODEL`, `OPENROUTER_CHAT_MODEL`, `OPENROUTER_CHAT_FALLBACK_MODEL` (models must be in the catalog).

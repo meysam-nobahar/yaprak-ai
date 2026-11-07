@@ -16,10 +16,13 @@ describe('prompt template', () => {
   it('default template fills every placeholder and keeps the built-in version', () => {
     const p = buildPrompt({ product, fabric, productImageCount: 1, fabricImageCount: 1, roomAnalysis: 'A bright room.' })
     expect(p.text).not.toMatch(/\{\{/)
-    expect(p.text).toContain('ROOM ANALYSIS')
-    expect(p.text).toContain('A bright room.')
-    expect(p.text).toContain('Chaise on the right.')
+    // photo-first: a written description that may disagree with the photo (the chaise side) is left out
+    expect(p.text).not.toContain('Chaise on the right.')
+    expect(p.text).not.toContain('ROOM ANALYSIS')
     expect(p.version).toBe(PROMPT_VERSION)
+    const edited = buildPrompt({ product, fabric, productImageCount: 1, fabricImageCount: 1, roomAnalysis: 'A bright room.' }, `${DEFAULT_TEMPLATE}\n\n{{model_details}}{{room_analysis}}`)
+    expect(edited.text).toContain('Chaise on the right.')
+    expect(edited.text).toContain('A bright room.')
   })
 
   it('validates required and unknown placeholders', () => {
@@ -29,7 +32,7 @@ describe('prompt template', () => {
   })
 
   it('uses a custom template and labels it with a short hash', () => {
-    const custom = DEFAULT_TEMPLATE.replace('professional interior photographer', 'senior Yaprak studio')
+    const custom = DEFAULT_TEMPLATE.replace('professional interior designer', 'senior Yaprak studio designer')
     const p = buildPrompt({ product, fabric, productImageCount: 0, fabricImageCount: 0 }, custom)
     expect(p.text).toContain('senior Yaprak studio')
     expect(p.version).toBe(promptVersionFor(custom))
@@ -58,7 +61,7 @@ describe('admin settings api', () => {
     const { app, h } = await admin()
     const put = (payload: object) => app.inject({ method: 'PUT', url: '/api/admin/settings', headers: h, payload })
     expect((await put({ openrouter: { imageModel: 'google/gemini-nano-banana-2.1' } })).json().openrouter.image.model).toBe('google/gemini-nano-banana-2.1')
-    expect((await put({ openrouter: { imageModel: null } })).json().openrouter.image.model).toBe('google/gemini-3-pro-image')
+    expect((await put({ openrouter: { imageModel: null } })).json().openrouter.image.model).toBe('google/gemini-nano-banana-2.1')
   })
 
   it('refuses the same model as its own fallback and an invalid prompt template', async () => {
@@ -70,11 +73,11 @@ describe('admin settings api', () => {
 
   it('saves a custom prompt, previews it, uses it for a job and can reset', async () => {
     const { app, h, db } = await admin()
-    const custom = DEFAULT_TEMPLATE.replace('retoucher', 'retoucher at the Yaprak studio')
+    const custom = `${DEFAULT_TEMPLATE.replace('professional interior designer', 'designer at the Yaprak studio')}\n\n{{model_details}}`
     const save = await app.inject({ method: 'PUT', url: '/api/admin/settings', headers: h, payload: { promptTemplate: custom } })
     expect(save.json().prompt.isDefault).toBe(false)
     const prev = await app.inject({ method: 'POST', url: '/api/admin/prompt/preview', headers: h, payload: { productId: 'prd-chilan', fabricId: 'fab-8541' } })
-    expect(prev.json().text).toContain('retoucher at the Yaprak studio')
+    expect(prev.json().text).toContain('designer at the Yaprak studio')
     expect(prev.json().text).toContain('Straight three-seater')
     const unsaved = await app.inject({ method: 'POST', url: '/api/admin/prompt/preview', headers: h, payload: { productId: 'prd-chilan', fabricId: 'fab-8541', template: 'bad' } })
     expect(unsaved.statusCode).toBe(400)

@@ -28,9 +28,9 @@ export function usePageEnter(): RefObject<HTMLDivElement | null> {
         if (document.visibilityState !== 'visible') return
         const has = (sel: string) => (root ? root.querySelector(sel) !== null : false)
         const tl = gsap.timeline({ defaults: { ease: EASE_OUT } })
-        if (has('[data-anim="head"]')) tl.from('[data-anim="head"]', { autoAlpha: 0, y: 14, duration: 0.5, stagger: 0.08, clearProps: 'opacity,visibility,transform' })
-        if (has('[data-anim="block"]')) tl.from('[data-anim="block"]', { autoAlpha: 0, y: 18, duration: 0.55, stagger: 0.07, clearProps: 'opacity,visibility,transform' }, '-=0.25')
-        if (has('[data-anim="aside"]')) tl.from('[data-anim="aside"]', { autoAlpha: 0, x: -16, duration: 0.55, clearProps: 'opacity,visibility,transform' }, '<0.05')
+        if (has('[data-anim="head"]')) tl.from('[data-anim="head"]', { autoAlpha: 0, y: 8, duration: 0.32, stagger: 0.04, clearProps: 'opacity,visibility,transform' })
+        if (has('[data-anim="block"]')) tl.from('[data-anim="block"]', { autoAlpha: 0, y: 10, duration: 0.34, stagger: 0.04, clearProps: 'opacity,visibility,transform' }, '-=0.2')
+        if (has('[data-anim="aside"]')) tl.from('[data-anim="aside"]', { autoAlpha: 0, x: -10, duration: 0.34, clearProps: 'opacity,visibility,transform' }, '<0.05')
       })
       // safety net: whatever happens to the animation, nothing stays hidden for more than 2.5 seconds
       const failsafe = window.setTimeout(() => {

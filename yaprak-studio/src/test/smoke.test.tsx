@@ -56,6 +56,13 @@ describe('ErrorBoundary', () => {
     await waitFor(() => expect(screen.getByText('سالم')).toBeTruthy())
   })
 
+  it('offers a full reload when a page\'s code file did not arrive (a retry inside React would fail again)', () => {
+    const Missing = () => { throw new TypeError('Failed to fetch dynamically imported module: /assets/AccountPage-x.js') }
+    render(<ErrorBoundary><Missing /></ErrorBoundary>)
+    expect(screen.getByText('این صفحه کامل بارگیری نشد')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /بارگیری دوباره/ })).toBeTruthy()
+  })
+
   it('can render nothing instead of a message', () => {
     const { container } = render(<ErrorBoundary fallback={null}><Boom /></ErrorBoundary>)
     expect(container.textContent).toBe('')

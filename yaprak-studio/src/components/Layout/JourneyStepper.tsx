@@ -25,14 +25,14 @@ export function JourneyStepper({ step }: { step: number }) {
             <span
               className={cn(
                 'flex size-8 shrink-0 items-center justify-center rounded-full text-label font-bold transition-all duration-500',
-                active && 'bg-brand-gradient text-white shadow-[0_8px_20px_-8px_rgba(87,97,64,0.8)]',
+                active && 'bg-brand-gradient text-white shadow-brand',
                 done && 'bg-leaf-soft text-brand-green ring-1 ring-brand-green/30',
                 !active && !done && 'border border-champagne/60 bg-surface text-text-muted'
               )}
             >
               {done ? <Check className="size-4" strokeWidth={2} aria-hidden /> : toFa(s.n)}
             </span>
-            <span className={cn('whitespace-nowrap text-label transition-colors', active ? 'font-bold text-text-primary' : done ? 'font-semibold text-text-secondary' : 'font-medium text-text-muted')}>
+            <span className={cn('whitespace-nowrap text-label transition-colors', active ? 'font-bold text-text-primary' : done ? 'font-semibold text-text-secondary' : 'font-semibold text-text-muted')}>
               {s.label}
             </span>
           </span>

@@ -4,12 +4,12 @@ import { gsap, useGSAP } from '@/lib/motion'
 import { Eyebrow } from '@/components/Start/Eyebrow'
 
 const ITEMS = [
-  { src: '/images/start/mood-lounge.webp', title: 'گرم و پذیرا', meta: 'راحتی کرم · میز گرد گردو', wide: true },
-  { src: '/images/start/mood-daybed.webp', title: 'مینیمال', meta: 'دی‌بد · کتان سفید', wide: false },
-  { src: '/images/start/mood-lobby.webp', title: 'کلاسیک امروزی', meta: 'چوب گردو · طوسی ملایم', wide: true },
-  { src: '/images/start/mood-sideboard.webp', title: 'رنگ جسور', meta: 'کنسول سبز · نور استودیو', wide: false },
+  { src: '/images/brand/gallery-warm.webp', title: 'گرم و پذیرا', meta: 'مبل ماژولار · پارچهٔ بافت‌دار', wide: true },
+  { src: '/images/brand/gallery-lounge.webp', title: 'خلوت شخصی', meta: 'صندلی راحتی · چوب روشن', wide: false },
+  { src: '/images/brand/onboarding-room.webp', title: 'چیدمان کامل', meta: 'مبل ماژولار · فرش بافته', wide: true },
+  { src: '/images/brand/gallery-chair.webp', title: 'ساده و ماندگار', meta: 'صندلی تک · چوب گردو', wide: false },
   { src: '/images/start/mood-dining.webp', title: 'دور یک میز', meta: 'صندلی طوسی · نور شب', wide: true },
-  { src: '/images/start/mood-lounger.webp', title: 'خلوت شخصی', meta: 'صندلی راحتی · چوب تیره', wide: false },
+  { src: '/images/brand/gallery-evening.webp', title: 'شب‌های آرام', meta: 'مبل ال · پاف گرد', wide: false },
 ]
 
 /**
@@ -45,16 +45,16 @@ export function HorizontalGallery() {
     <section ref={section} aria-labelledby="hg-h" className="flex flex-col justify-center gap-8 overflow-hidden py-4 lg:h-[calc(100vh-80px)]">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-5 sm:px-10 lg:px-16">
         <Eyebrow icon={LampFloor}>الهام بگیرید</Eyebrow>
-        <h2 id="hg-h" className="text-[26px] font-bold leading-[1.5] sm:text-[32px]">حال‌وهوای خانهٔ شما کدام است؟</h2>
+        <h2 id="hg-h" className="text-h1">حال‌وهوای خانهٔ شما کدام است؟</h2>
       </div>
       <div tabIndex={0} role="region" aria-labelledby="hg-h" className="overflow-x-auto scrollbar-none outline-none focus-visible:ring-2 focus-visible:ring-brand-green lg:overflow-visible">
         <div ref={track} className="flex w-max snap-x snap-mandatory gap-4 px-5 sm:gap-6 sm:px-10 lg:snap-none lg:px-16">
           {ITEMS.map((it) => (
-            <figure key={it.src} className={`group relative h-[52vh] max-h-[560px] min-h-[340px] shrink-0 snap-start overflow-hidden rounded-[28px] bg-surface-soft ${it.wide ? 'w-[82vw] sm:w-[620px] lg:w-[min(56vw,820px)]' : 'w-[62vw] sm:w-[380px] lg:w-[min(30vw,420px)]'}`}>
+            <figure key={it.src} className={`group relative h-[52vh] max-h-[560px] min-h-[340px] shrink-0 snap-start overflow-hidden rounded-2xl bg-surface-soft ${it.wide ? 'w-[82vw] sm:w-[620px] lg:w-[min(56vw,820px)]' : 'w-[62vw] sm:w-[380px] lg:w-[min(30vw,420px)]'}`}>
               <img data-hg-img src={it.src} alt="" loading="lazy" className="absolute inset-0 h-full w-[116%] max-w-none object-cover -start-[8%] transition-[filter] duration-700 group-hover:brightness-105" />
               <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/65 to-transparent" />
               <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-6 text-white">
-                <span className="text-[22px] font-bold">{it.title}</span>
+                <span className="text-h2">{it.title}</span>
                 <span className="text-caption text-white/75">{it.meta}</span>
               </figcaption>
             </figure>

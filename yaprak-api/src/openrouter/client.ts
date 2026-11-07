@@ -93,6 +93,8 @@ export interface ChatRequest {
   timeoutMs?: number
   /** Ask the model for one JSON object (used by the room analysis). */
   json?: boolean
+  /** How much a reasoning model may think first; its thinking counts against maxTokens, so a short answer wants 'low'. */
+  reasoning?: 'low' | 'medium' | 'high'
 }
 
 /** One entry of GET /images/models, reduced to what we use. */
@@ -117,6 +119,13 @@ interface RawCapability {
   values?: string[]
   min?: number
   max?: number
+}
+
+/** Node's fetch hides the real reason in `cause` ("ECONNRESET", "ENOTFOUND"...); the panel shows it. */
+function networkReason(e: unknown): string {
+  if (!(e instanceof Error)) return 'network error'
+  const cause = (e as Error & { cause?: { code?: string; message?: string } }).cause
+  return [e.message, cause?.code ?? cause?.message].filter(Boolean).join(': ').slice(0, 200)
 }
 
 const dataUrl = (r: Reference) => `data:${r.mime};base64,${r.data.toString('base64')}`
@@ -156,7 +165,8 @@ export class OpenRouterClient {
       res = await this.doFetch(`${this.base}${path}`, { ...init, signal })
     } catch (e) {
       if (signal?.aborted || (e instanceof Error && (e.name === 'AbortError' || e.name === 'TimeoutError'))) throw new OpenRouterError('TIMEOUT', 'request timed out or was cancelled')
-      throw new OpenRouterError('UNAVAILABLE', e instanceof Error ? e.message : 'network error')
+      // no answer at all (refused, reset, DNS, TLS cut by a filter): the route failed, not OpenRouter
+      throw new OpenRouterError('ROUTE', networkReason(e))
     }
     if (!res.ok) throw await fromResponse(res)
     return res
@@ -216,6 +226,7 @@ export class OpenRouterClient {
       temperature: req.temperature ?? 0.6,
       messages: req.messages,
       ...(req.json ? { response_format: { type: 'json_object' } } : {}),
+      ...(req.reasoning ? { reasoning: { effort: req.reasoning } } : {}),
     })
   }
 
@@ -240,6 +251,7 @@ export class OpenRouterClient {
       max_tokens: req.maxTokens ?? 1200,
       temperature: req.temperature ?? 0.4,
       messages: req.messages,
+      usage: { include: true },
       ...(req.tools.length ? { tools: req.tools, tool_choice: 'auto' } : {}),
     })
     const res = await this.send('/chat/completions', { method: 'POST', headers: this.headers(), body }, withTimeout(req.signal, req.timeoutMs ?? 90_000))

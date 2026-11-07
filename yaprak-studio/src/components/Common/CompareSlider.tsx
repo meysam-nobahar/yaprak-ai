@@ -13,13 +13,15 @@ interface CompareSliderProps extends Omit<HTMLAttributes<HTMLDivElement>, 'child
   /** Pills in the top corners: before on the left, after on the right. */
   beforeLabel?: string
   afterLabel?: string
+  /** Where the pills sit, when something floats over the top of the picture. */
+  labelClassName?: string
 }
 
 /**
  * Before/after comparison: drag (mouse, touch or pen) or use the arrow keys.
  * "Before" is on the physical left and "after" on the right regardless of text direction, like the labels around it.
  */
-export function CompareSlider({ before, after, beforeAlt = 'عکس اصلی اتاق', afterAlt = 'اتاق با مبل جدید', initial = 50, beforeLabel, afterLabel, className, ...rest }: CompareSliderProps) {
+export function CompareSlider({ before, after, beforeAlt = 'عکس اصلی اتاق', afterAlt = 'اتاق با مبل جدید', initial = 50, beforeLabel, afterLabel, labelClassName = 'top-3', className, ...rest }: CompareSliderProps) {
   const root = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState(initial)
   const dragging = useRef(false)
@@ -61,13 +63,13 @@ export function CompareSlider({ before, after, beforeAlt = 'عکس اصلی ات
     >
       <img src={after} alt={afterAlt} draggable={false} className="absolute inset-0 size-full object-cover" />
       <img src={before} alt={beforeAlt} draggable={false} className="absolute inset-0 size-full object-cover" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }} />
-      {beforeLabel && <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-caption font-bold text-text-primary shadow-sm backdrop-blur">{beforeLabel}</span>}
-      {afterLabel && <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-brand-green px-3 py-1 text-caption font-bold text-white shadow-sm">{afterLabel}</span>}
+      {beforeLabel && <span className={cn('pointer-events-none absolute left-3 rounded-full bg-white/90 px-3 py-1 text-caption font-bold text-text-primary shadow-sm backdrop-blur', labelClassName)}>{beforeLabel}</span>}
+      {afterLabel && <span className={cn('pointer-events-none absolute right-3 rounded-full bg-brand-green px-3 py-1 text-caption font-bold text-white shadow-sm', labelClassName)}>{afterLabel}</span>}
       <div className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_16px_rgba(0,0,0,0.25)]" style={{ left: `${pos}%` }} aria-hidden />
       <div
         role="slider"
         tabIndex={0}
-        aria-label="مقایسه‌ی قبل و بعد"
+        aria-label="مقایسهٔ قبل و بعد"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(pos)}

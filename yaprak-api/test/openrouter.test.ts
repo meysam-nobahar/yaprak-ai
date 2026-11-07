@@ -84,9 +84,11 @@ describe('OpenRouterClient images', () => {
     await expect(run(json(429, { error: { code: 429, message: 'slow' } }, { 'retry-after': '3' }))).rejects.toMatchObject({ kind: 'RATE_LIMIT', retryAfterMs: 3000 })
   })
 
-  it('reports a network failure as UNAVAILABLE and an abort as TIMEOUT', async () => {
-    const down = new OpenRouterClient({ apiKey: 'k'.repeat(12), fetchImpl: (async () => { throw new TypeError('fetch failed') }) as unknown as typeof fetch })
-    await expect(down.generateImage({ model: 'm', prompt: 'p', references: [] })).rejects.toMatchObject({ kind: 'UNAVAILABLE' })
+  it('reports a network failure as a ROUTE failure (with the real reason) and an abort as TIMEOUT', async () => {
+    const down = new OpenRouterClient({ apiKey: 'k'.repeat(12), fetchImpl: (async () => { throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET' } }) }) as unknown as typeof fetch })
+    const err = await down.generateImage({ model: 'm', prompt: 'p', references: [] }).catch((e) => e)
+    expect(err).toMatchObject({ kind: 'ROUTE', retryable: true })
+    expect(err.message).toContain('ECONNRESET')
     const aborted = new OpenRouterClient({ apiKey: 'k'.repeat(12), fetchImpl: (async () => { throw new DOMException('aborted', 'AbortError') }) as unknown as typeof fetch })
     await expect(aborted.generateImage({ model: 'm', prompt: 'p', references: [] })).rejects.toMatchObject({ kind: 'TIMEOUT' })
   })
@@ -189,6 +191,25 @@ describe('OpenRouterImageProvider', () => {
     const noKey = fakeOpenRouter({ '/images/models': () => json(200, CAPS), '/images': () => json(401, { error: { code: 401, message: 'bad key' } }) }).client
     await expect(new OpenRouterImageProvider({ client: noKey, model: 'google/gemini-3-pro-image', quality: 'auto', resolution: 'auto' }).generate(req)).rejects.toMatchObject({ code: 'AUTH' })
   })
+
+  it('on a retry asks the fallback model first, and the main model only if the fallback is down', async () => {
+    const used: string[] = []
+    const { client } = fakeOpenRouter({ '/images/models': () => json(200, CAPS), '/images': (c) => { used.push(c.body.model); return json(200, OK_IMAGE) } })
+    const p = new OpenRouterImageProvider({ client, model: 'google/gemini-3-pro-image', fallbackModel: 'openai/gpt-image-2.5-sunburst', quality: 'auto', resolution: 'auto' })
+    expect((await p.generate({ ...req, preferFallback: true })).model).toBe('openai/gpt-image-2.5-sunburst')
+    expect(used).toEqual(['openai/gpt-image-2.5-sunburst'])
+    // without a fallback set, a retry simply asks the main model again
+    const solo = new OpenRouterImageProvider({ client, model: 'google/gemini-3-pro-image', quality: 'auto', resolution: 'auto' })
+    expect((await solo.generate({ ...req, preferFallback: true })).model).toBe('google/gemini-3-pro-image')
+  })
+
+  it('a route failure is retryable but does not switch models (the route, not the model, is the problem)', async () => {
+    const used: string[] = []
+    const { client } = fakeOpenRouter({ '/images/models': () => json(200, CAPS), '/images': (c) => { used.push(c.body.model); return new Response('<html><title>403 Forbidden</title></html>', { status: 403 }) } })
+    const p = new OpenRouterImageProvider({ client, model: 'google/gemini-3-pro-image', fallbackModel: 'openai/gpt-image-2.5-sunburst', quality: 'auto', resolution: 'auto' })
+    await expect(p.generate(req)).rejects.toMatchObject({ code: 'ROUTE', retryable: true })
+    expect(used).toEqual(['google/gemini-3-pro-image'])
+  })
 })
 
 describe('room analysis over OpenRouter', () => {
@@ -216,7 +237,7 @@ describe('settings', () => {
     const ctx = await makeApp()
     const h = await login(ctx)
     const before = (await ctx.app.inject({ method: 'GET', url: '/api/admin/settings', headers: h })).json().openrouter
-    expect(before).toMatchObject({ ready: false, key: { configured: false }, image: { model: 'google/gemini-3-pro-image', fallbackModel: null } })
+    expect(before).toMatchObject({ ready: false, key: { configured: false }, image: { model: 'google/gemini-nano-banana-2.1', fallbackModel: 'google/gemini-3.1-flash-image' } })
     expect(before.catalog.image.length).toBeGreaterThan(3)
     expect((await ctx.app.inject({ method: 'GET', url: '/api/admin/system', headers: h })).json().provider).toMatchObject({ name: 'mock', keyConfigured: false })
 
@@ -239,7 +260,7 @@ describe('settings', () => {
     } as never)
     const view = (await ctx.app.inject({ method: 'GET', url: '/api/admin/settings', headers: h })).json().openrouter
     expect(view.key).toMatchObject({ configured: true, hint: '••••9999' })
-    expect(view.image.model).toBe('google/gemini-3-pro-image') // the old model is not in the curated list
+    expect(view.image.model).toBe('google/gemini-nano-banana-2.1') // the old model is not in the curated list: the default
     await ctx.app.inject({ method: 'PUT', url: '/api/admin/settings', headers: h, payload: { openrouter: { chatModel: 'openai/gpt-6-luna' } } })
     const stored = JSON.stringify(ctx.db.settings.get('main'))
     expect(stored).toContain('sk-or-old-key-9999')

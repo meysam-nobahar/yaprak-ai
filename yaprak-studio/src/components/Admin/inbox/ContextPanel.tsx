@@ -51,7 +51,7 @@ export function ContextPanel({ detail, team, onAssign, onSaveMemory }: Props) {
               {typeof customer.age === 'number' && <Badge variant="secondary" className="h-6 rounded-full px-3 text-caption">{toFa(customer.age)} ساله</Badge>}
               {stage && <Badge variant="secondary" className="h-6 gap-1.5 rounded-full px-3 text-caption"><span className={cn('size-2 rounded-full', stage.dot)} aria-hidden />{stage.label}</Badge>}
             </div>
-            {customer.tags.length > 0 && <ul className="flex flex-wrap gap-1.5">{customer.tags.map((t) => <li key={t} className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] text-text-secondary">{t}</li>)}</ul>}
+            {customer.tags.length > 0 && <ul className="flex flex-wrap gap-1.5">{customer.tags.map((t) => <li key={t} className="rounded-full bg-accent px-2.5 py-0.5 text-caption text-text-secondary">{t}</li>)}</ul>}
             <Link to={`/admin/customers?c=${customer.id}`} className="flex w-fit items-center gap-1.5 text-label font-semibold text-brand-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green">
               باز کردن پرونده <ExternalLink className="size-3.5" aria-hidden />
             </Link>

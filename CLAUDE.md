@@ -1,7 +1,7 @@
 # YAPRAK AI Studio — Project Context for Claude
 
 **Product:** YAPRAK — AI-powered interior furniture design platform  
-**Status:** Phase 1 — Frontend MVP (React + Tailwind + Abar)  
+**Status:** Phase 1 — Frontend MVP (React + Tailwind + Yekan Bakh)  
 **Updated:** 2026-10-02
 
 ---
@@ -10,11 +10,16 @@
 
 - **Language:** Persian (فارسی) — RTL-first  
 - **Framework:** React 19 + TypeScript + Vite  
-- **Styling:** Tailwind CSS v4 (CSS-first: tokens live in `@theme` in `src/index.css`, there is no tailwind.config.js) + Abar font  
+- **Styling:** Tailwind CSS v4 (CSS-first: tokens live in `@theme` in `src/index.css`, there is no tailwind.config.js) + Yekan Bakh font  
 - **Spacing:** standard 4px Tailwind scale (`p-4` = 16px); design grid values are multiples of 4  
 - **UI kit:** shadcn/ui (radix, RTL) in `src/components/ui/`, mapped to YAPRAK tokens via `:root` vars; `src/components/Common/` are thin wrappers  
-- **Motion:** GSAP + `@gsap/react` via `src/lib/motion.ts` (`usePageEnter`, `popOnce`, `tweenWidth`); always respects `prefers-reduced-motion`  
-- **Responsive:** mobile-first; journey pages go two-column from `lg` (1024px, `useIsDesktop`); cards use container queries; the primary CTA sits in `ActionBar` (bar on phones, floating pill on tablets, inline on desktop); inside the journey the phone bottom menu is hidden  
+- **Motion:** gestures use springs from `src/lib/spring.ts` (interruptible, keep velocity); CSS uses `--ease-spring` (default) and `--ease-bounce` (only after a gesture); everything pressable gets `.press`; GSAP via `src/lib/motion.ts` only for small entrances; always respects `prefers-reduced-motion`
+- **Journey:** one continuous "live stage". The room photo carries `.room-stage` on every step and morphs between routes (View Transitions via `useFlowNavigate` from `src/lib/flowNav.ts`; only one `.room-stage` per page). Steps use `CustomerShell variant="flow"`. The furniture pin is `components/Flow/SpotLayer.tsx`
+- **Sheets:** `ui/dialog.tsx` is a draggable bottom sheet on phones and a centred dialog from `sm`; photos open in `Common/PhotoViewer.tsx`  
+- **Guides:** `components/Flow/Coach.tsx` teaches each screen on the screen itself (spotlight on the real element marked `data-coach`, an animated finger, interactive steps that advance when done). Each screen's guide opens once; the header's help button replays it. A new screen or a moved control needs its steps checked
+- **Old browsers:** `build/legacyGate.ts` tests the browser in `index.html`: Safari 16.4+, Chrome 111+ and Firefox 113+ get the modern files; anything older gets ES5 files (`@vitejs/plugin-legacy`), a flattened stylesheet without `@layer`, and the shims in `src/lib/legacyShims.ts`. A browser that still fails sees a Persian message, not a white page
+- **PWA:** installable (`public/manifest.webmanifest`, `public/sw.js`, icons in `public/icons/`); install offer via `src/lib/pwa.ts` + `Common/InstallApp.tsx`; the service worker never touches `/api` or `/files`  
+- **Responsive:** mobile-first; journey pages go two-column from `lg` (1024px, `useIsDesktop`); cards use container queries; the primary CTA sits in `ActionBar` (bar on phones, floating pill on tablets and small laptops, inline from `xl` 1280px); inside the journey the phone bottom menu is hidden  
 - **State:** Zustand (lightweight)  
 - **Routing:** React Router v7 (routes lazy-loaded)  
 - **Validation:** Zod  
@@ -132,22 +137,25 @@ npm run lint
 See full system at root `ROADMAP.md` — key points:
 
 **Colors:**
-- Brand green = the green of the logo (`#A2AA83`); its deep tone `#6B7650` carries white text (primary action), gradient `bg-brand-gradient` / `text-brand-gradient`; champagne `#C9A974` for seams and ornaments
-- Canvas: `#FBFAF7` (page background)
+- Luxury and minimal, Apple-inspired: graphite actions matching the near-black logo, white surfaces, a quiet bronze for the smallest highlights; colour comes from the photographs. The scales keep their old names: `olive-50..900` is graphite (`brand-green` = `olive-600` `#2C2C2E`, carries white text), `brass-50..700` is bronze. Behind a screen there is only a trace of the customer's room (`Flow/RoomAmbient.tsx`, a 90% veil; sheets are `room-sheet`): felt, not seen. The owner rejected cream, green washes, green+orange gradients and a stronger room tint, so keep it restrained. The logo stays `logo-ink` / `logo-sage` (`#9EA583`)
+- Canvas: `#F5F5F7` (page background)
 - Surface: `#FFFFFF` (cards)
-- Text: `#191C18` (primary), `#80857D` (muted)
+- Text: `#1D1D1F` (primary), `#56565B` (muted)
+- Logo: `Common/Logo.tsx` is an inline vector; default near-black on light surfaces, `tone="light"` sage on dark ones. Files in `public/images/` (`logo.svg`, `logo-sage.svg`, `.webp`, `.png`)
 
 **Typography:**
-- Font: **Abar** (variable, one file `public/fonts/abar/Abar-VF.woff2`: weight 100-950, contrast axis CNTR 0-100). Low contrast (CNTR 0) everywhere; body weight 450 (never thinner), headings bold 700. Licensed from fontiran.com; the full package lives in `abar pro v2/` and is git-ignored
-- H1: 32px / 700
-- Body: 14px / 400
-- Label: 13px / 600
+- Font: **Yekan Bakh** (static cuts in `public/fonts/yekan-bakh/`: 400 reading text, 600 labels and buttons, 700 headings, 800 display; these four weights only; `font-medium` is not used). The package's variable file is not used: its weight axis is not CSS's (its Bold sits at 600). Never letter-space Persian. Licensed from fontiran.com
+- Scale in `@theme`: `text-display` 28-44/800, `text-h1` 26-36/700, `text-h2` 22-28/700, `text-h3` 18-21/700
+- `text-body-lg` 17/400, `text-body` 15/400, `text-btn` 15/600
+- `text-label` 14/600, `text-caption` 13/400, `text-micro` 12/600; nothing smaller on screen (the A5 quote sheet has its own print sizes)
 
 **Components:**
-- All buttons 48px height, 12px radius
-- Cards 16px radius, white surface, subtle border
+- All buttons are pills (`rounded-full`), 48px height
+- Cards 16px radius, white surface, `shadow-raised`
 - Inputs 48px height
 - Glass: Only on modals, toolbars, overlays — `rgba(255,255,255,.66)` + `blur(18px)`
+
+**Customer copy voice:** «شما», warm and respectful, short concrete sentences about home and furniture; «تصویر» for the generated picture; «پارچهٔ» never «پارچه‌ی», «سؤال» never «سوال»; buttons say what you get ("دیدن در اتاق من")
 
 **Spacing:** 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96  
 **Radii:** 12, 14, 16, 20, 24, 999
@@ -179,7 +187,7 @@ See full system at root `ROADMAP.md` — key points:
 
 ### Debug a Style Issue
 - Check if component is using `cn()` utility correctly
-- Verify Abar is loading (check browser DevTools > Fonts)
+- Verify Yekan Bakh is loading (check browser DevTools > Fonts)
 - Check Tailwind config for color/radius definition
 - Ensure not using bare Tailwind classes without MASTER tokens
 
@@ -193,7 +201,7 @@ See full system at root `ROADMAP.md` — key points:
 - Create nested cards (one card per level)
 - Add glass to regular cards (glass only for overlays)
 - Use purple/blue AI tropes
-- Mix serif + sans-serif fonts (Abar only, no fallbacks to system fonts for Persian text)
+- Mix serif + sans-serif fonts (Yekan Bakh only, no fallbacks to system fonts for Persian text)
 - Leave TODO: comments for backend (all services mocked)
 
 ✅ **DO:**
@@ -235,7 +243,7 @@ git init
 npm install react-router-dom tailwindcss postcss zustand zod axios lucide-react
 ```
 
-Then proceed to checkpoint 1A-2 (Abar fonts + tokens).
+Then proceed to checkpoint 1A-2 (fonts + tokens).
 
 ---
 
@@ -253,3 +261,14 @@ If uncertain about:
 **Last Updated:** 2026-10-02  
 **Status:** Phase 1 Ready to Start  
 **Owner:** YAPRAK Product Team
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
