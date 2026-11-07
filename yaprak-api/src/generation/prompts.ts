@@ -5,7 +5,7 @@ import type { GenerationSnapshot, RoomProfileHint } from '../contracts'
 import { sanitizeNotes } from '../lib/sanitize'
 
 /** Bump on ANY wording change of the built-in template so results can be compared per prompt version. */
-export const PROMPT_VERSION = 'v3.0.0'
+export const PROMPT_VERSION = 'v3.1.0'
 
 export type ImageRole = 'room' | 'product' | 'fabric' | 'guide'
 
@@ -38,21 +38,21 @@ export interface BuiltPrompt {
  * Admins can edit it; {{placeholders}} are filled per request. The built-in one is photo-first: the reference photos
  * carry the design and only the true size is said in words (written descriptions that disagreed with a photo, such as
  * the side of a chaise, misled the model). {{model_details}}, {{category_block}} and {{room_analysis}} stay available
- * for an edited template.
+ * for an edited template. {{room_analysis}} is filled when the room was measured: its SCALE PLAN keeps the size true.
  */
 export const DEFAULT_TEMPLATE = `Image 1 is a photo of a customer's room. Put the {{category}} "{{product_name}}" from the reference photos into it, where a professional interior designer would place it, so the result looks like a real photograph taken after the furniture was delivered.
 
 ATTACHED IMAGES (in this exact order)
 {{image_list}}
 
-THE PIECE
+{{room_analysis}}THE PIECE
 {{product_line}}. Upholstery: the fabric {{fabric_line}}.
 
 HOW TO EDIT
 1. Keep image 1 exactly as it is outside the new piece and the furniture that rule 2 removes: walls, floor, windows, curtains, rugs, plants, lamps, art, the camera angle, the framing and the aspect ratio.
 2. {{existing_rule}}
 3. Build the piece exactly as in its reference photos: shape, proportions, cushions, arms, legs, and the side its chaise is on as the photos show it. Never mirror it or turn it into a generic piece.
-4. Give it its true real-world size{{size_cue}}: a door is about 205 cm high, a ceiling about 260 cm.
+4. Give it its true real-world size{{size_cue}}: a door is about 205 cm high, a ceiling about 260 cm. When a SCALE PLAN is given above, follow it exactly; never enlarge or shrink the piece to fill a space.
 5. Apply the fabric from the close-up on every upholstered surface at a realistic weave scale, following seams and cushions; legs and frame keep the materials of the reference photos.
 6. Photorealistic, with the room's own light and soft contact shadows; it stands on the floor. One image with the same framing as image 1; no text, borders, collages or before/after layouts.
 

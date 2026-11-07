@@ -84,7 +84,7 @@ describe('generation flow', () => {
     const done = (await app.inject({ method: 'GET', url: `/api/generations/${job.id}`, headers: CLIENT })).json()
     expect(done.status).toBe('succeeded')
     expect(done.progress).toBe(100)
-    expect(done.result.promptVersion).toBe('v3.0.0')
+    expect(done.result.promptVersion).toBe('v3.1.0')
     expect(done.result.model).toBe('mock-compositor')
     const img = await app.inject(done.result.imageUrl)
     expect(img.statusCode).toBe(200)

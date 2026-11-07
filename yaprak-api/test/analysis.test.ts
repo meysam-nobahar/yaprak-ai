@@ -22,6 +22,13 @@ describe('room measurement', () => {
     expect(text).toContain('41% of an interior door')
   })
 
+  it('keeps the true size but suggests no other place when the customer tapped the spot, and follows their answer about the old sofa', () => {
+    const text = describeScene(parseScene(RAW)!, { name: 'Toya', dimensions: { width: 285, depth: 167, height: 85 } }, 'none', { spotChosen: true })
+    expect(text).toContain('SCALE PLAN: the real sofa is 285 cm wide')
+    expect(text).not.toContain('Best spot')
+    expect(text).not.toContain('REMOVED')
+  })
+
   it('never shrinks a sofa that is wider than the free wall', () => {
     const scene = parseScene(RAW)!
     scene.bestSpot.wallWidthCm = 200

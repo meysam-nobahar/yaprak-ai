@@ -70,7 +70,7 @@ describe('admin prompt preview endpoint', () => {
     expect(body).toHaveProperty('characters')
     // Product name is in Persian: چیلان
     expect(body.text).toContain('چیلان')
-    expect(body.version).toBe('v3.0.0')
+    expect(body.version).toBe('v3.1.0')
     expect(body.characters).toBeGreaterThan(400)
   })
 

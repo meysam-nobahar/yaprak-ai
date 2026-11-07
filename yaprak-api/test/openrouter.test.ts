@@ -237,7 +237,7 @@ describe('settings', () => {
     const ctx = await makeApp()
     const h = await login(ctx)
     const before = (await ctx.app.inject({ method: 'GET', url: '/api/admin/settings', headers: h })).json().openrouter
-    expect(before).toMatchObject({ ready: false, key: { configured: false }, image: { model: 'google/gemini-nano-banana-2.1', fallbackModel: 'google/gemini-3.1-flash-image' } })
+    expect(before).toMatchObject({ ready: false, key: { configured: false }, image: { model: 'google/gemini-nano-banana-2.1', fallbackModel: null } })
     expect(before.catalog.image.length).toBeGreaterThan(3)
     expect((await ctx.app.inject({ method: 'GET', url: '/api/admin/system', headers: h })).json().provider).toMatchObject({ name: 'mock', keyConfigured: false })
 

@@ -240,9 +240,9 @@
     "semantic_hash": ""
   },
   "yaprak-api/src/generation/analysis.ts": {
-    "mtime": 1793784563.7446287,
-    "seen": 1793785370.188041,
-    "ast_hash": "293e2f65ac3c7ec999f8319a99a908d6",
+    "mtime": 1794070943.6886811,
+    "seen": 1794071255.9125383,
+    "ast_hash": "7e8b41e8753e8d66e31477b82ef4aff6",
     "semantic_hash": ""
   },
   "yaprak-api/src/generation/messages.ts": {
@@ -252,9 +252,9 @@
     "semantic_hash": ""
   },
   "yaprak-api/src/generation/prompts.ts": {
-    "mtime": 1793788636.8325863,
-    "seen": 1793790442.668927,
-    "ast_hash": "e7a44165b81b3e16aca804b29f09f428",
+    "mtime": 1794070943.690327,
+    "seen": 1794071255.9125485,
+    "ast_hash": "ef8d90fac01fa23ae7810d2266cd8e4a",
     "semantic_hash": ""
   },
   "yaprak-api/src/generation/providers/index.ts": {
@@ -276,9 +276,9 @@
     "semantic_hash": "af88fb56eea5e87c0520833fc5e00fa7"
   },
   "yaprak-api/src/generation/service.ts": {
-    "mtime": 1793791360.1562119,
-    "seen": 1793792219.163439,
-    "ast_hash": "c9fccbfe7f22867ec100be36c11b1b58",
+    "mtime": 1794070943.6837828,
+    "seen": 1794071255.9125693,
+    "ast_hash": "b1f7f48fb76b4d285f8f1267baf7ea04",
     "semantic_hash": ""
   },
   "yaprak-api/src/index.ts": {
@@ -348,9 +348,9 @@
     "semantic_hash": "1e3a31ebdeaea867b5997f1f21a6d82e"
   },
   "yaprak-api/src/openrouter/catalog.ts": {
-    "mtime": 1793789105.5717654,
-    "seen": 1793790442.6689994,
-    "ast_hash": "f2cda11462bc16183d51104930ec3ff1",
+    "mtime": 1794070943.672315,
+    "seen": 1794071255.9126265,
+    "ast_hash": "28467de5dae0edc43bac483bf7e963e0",
     "semantic_hash": ""
   },
   "yaprak-api/src/openrouter/chat.ts": {
@@ -612,9 +612,9 @@
     "semantic_hash": "4bd75b8c70daa763e949b4a7022e41ca"
   },
   "yaprak-api/src/settings/index.ts": {
-    "mtime": 1793789105.5717654,
-    "seen": 1793790442.669174,
-    "ast_hash": "e9da2419d2d46348729cc831ec4e00f6",
+    "mtime": 1794070943.6679442,
+    "seen": 1794071255.9128158,
+    "ast_hash": "abfcc2c4ff20a84ed0e8283edb87dcda",
     "semantic_hash": ""
   },
   "yaprak-api/src/sms/mobile.ts": {
@@ -678,9 +678,9 @@
     "semantic_hash": "93b941122ff6e0147c1debd0a4898de8"
   },
   "yaprak-api/test/admin-models.test.ts": {
-    "mtime": 1793788859.626331,
-    "seen": 1793790442.6692207,
-    "ast_hash": "3ab552152a07013ca28c3904a1dab41b",
+    "mtime": 1794071069.373639,
+    "seen": 1794071255.9128616,
+    "ast_hash": "625eae4d0ac89bd51d59caef950697ca",
     "semantic_hash": ""
   },
   "yaprak-api/test/adminbot.test.ts": {
@@ -690,15 +690,15 @@
     "semantic_hash": ""
   },
   "yaprak-api/test/analysis.test.ts": {
-    "mtime": 1793788859.627807,
-    "seen": 1793790442.6692278,
-    "ast_hash": "fe11f91124cb96a6cd56dd619555e3de",
+    "mtime": 1794071167.5327485,
+    "seen": 1794071255.9128695,
+    "ast_hash": "aeb9bad113748856e4128575c7b2891c",
     "semantic_hash": ""
   },
   "yaprak-api/test/api.test.ts": {
-    "mtime": 1793788859.627807,
-    "seen": 1793790442.669232,
-    "ast_hash": "da7973fb01fa536e4633f93d221a1b40",
+    "mtime": 1794071069.3746736,
+    "seen": 1794071255.9128733,
+    "ast_hash": "a7c826a778fa4bb48f16f6316242ee91",
     "semantic_hash": ""
   },
   "yaprak-api/test/assistant.test.ts": {
@@ -774,9 +774,9 @@
     "semantic_hash": "192bcec6e44d48435e9f09411ccbf72d"
   },
   "yaprak-api/test/openrouter.test.ts": {
-    "mtime": 1793789161.4955318,
-    "seen": 1793790442.669282,
-    "ast_hash": "3981e0c48376740a6d46942ce571345b",
+    "mtime": 1794071075.5000522,
+    "seen": 1794071255.9129264,
+    "ast_hash": "53bf6a59d8c37c56304c90c01faac6bc",
     "semantic_hash": ""
   },
   "yaprak-api/test/ops.test.ts": {
@@ -828,9 +828,9 @@
     "semantic_hash": "a869031c4e131fdd6eaebcc0ec4df85d"
   },
   "yaprak-api/test/settings.test.ts": {
-    "mtime": 1793789105.5730054,
-    "seen": 1793790442.6693158,
-    "ast_hash": "c4da9a025d9cb65ebf7e764dc4f7348b",
+    "mtime": 1794071069.3672328,
+    "seen": 1794071255.9129713,
+    "ast_hash": "8ec76e6a0be441a9c193b8d082c28c4a",
     "semantic_hash": ""
   },
   "yaprak-api/test/startchat.test.ts": {
@@ -1404,9 +1404,9 @@
     "semantic_hash": "add61c15c81ef398bd6355a0a35874e9"
   },
   "yaprak-studio/src/components/Customer/GenerationOverlay.tsx": {
-    "mtime": 1793967934.08426,
-    "seen": 1793968383.0278606,
-    "ast_hash": "bfba9a705bed49137f7d1da5f6d20f70",
+    "mtime": 1793968511.3162203,
+    "seen": 1794071255.9133828,
+    "ast_hash": "6b01f09a38ec0dd29fef5434e7e33a0a",
     "semantic_hash": ""
   },
   "yaprak-studio/src/components/Customer/NumberInput.tsx": {
@@ -2232,9 +2232,9 @@
     "semantic_hash": ""
   },
   "yaprak-studio/src/pages/customer/StudioPage.tsx": {
-    "mtime": 1793968094.825134,
-    "seen": 1793968383.0287268,
-    "ast_hash": "d22533a096033df8a1737e57f423bf3d",
+    "mtime": 1793968511.3217754,
+    "seen": 1794071255.914039,
+    "ast_hash": "a529e2fa0a8f8f8d684e614271903449",
     "semantic_hash": ""
   },
   "yaprak-studio/src/pages/customer/UploadRoomPage.tsx": {
@@ -2448,9 +2448,9 @@
     "semantic_hash": ""
   },
   "yaprak-studio/src/styles/tokens.ts": {
-    "mtime": 1793968094.497672,
-    "seen": 1793968383.028886,
-    "ast_hash": "4e6e09ab730900611980154b1cea1d48",
+    "mtime": 1793968511.3217754,
+    "seen": 1794071255.9141943,
+    "ast_hash": "36e975a253307589ae6c525d6e2652de",
     "semantic_hash": ""
   },
   "yaprak-studio/src/test/catalogBrowser.test.tsx": {
@@ -2634,9 +2634,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1793968293.071258,
-    "seen": 1793968383.0290697,
-    "ast_hash": "55374ce0dd78582cc540504d8963bcc2",
+    "mtime": 1793968511.3237865,
+    "seen": 1794071255.9143322,
+    "ast_hash": "b27b08d8409a58db5d2a7b8605de33a0",
     "semantic_hash": ""
   },
   "DEPLOY.md": {
@@ -4518,9 +4518,9 @@
     "semantic_hash": ""
   },
   "yaprak-api/test/steps.test.ts": {
-    "mtime": 1793791402.2603674,
-    "seen": 1793792219.1636987,
-    "ast_hash": "0eb3a37dc57fd373bdc7499046164b16",
+    "mtime": 1794071069.3757398,
+    "seen": 1794071255.9129794,
+    "ast_hash": "21951571eabef03945ce60408f48af68",
     "semantic_hash": ""
   },
   "yaprak-studio/src/components/Customer/ScenePanel.tsx": {
@@ -5070,9 +5070,15 @@
     "semantic_hash": ""
   },
   "yaprak-studio/src/components/Flow/RoomAmbient.tsx": {
-    "mtime": 1793968094.4986775,
-    "seen": 1793968383.0279367,
-    "ast_hash": "2ccd866353956e4860c650b8b6f1872c",
+    "mtime": 1793968511.3162203,
+    "seen": 1794071255.913442,
+    "ast_hash": "3e30d10a5fd320d8cf77e88ce5b8123b",
+    "semantic_hash": ""
+  },
+  "docs/RELEASE_NOTES_v2.0.0.md": {
+    "mtime": 1794067193.160391,
+    "seen": 1794071255.9143786,
+    "ast_hash": "96d9d6b29ededb16a4a578726ba26435",
     "semantic_hash": ""
   },
   "yaprak-api/package-lock.json": {

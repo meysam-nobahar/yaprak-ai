@@ -44,8 +44,6 @@ export const CHAT_MODELS: readonly ChatModelEntry[] = [
 
 /** Measured on the same rooms (2026-11): as faithful as Pro when it does one step at a time, a third of the price, two to three times faster. */
 export const DEFAULT_IMAGE_MODEL = 'google/gemini-nano-banana-2.1'
-/** Tried when the main model is unavailable or returns no picture. */
-export const DEFAULT_IMAGE_FALLBACK = 'google/gemini-3.1-flash-image'
 export const DEFAULT_CHAT_MODEL = 'google/gemini-3.8-flash'
 export const DEFAULT_CHAT_FALLBACK = 'openai/gpt-6-luna'
 export const DEFAULT_ANALYSIS_MODEL = 'google/gemini-3.8-flash'
