@@ -25,8 +25,8 @@ const SPEAK_KEY = 'yaprak-speak-replies'
 const readSpeak = () => { try { return localStorage.getItem(SPEAK_KEY) === '1' } catch { return false } }
 
 const ERRORS: Record<string, string> = {
-  'not-allowed': 'اجازه‌ی میکروفون داده نشده است.',
-  'service-not-allowed': 'اجازه‌ی میکروفون داده نشده است.',
+  'not-allowed': 'اجازهٔ میکروفون داده نشده است.',
+  'service-not-allowed': 'اجازهٔ میکروفون داده نشده است.',
   'no-speech': 'صدایی شنیده نشد. دوباره امتحان کنید.',
   'audio-capture': 'میکروفون پیدا نشد.',
   network: 'تشخیص گفتار به اینترنت نیاز دارد و در دسترس نیست.',

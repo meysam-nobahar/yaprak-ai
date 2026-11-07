@@ -175,7 +175,7 @@ export function ProductsPage() {
               <ProductImage src={productCover(p)} className="size-16 shrink-0 rounded-sm" />
               <span className="flex min-w-0 flex-col gap-1">
                 <span className="truncate text-body font-bold">{p.name}</span>
-                <span className="text-caption text-text-muted"><bdi dir="ltr">{p.sku}</bdi> · {categoryName(p)}</span>
+                <span className="text-caption text-text-muted"><bdi dir="ltr">{p.sku}</bdi>{p.categoryId && categories.some((c) => c.id === p.categoryId) ? <> · {categoryName(p)}</> : <span className="text-warning-strong"> · بدون دسته</span>}</span>
                 <ToneBadge tone={STATUS_TONE[p.status]} className="w-fit">{STATUS_LABEL[p.status]}</ToneBadge>
               </span>
             </button>

@@ -84,7 +84,7 @@ describe('generation flow', () => {
     const done = (await app.inject({ method: 'GET', url: `/api/generations/${job.id}`, headers: CLIENT })).json()
     expect(done.status).toBe('succeeded')
     expect(done.progress).toBe(100)
-    expect(done.result.promptVersion).toBe('v2.2.0')
+    expect(done.result.promptVersion).toBe('v3.0.0')
     expect(done.result.model).toBe('mock-compositor')
     const img = await app.inject(done.result.imageUrl)
     expect(img.statusCode).toBe(200)
@@ -188,6 +188,35 @@ describe('provider failures', () => {
     expect(done.error.code).toBe('UNAVAILABLE')
     expect(done.error.message).toContain('دوباره')
     expect(done.error.message).not.toContain('b')
+  })
+
+  it('logs each failed attempt for the team, keeps it from the customer, and tries the fallback model on the retry', async () => {
+    const seen: (boolean | undefined)[] = []
+    const fail = [new ProviderError('ROUTE', 'fetch failed: ECONNRESET'), new ProviderError('TIMEOUT', 'request timed out')]
+    const provider: ImageProvider = { name: 'log', async generate(req) { seen.push(req.preferFallback); throw fail.shift()! } }
+    const { app, jobs, db } = await makeApp({ provider })
+    const up = (await upload(app)).json()
+    const job = (await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-8541' })).json()
+    await jobs.idle()
+    expect(seen).toEqual([false, true])
+    const stored = db.generations.get(job.id)!
+    expect(stored.attemptErrors?.map((e) => e.code)).toEqual(['ROUTE', 'TIMEOUT'])
+    expect(stored.error?.detail).toContain('1: ROUTE (fetch failed: ECONNRESET)')
+    const pub = (await app.inject({ method: 'GET', url: `/api/generations/${job.id}`, headers: CLIENT })).json()
+    expect(pub.attemptErrors).toBeUndefined()
+    expect(pub.error).toEqual({ code: 'TIMEOUT', message: expect.any(String) })
+  })
+
+  it('stops retrying when the time budget would run out, so the customer hears the end before their page gives up', async () => {
+    const provider = new FlakyProvider([new ProviderError('UNAVAILABLE', 'a'), new ProviderError('UNAVAILABLE', 'b')], await roomJpeg())
+    // a budget below one attempt's minimum: no second attempt
+    const { app, jobs } = await makeApp({ provider, config: { GENERATION_BUDGET_MS: '20000' } })
+    const up = (await upload(app)).json()
+    const job = (await gen(app, { roomPhotoId: up.id, productId: 'prd-chilan', fabricId: 'fab-8541' })).json()
+    await jobs.idle()
+    const done = (await app.inject({ method: 'GET', url: `/api/generations/${job.id}`, headers: CLIENT })).json()
+    expect(done.status).toBe('failed')
+    expect(provider.calls).toBe(1)
   })
 
   it('does not retry a safety block', async () => {
@@ -300,8 +329,13 @@ describe('serving the website from the API (single-container deploy)', () => {
     mkdirSync(join(dir, 'assets'))
     writeFileSync(join(dir, 'assets', 'a.js'), 'x=1')
     const { app } = await makeApp({ config: { WEB_DIR: dir } })
-    expect((await app.inject('/')).body).toContain('app')
-    expect((await app.inject('/assets/a.js')).body).toBe('x=1')
+    const home = await app.inject('/')
+    expect(home.body).toContain('app')
+    // a new release must reach phones at once: the page is revalidated, hashed build files are kept for a year
+    expect(home.headers['cache-control']).toBe('no-cache')
+    const asset = await app.inject('/assets/a.js')
+    expect(asset.body).toBe('x=1')
+    expect(asset.headers['cache-control']).toContain('immutable')
     expect((await app.inject('/admin/settings')).body).toContain('app')
     const missingApi = await app.inject('/api/nope')
     expect(missingApi.statusCode).toBe(404)

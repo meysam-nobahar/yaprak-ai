@@ -84,7 +84,7 @@ export function PromptHistory({ onRestored }: { onRestored: () => void }) {
           <DialogDescription>
             {compare && <>نسخهٔ <bdi dir="ltr">{compare.row.version}</bdi> ({when(compare.row.at)}) در برابر نسخهٔ فعال. {changed === 0 ? 'تفاوتی نیست.' : <>خط‌های قرمز در نسخهٔ قدیمی بوده و حذف شده‌اند، خط‌های سبز بعداً اضافه شده‌اند ({toFa(changed)} خط تفاوت).</>}</>}
           </DialogDescription>
-          <pre dir="ltr" className="max-h-[55dvh] overflow-auto rounded-sm bg-surface-soft p-0 text-start font-mono text-[12.5px] leading-relaxed">
+          <pre dir="ltr" className="max-h-[55dvh] overflow-auto rounded-sm bg-surface-soft p-0 text-start font-mono text-caption leading-relaxed">
             {diff.map((d, i) => (
               <span key={i} className={cn('block whitespace-pre-wrap px-3 py-0.5', d.kind === 'add' && 'bg-success/15', d.kind === 'del' && 'bg-error/15 line-through decoration-error/40')}>
                 {d.kind === 'add' ? '+ ' : d.kind === 'del' ? '− ' : '  '}{d.text || ' '}

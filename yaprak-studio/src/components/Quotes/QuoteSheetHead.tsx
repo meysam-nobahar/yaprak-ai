@@ -11,8 +11,8 @@ export function Fact({ label, value, ltr }: { label: string; value?: string | nu
   if (!value) return null
   return (
     <div className="flex gap-1.5">
-      <dt className="shrink-0 text-[#80857D]">{label}:</dt>
-      <dd className={cn('min-w-0 break-words font-medium', ltr && 'w-fit')} dir={ltr ? 'ltr' : undefined}>{value}</dd>
+      <dt className="shrink-0 text-text-muted">{label}:</dt>
+      <dd className={cn('min-w-0 break-words font-semibold', ltr && 'w-fit')} dir={ltr ? 'ltr' : undefined}>{value}</dd>
     </div>
   )
 }
@@ -20,7 +20,7 @@ export function Fact({ label, value, ltr }: { label: string; value?: string | nu
 export function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <span className="text-[#80857D]">{label}</span>
+      <span className="text-text-muted">{label}</span>
       <bdi dir="ltr" className="font-semibold">{value}</bdi>
     </div>
   )
@@ -30,26 +30,26 @@ export function Row({ label, value }: { label: string; value: string }) {
 export function SheetHeader({ quote, template: t }: { quote: QuoteSheetData; template: QuoteTemplate }) {
   const invoice = quote.invoice
   return (
-    <header className="flex items-start justify-between gap-4 border-b-2 border-[#1F3D2E] pb-3">
+    <header className="flex items-start justify-between gap-4 border-b-2 border-ink pb-3">
       <div className="flex items-center gap-3">
         <img src={t.brand.logo || '/images/logo.webp'} alt={t.brand.title} className="h-12 w-auto max-w-[40mm] object-contain" />
-        <span className="text-[10px] text-[#80857D]">{t.brand.subtitle}</span>
+        <span className="text-[10px] text-text-muted">{t.brand.subtitle}</span>
       </div>
       <div className="flex flex-col items-end gap-1">
-        <h2 className="text-[17px] font-extrabold leading-tight text-[#1F3D2E]">{docTitle(quote)}</h2>
+        <h2 className="text-[17px] font-extrabold leading-tight text-ink">{docTitle(quote)}</h2>
         <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-[10.5px]">
-          <dt className="text-[#80857D]">{invoice ? 'شمارهٔ فاکتور' : 'شماره'}</dt>
+          <dt className="text-text-muted">{invoice ? 'شمارهٔ فاکتور' : 'شماره'}</dt>
           <dd className="font-bold" dir="ltr">{toFa(invoice?.number ?? quote.number)}</dd>
-          <dt className="text-[#80857D]">تاریخ صدور</dt>
+          <dt className="text-text-muted">تاریخ صدور</dt>
           <dd className="font-semibold">{dateFa(invoice?.at ?? quote.issuedAt)}</dd>
           {invoice ? (
             <>
-              <dt className="text-[#80857D]">بر اساس پیش‌فاکتور</dt>
+              <dt className="text-text-muted">بر اساس پیش‌فاکتور</dt>
               <dd className="font-semibold" dir="ltr">{toFa(quote.number)}</dd>
             </>
           ) : (
             <>
-              <dt className="text-[#80857D]">اعتبار تا</dt>
+              <dt className="text-text-muted">اعتبار تا</dt>
               <dd className="font-semibold">{dateFa(quote.validUntil)}</dd>
             </>
           )}
@@ -64,8 +64,8 @@ export function Parties({ quote, template: t }: { quote: QuoteSheetData; templat
   const b = quote.buyer
   return (
     <section className="grid grid-cols-2 gap-2.5 text-[10px]" aria-label="مشخصات طرفین">
-      <div className="flex flex-col gap-1 rounded-[6px] bg-[#F6F4EE] p-2.5">
-        <span className="text-[10.5px] font-bold text-[#1F3D2E]">مشخصات فروشنده</span>
+      <div className="flex flex-col gap-1 rounded-[6px] bg-surface-soft p-2.5">
+        <span className="text-[10.5px] font-bold text-ink">مشخصات فروشنده</span>
         <span className="text-[12px] font-bold">{t.seller.name}</span>
         <dl className="flex flex-col gap-0.5">
           <Fact label="شناسهٔ ملی" value={t.seller.nationalId && toFa(t.seller.nationalId)} />
@@ -76,8 +76,8 @@ export function Parties({ quote, template: t }: { quote: QuoteSheetData; templat
           <Fact label="تلفن" value={t.seller.phone && toFa(t.seller.phone)} ltr />
         </dl>
       </div>
-      <div className="flex flex-col gap-1 rounded-[6px] bg-[#F6F4EE] p-2.5">
-        <span className="text-[10.5px] font-bold text-[#1F3D2E]">مشخصات خریدار</span>
+      <div className="flex flex-col gap-1 rounded-[6px] bg-surface-soft p-2.5">
+        <span className="text-[10.5px] font-bold text-ink">مشخصات خریدار</span>
         <span className="text-[12px] font-bold">{quote.customer.name}</span>
         <dl className="flex flex-col gap-0.5">
           <Fact label="کد ملی / شناسهٔ ملی" value={b?.nationalId && toFa(b.nationalId)} />
@@ -112,7 +112,7 @@ export function Totals({ quote }: { quote: QuoteSheetData }) {
           </>
         )}
         {quote.vat.enabled && <Row label={`مالیات بر ارزش افزوده (${toFa(quote.vat.rate)}٪)`} value={formatToman(quote.totals.vat)} />}
-        <div className="mt-1 flex items-center justify-between rounded-[6px] bg-[#1F3D2E] px-3 py-2 text-white">
+        <div className="mt-1 flex items-center justify-between rounded-[6px] bg-ink px-3 py-2 text-white">
           <span className="font-semibold">{invoice ? 'جمع نهایی فاکتور' : 'مبلغ قابل پرداخت'}</span>
           <span className="text-[13px] font-bold">{formatToman(quote.totals.total)} <small className="text-[9px] font-normal">تومان</small></span>
         </div>
@@ -131,10 +131,10 @@ export function Totals({ quote }: { quote: QuoteSheetData }) {
 export function stampOf(quote: QuoteSheetData): { text: string; color: string } | null {
   const pay = quote.payment
   const settled = Boolean(quote.invoice && pay && quote.totals.total > 0 && pay.paid >= quote.totals.total)
-  if (settled) return { text: 'تسویه‌شده', color: '#1F3D2E' }
+  if (settled) return { text: 'تسویه‌شده', color: 'var(--color-ink)' }
   if (quote.invoice) return null
-  if (quote.status === 'accepted') return { text: STATUS_LABEL.accepted, color: '#1F3D2E' }
-  if (quote.status === 'rejected') return { text: STATUS_LABEL.rejected, color: '#B3261E' }
-  if (quote.status === 'expired') return { text: STATUS_LABEL.expired, color: '#80857D' }
+  if (quote.status === 'accepted') return { text: STATUS_LABEL.accepted, color: 'var(--color-ink)' }
+  if (quote.status === 'rejected') return { text: STATUS_LABEL.rejected, color: 'var(--color-error)' }
+  if (quote.status === 'expired') return { text: STATUS_LABEL.expired, color: 'var(--color-text-muted)' }
   return null
 }

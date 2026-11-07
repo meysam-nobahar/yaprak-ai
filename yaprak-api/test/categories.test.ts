@@ -46,13 +46,18 @@ describe('layered category guidance', () => {
   })
 })
 
+const GUIDED = `${DEFAULT_TEMPLATE}\n\n{{category_block}}`
+
 describe('the prompt follows the category', () => {
   it('says what the piece is, keeps other furniture for a pouf, and uses the typical size when the product has none', () => {
     const g = resolveGuidance(seedCategories, 'cat-pouf')!
     const text = buildPrompt({ ...base, product: product(), fabric, guidance: g }).text
-    expect(text).toContain('add the pouf / ottoman "Puff"')
-    expect(text).toContain('CATEGORY GUIDANCE (مبلمان > پاف)')
-    expect(text).toContain('Placement: In front of the main sofa as a footrest')
+    expect(text).toContain('Put the pouf / ottoman "Puff"')
+    // the built-in template goes by the photos; the category's texts reach only an edited template that asks for them
+    expect(text).not.toContain('CATEGORY GUIDANCE')
+    const guided = buildPrompt({ ...base, product: product(), fabric, guidance: g }, GUIDED).text
+    expect(guided).toContain('CATEGORY GUIDANCE (مبلمان > پاف)')
+    expect(guided).toContain('Placement: In front of the main sofa as a footrest')
     expect(text).toContain('Existing furniture: keep everything that is already in the photo')
     expect(text).not.toContain('remove every sofa')
     expect(text).toContain('about 55 x 55 x 42 cm (typical for this kind)')
@@ -69,15 +74,15 @@ describe('the prompt follows the category', () => {
 
   it('fills {{width}} and friends inside category texts and drops unknown placeholders', () => {
     const cats: Category[] = seedCategories.map((c) => (c.id === 'cat-pouf' ? { ...c, ai: { ...c.ai, scale: 'About {{width}} cm wide, named {{product_name}} {{secret}}.' } } : c))
-    const text = buildPrompt({ ...base, product: product({ name: 'Ball', dimensions: { width: 60, depth: 60, height: 40 } }), fabric, guidance: resolveGuidance(cats, 'cat-pouf') }).text
+    const text = buildPrompt({ ...base, product: product({ name: 'Ball', dimensions: { width: 60, depth: 60, height: 40 } }), fabric, guidance: resolveGuidance(cats, 'cat-pouf') }, GUIDED).text
     expect(text).toContain('Scale: About 60 cm wide, named Ball .')
   })
 
   it('still works without a category, and adds the category block to a custom template that lacks the placeholder', () => {
     const none = buildPrompt({ ...base, product: product(), fabric }).text
-    expect(none).toContain('add the sofa "Puff"')
+    expect(none).toContain('Put the sofa "Puff"')
     expect(none).not.toContain('CATEGORY GUIDANCE')
-    const custom = DEFAULT_TEMPLATE.replace('{{category_block}}', '')
+    const custom = DEFAULT_TEMPLATE.replace('professional interior designer', 'Yaprak interior designer')
     const text = buildPrompt({ ...base, product: product(), fabric, guidance: resolveGuidance(seedCategories, 'cat-pouf') }, custom).text
     expect(text).toContain('CATEGORY GUIDANCE (مبلمان > پاف)')
   })
@@ -140,7 +145,7 @@ describe('categories api', () => {
     const { app, call, db, jobs } = await setup()
     const prod = db.products.list().find((p) => p.id === 'prd-chilan')!
     const preview = (await call('POST', '/api/admin/prompt/preview', { productId: prod.id, fabricId: 'fab-8543', categoryId: 'cat-pouf' })).json()
-    expect(preview.text).toContain('CATEGORY GUIDANCE (مبلمان > پاف)')
+    expect(preview.text).toContain('Put the pouf / ottoman')
     expect(preview.text).toContain('keep everything that is already in the photo')
 
     await call('PUT', '/api/admin/categories/cat-three', { name: 'سه نفره', parentId: 'cat-furniture', ai: { kind: 'three-seat sofa', existing: 'sofas', scale: 'Edited scale text.' } })

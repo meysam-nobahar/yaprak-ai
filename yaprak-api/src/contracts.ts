@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { ResolvedGuidance } from './catalog/categories'
+import { MAX_SCENE_PIECES, STEP_ACTIONS } from './generation/scene'
 
 /* ---------- catalog ---------- */
 
@@ -34,6 +35,8 @@ export const ProductSchema = z.object({
   seats: z.string(),
   /** English, visual-only description used in the AI prompt (shape, legs, arms, cushions, materials). */
   aiNotes: z.string().default(''),
+  /** Which side the chaise of an L-shaped piece is on in its photos, as the viewer sees them; absent for pieces without one. */
+  chaiseSide: z.enum(['left', 'right']).optional(),
   compatibleFabrics: z.array(z.string()),
   tags: z.array(z.string()),
   status: z.enum(['active', 'draft', 'archived']),
@@ -56,6 +59,7 @@ export const ProductInputSchema = ProductSchema.omit({ id: true, createdAt: true
   description: z.string().max(1000).default(''),
   seats: z.string().max(60).default(''),
   aiNotes: z.string().max(600).default(''),
+  chaiseSide: z.enum(['left', 'right']).nullish(),
 })
 export type ProductInput = z.infer<typeof ProductInputSchema>
 
@@ -133,11 +137,29 @@ export type RoomProfileHint = z.infer<typeof RoomProfileHintSchema>
 
 export const CreateGenerationSchema = z.object({
   roomPhotoId: z.string().min(1),
+  /** The piece this step places, adds or re-covers (for remove and edit: the main piece, unused). */
   productId: z.string().min(1),
-  fabricId: z.string().min(1),
+  /** Its fabric; only a piece added without upholstery (a wooden table) has none. */
+  fabricId: z.string().min(1).nullish(),
   notes: z.string().max(2000).optional(),
   profile: RoomProfileHintSchema.optional(),
   projectId: z.string().max(80).optional(),
+  /**
+   * One change to a picture: place = the first piece on the room photo; add, fabric, remove and edit change the version
+   * named by parentJobId (add one piece, re-cover one, take one out, or the customer's own words).
+   */
+  action: z.enum(STEP_ACTIONS).default('place'),
+  parentJobId: z.string().max(40).optional(),
+  /** fabric / remove: which piece of the parent's scene, 0 = the first one placed. */
+  piece: z.number().int().min(0).max(MAX_SCENE_PIECES - 1).optional(),
+  /** The customer wants the chaise on the other side: the product photos are mirrored before they are sent. */
+  mirror: z.boolean().optional(),
+  /** place: keep the furniture already in the room (default: the old sofas go). */
+  keepExisting: z.boolean().optional(),
+  /** place / add: where the customer tapped on the picture for this piece, 0-1 from the top left. */
+  spot: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional(),
+  /** edit: the change in the customer's words. */
+  instruction: z.string().max(500).optional(),
 })
 export type CreateGeneration = z.infer<typeof CreateGenerationSchema>
 
@@ -186,12 +208,16 @@ export interface GenerationJob {
   finishedAt?: string
   /** Hidden from the admin project list (the customer still sees it). */
   archived?: boolean
+  /** What went wrong on each earlier attempt (code and technical reason), for the admin panel. */
+  attemptErrors?: { code: string; detail: string; at: string }[]
   /** The model the job asked for (kept even when the job fails before a result exists). */
   requestedModel?: string
   /** The job this one repeats (an admin pressed "run again"). */
   rerunOf?: string
   /** Set for a render from the layout studio: several pieces placed by a team member, drawn from a guide image. */
   studio?: import('./studio/types').StudioJobInfo
+  /** What this step did and every piece in the picture after it (jobs from before steps have none). */
+  scene?: import('./generation/scene').SceneInfo
 }
 
 /* ---------- auth ---------- */

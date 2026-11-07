@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { describeScene, parseScene } from '../src/generation/analysis'
-import { buildPrompt } from '../src/generation/prompts'
+import { buildPrompt, DEFAULT_TEMPLATE } from '../src/generation/prompts'
 
 const RAW = '```json\n{"room":"living room, white walls, oak floor","light":"soft window light from the left","existingSeating":[{"kind":"sofa","position":"right","widthPctOfImage":46}],"bestSpot":{"position":"right","wallWidthCm":380,"basis":"door 90x205 cm"},"camera":"eye level, slightly from the left"}\n```'
 
@@ -35,7 +35,7 @@ describe('room measurement', () => {
       product: { id: 'p', name: 'Toya', sku: 'X', category: 'sofa', seats: '', images: [], aiNotes: '' } as never,
       fabric: { id: 'f', name: 'Olive', hex: '#6B7A3A', properties: { durability: 3, lightness: 3, warmth: 3 }, images: [] } as never,
       productImageCount: 0, fabricImageCount: 0, roomAnalysis: describeScene(parseScene(RAW)!),
-    })
+    }, `${DEFAULT_TEMPLATE}\n\n{{room_analysis}}`)
     expect(prompt.text).toContain('remove every sofa')
     expect(prompt.text).toContain('Existing seating that must be REMOVED')
   })

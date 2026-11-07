@@ -46,7 +46,7 @@ function LegalPage({ kind }: { kind: 'terms' | 'privacy' }) {
 
   return (
     <CustomerShell step={0} heading={kind === 'terms' ? 'شرایط استفاده' : 'حریم خصوصی'} backTo="/start">
-      <article className="mx-auto flex max-w-2xl flex-col gap-6 rounded-[28px] border border-border-soft bg-surface p-6 sm:p-10">
+      <article className="mx-auto flex max-w-2xl flex-col gap-6 rounded-2xl border border-border-soft bg-surface p-6 sm:p-10">
         <PageHeading eyebrow="یاپراک گالری" icon={FileText} title={kind === 'terms' ? 'شرایط استفاده' : 'حریم خصوصی'} />
         {!legal && !failed && <Skeleton className="h-64 rounded-2xl" />}
         {failed && <p role="alert" className="rounded-2xl bg-surface-soft p-4 text-label text-text-secondary">متن در دسترس نیست. کمی بعد دوباره امتحان کنید.</p>}

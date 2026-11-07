@@ -12,6 +12,8 @@ export interface ProviderRequest {
   images: ProviderImage[]
   timeoutMs: number
   signal?: AbortSignal
+  /** A retry: try the fallback model first (if one is set), since the main one just failed or was too slow. */
+  preferFallback?: boolean
   /** Pixel size of the customer's room photo: the output should keep its shape. */
   size?: { width: number; height: number }
 }
@@ -24,9 +26,9 @@ export interface ProviderResult {
   costUsd?: number
 }
 
-export type ProviderErrorCode = 'RATE_LIMIT' | 'TIMEOUT' | 'UNAVAILABLE' | 'SAFETY_BLOCKED' | 'NO_IMAGE' | 'INVALID_REQUEST' | 'QUOTA' | 'AUTH' | 'UNKNOWN'
+export type ProviderErrorCode = 'RATE_LIMIT' | 'TIMEOUT' | 'UNAVAILABLE' | 'ROUTE' | 'RELAY' | 'SAFETY_BLOCKED' | 'NO_IMAGE' | 'INVALID_REQUEST' | 'QUOTA' | 'AUTH' | 'UNKNOWN'
 
-const RETRYABLE: ProviderErrorCode[] = ['RATE_LIMIT', 'TIMEOUT', 'UNAVAILABLE']
+const RETRYABLE: ProviderErrorCode[] = ['RATE_LIMIT', 'TIMEOUT', 'UNAVAILABLE', 'ROUTE']
 
 export class ProviderError extends Error {
   readonly retryable: boolean

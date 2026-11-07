@@ -226,7 +226,7 @@ export function AssistantBotSettings() {
             <li>اگر قبلاً Worker را ساخته‌اید، کد تازهٔ زیر را جایگزین کنید (حالا OpenRouter را هم رد می‌کند) و دوباره Deploy بزنید.</li>
           </ol>
           <div className="relative">
-            <pre dir="ltr" className="max-h-72 overflow-auto rounded-lg bg-[#1d1f1b] p-4 pt-12 text-[12px] leading-relaxed text-[#e8e6df]">{state.relayScript}</pre>
+            <pre dir="ltr" className="max-h-72 overflow-auto rounded-lg bg-ink p-4 pt-12 text-micro leading-relaxed text-text-on-ink">{state.relayScript}</pre>
             <Button size="sm" variant="secondary" className="absolute end-2 top-2" onClick={() => copy(state.relayScript, 'کد رله کپی شد')}><Copy data-icon="inline-start" aria-hidden /> کپی</Button>
           </div>
         </CardContent>

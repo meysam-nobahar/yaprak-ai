@@ -9,7 +9,7 @@ import type { ChatMessage } from '@/types/journey'
 import { toFa } from '@/utils/format'
 import { cn } from '@/lib/utils'
 
-const QUICK_REPLIES = ['پارچه‌ی ضدلک پیشنهاد بده', 'کدام رنگ برای اتاق من بهتر است؟']
+const QUICK_REPLIES = ['پارچهٔ ضدلک پیشنهاد بده', 'کدام رنگ برای اتاق من بهتر است؟']
 
 export interface ChatVoice {
   canListen: boolean
@@ -111,7 +111,7 @@ export function ChatPanel({
     <div className={cn('flex min-h-0 flex-col gap-3', className)}>
       <div className="flex items-center justify-between gap-3">
         <p className="text-caption text-text-muted">
-          {ticketNo ? <>گفتگو با {assistantName} · تیکت <bdi>{toFa(ticketNo)}</bdi></> : 'هر سوالی درباره‌ی مبل، پارچه و چیدمان بپرسید.'}
+          {ticketNo ? <>گفتگو با {assistantName} · تیکت <bdi>{toFa(ticketNo)}</bdi></> : 'هر سؤالی دربارهٔ مبل، پارچه و چیدمان بپرسید.'}
         </p>
         {voice?.canSpeak && (
           <button
@@ -149,7 +149,7 @@ export function ChatPanel({
                 </span>
               )}
               <div className={cn('flex max-w-[85%] flex-col gap-1', m.role === 'user' && 'me-auto')}>
-                {m.role === 'admin' && <span className="px-1 text-[11px] font-semibold text-brand-green">{m.author ? `${m.author} · کارشناس یاپراک` : 'کارشناس یاپراک'}</span>}
+                {m.role === 'admin' && <span className="px-1 text-caption font-semibold text-brand-green">{m.author ? `${m.author} · کارشناس یاپراک` : 'کارشناس یاپراک'}</span>}
                 <p
                   className={cn(
                     'whitespace-pre-line rounded-2xl px-4 py-3 text-body leading-relaxed',
@@ -160,7 +160,7 @@ export function ChatPanel({
                 >
                   {m.text}
                 </p>
-                <Caption className="px-1 text-[11px]">{m.time}</Caption>
+                <Caption className="px-1 text-caption">{m.time}</Caption>
               </div>
             </div>
           )

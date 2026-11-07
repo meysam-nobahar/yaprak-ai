@@ -1,5 +1,6 @@
 import { instantOf } from '../bookings/slots'
 import type { Db } from '../db/store'
+import { whenText } from '../routes/bookings'
 import { isHot } from '../routes/crm'
 import { effectiveStatus } from '../quotes/service'
 import type { EffectiveSettings } from '../settings'
@@ -101,9 +102,9 @@ export function buildInbox(db: Db, settings: EffectiveSettings, now = Date.now()
     const soon = starts - now < 24 * HOUR
     const owner = b.assigneeId ? db.users.get(b.assigneeId)?.name : undefined
     if (b.status === 'requested') {
-      items.push({ id: `booking-${b.id}`, kind: 'booking', severity: soon ? 'high' : 'normal', title: `${b.name} مشاوره خواسته و منتظر تأیید است`, detail: `${b.date} ساعت ${b.time}${b.topic ? ` · ${b.topic}` : ''} · ${owner ? `مسئول: ${owner}` : 'بدون مسئول'}`, href: `/admin/bookings?b=${b.id}`, at: b.createdAt })
+      items.push({ id: `booking-${b.id}`, kind: 'booking', severity: soon ? 'high' : 'normal', title: `${b.name} مشاوره خواسته و منتظر تأیید است`, detail: `${whenText(b.date, b.time)}${b.topic ? ` · ${b.topic}` : ''} · ${owner ? `مسئول: ${owner}` : 'بدون مسئول'}`, href: `/admin/bookings?b=${b.id}`, at: b.createdAt })
     } else if (!owner && soon) {
-      items.push({ id: `booking-${b.id}`, kind: 'booking', severity: 'high', title: `مشاوره ${b.name} مسئول ندارد`, detail: `${b.date} ساعت ${b.time} · کمتر از ۲۴ ساعت مانده است.`, href: `/admin/bookings?b=${b.id}`, at: b.createdAt })
+      items.push({ id: `booking-${b.id}`, kind: 'booking', severity: 'high', title: `مشاوره ${b.name} مسئول ندارد`, detail: `${whenText(b.date, b.time)} · کمتر از ۲۴ ساعت مانده است.`, href: `/admin/bookings?b=${b.id}`, at: b.createdAt })
     }
   }
 

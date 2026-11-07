@@ -31,6 +31,10 @@ interface ProjectState {
   productId: string
   fabricId: string
   notes: string
+  /** The first picture keeps the furniture already in the room (off: the old sofas go). */
+  keepExisting: boolean
+  /** The chosen sofa is shown with its chaise on the other side. */
+  mirror: boolean
   versionCount: number
   results: GenerationResult[]
   addResult: (result: GenerationResult) => void
@@ -40,6 +44,8 @@ interface ProjectState {
   selectProduct: (id: string) => void
   selectFabric: (id: string) => void
   setNotes: (notes: string) => void
+  setKeepExisting: (keep: boolean) => void
+  setMirror: (mirror: boolean) => void
   addVersion: () => number
 }
 
@@ -52,6 +58,8 @@ export const useProjectStore = create<ProjectState>()(persist((set, get) => ({
   productId: 'prd-chilan',
   fabricId: 'fab-8541',
   notes: DEFAULT_NOTES,
+  keepExisting: false,
+  mirror: false,
   versionCount: 0,
   results: [],
   addResult: (result) => set({ results: [...get().results.filter((r) => r.versionNumber !== result.versionNumber), result] }),
@@ -61,9 +69,12 @@ export const useProjectStore = create<ProjectState>()(persist((set, get) => ({
   },
   setPhoto: (photo, title) => set({ photo, title: title ?? get().title, results: [], versionCount: 0 }),
   patchProfile: (patch) => set({ profile: { ...get().profile, ...patch } }),
-  selectProduct: (productId) => set({ productId }),
+  // another sofa starts with its chaise where its photos show it
+  selectProduct: (productId) => set({ productId, mirror: productId === get().productId ? get().mirror : false }),
   selectFabric: (fabricId) => set({ fabricId }),
   setNotes: (notes) => set({ notes }),
+  setKeepExisting: (keepExisting) => set({ keepExisting }),
+  setMirror: (mirror) => set({ mirror }),
   addVersion: () => {
     const next = get().versionCount + 1
     set({ versionCount: next })
@@ -73,7 +84,7 @@ export const useProjectStore = create<ProjectState>()(persist((set, get) => ({
   name: 'yaprak-project',
   version: 1,
   // A refresh mid-journey keeps the answers. Uploaded photos are blob: URLs that die with the page, so only sample rooms persist.
-  partialize: (s) => ({ title: s.title, profile: s.profile, productId: s.productId, fabricId: s.fabricId, notes: s.notes, versionCount: s.versionCount, results: s.results, photo: s.photo?.isSample ? s.photo : null }),
+  partialize: (s) => ({ title: s.title, profile: s.profile, productId: s.productId, fabricId: s.fabricId, notes: s.notes, keepExisting: s.keepExisting, mirror: s.mirror, versionCount: s.versionCount, results: s.results, photo: s.photo?.isSample ? s.photo : null }),
 }))
 
 /** The optional questions asked after the first preview; each one makes the suggestions more personal. */

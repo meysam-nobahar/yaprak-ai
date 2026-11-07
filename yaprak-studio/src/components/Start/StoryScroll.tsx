@@ -82,7 +82,7 @@ export function StoryScroll() {
       <div className="mx-auto max-w-7xl px-5 sm:px-10 lg:px-16">
         <div className="mb-14 flex flex-col items-center gap-4 text-center lg:mb-6">
           <Eyebrow icon={Sofa} center>چطور کار می‌کند</Eyebrow>
-          <h2 id="story-h" className="text-[28px] font-bold leading-[1.5] sm:text-[38px]">
+          <h2 id="story-h" className="text-display">
             سه قدم تا <span className="text-brand-gradient">اتاق رؤیایی</span>
           </h2>
           <p className="max-w-md text-body-lg text-text-secondary">از یک عکس ساده تا دیدن مبل، با پارچهٔ دلخواه، در خانهٔ خودتان.</p>
@@ -103,20 +103,20 @@ export function StoryScroll() {
                     </div>
 
                     {/* the knot on the seam */}
-                    <span aria-hidden className={cn('absolute start-0 top-1/2 hidden size-14 -translate-y-1/2 items-center justify-center rounded-full border transition-all duration-500 lg:flex', on ? 'bg-brand-gradient border-transparent text-white shadow-[0_12px_30px_-10px_rgba(107,118,80,0.8)]' : 'border-champagne/50 bg-surface text-champagne')}>
+                    <span aria-hidden className={cn('absolute start-0 top-1/2 hidden size-14 -translate-y-1/2 items-center justify-center rounded-full border transition-all duration-500 lg:flex', on ? 'bg-brand-gradient border-transparent text-white shadow-brand' : 'border-champagne/50 bg-surface text-champagne')}>
                       <s.icon className="size-5" strokeWidth={1.5} />
                     </span>
 
                     <div className={cn('relative flex flex-col gap-5 transition-opacity duration-700 lg:opacity-35', on && 'lg:opacity-100')}>
-                      <p className="relative flex items-center gap-3 text-label font-semibold text-[#8a6d3f]">
+                      <p className="relative flex items-center gap-3 text-label font-semibold text-brass-ink">
                         {s.kicker}
                         <span aria-hidden className="stitch h-px w-12" />
                         <span className="text-text-muted">{toFa(i + 1)} از {toFa(STEPS.length)}</span>
                       </p>
-                      <h3 className="relative text-[32px] font-bold leading-[1.45] sm:text-[42px]">
+                      <h3 className="relative text-display">
                         {s.title[0]} <span className="text-brand-gradient">{s.title[1]}</span>
                       </h3>
-                      <p className="relative max-w-md text-[17px] leading-[1.9] text-text-secondary">{s.text}</p>
+                      <p className="relative max-w-md text-body-lg text-text-secondary">{s.text}</p>
                       <ul className="relative flex flex-wrap gap-2">
                         {s.details.map((d) => (
                           <li key={d.label} className="inline-flex items-center gap-2 rounded-full border border-border-soft bg-surface/80 px-4 py-2 text-label font-semibold text-text-secondary backdrop-blur-sm">
@@ -136,7 +136,7 @@ export function StoryScroll() {
             <div className="sticky top-[calc(50vh-36vh+2.5rem)]">
               {/* an arched alcove in a fine champagne frame, like the niches in the rooms */}
               <div className="relative mx-auto h-[72vh] max-w-[480px] rounded-t-full border border-champagne/50 p-3">
-                <div className="relative size-full overflow-hidden rounded-t-full bg-surface-soft shadow-[0_50px_90px_-50px_rgba(25,28,24,0.55)]">
+                <div className="relative size-full overflow-hidden rounded-t-full bg-surface-soft shadow-media">
                   {STEPS.map((s, i) => (
                     <img key={s.image} src={s.image} alt="" className={cn('absolute inset-0 size-full object-cover transition-[opacity,transform] duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none', active === i ? 'scale-100 opacity-100' : 'scale-110 opacity-0')} />
                   ))}

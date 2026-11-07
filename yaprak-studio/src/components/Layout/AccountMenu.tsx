@@ -7,6 +7,7 @@ import { customerAuthService } from '@/services/customerAuth.service'
 import { useCustomerStore } from '@/store/customer.store'
 import { cn } from '@/lib/utils'
 import { formatPhoneFa } from '@/utils/format'
+import { InstallAppMenuItem } from '@/components/Common/InstallApp'
 
 interface AccountMenuProps {
   /** On phones with a back button the pill collapses to the icon only. */
@@ -56,6 +57,7 @@ export function AccountMenu({ compact }: AccountMenuProps) {
         <DropdownMenuItem onSelect={() => navigate('/account')}><UserRound aria-hidden /> حساب من</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => navigate('/account#projects')}><FolderOpen aria-hidden /> پروژه‌های من</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => openChat(true)}><MessageCircle aria-hidden /> گفتگوها</DropdownMenuItem>
+        <InstallAppMenuItem />
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => { signOut(); toast('از حساب خارج شدید') }} className="text-error focus:text-error">
           <LogOut aria-hidden /> خروج

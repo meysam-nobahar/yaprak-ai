@@ -141,7 +141,7 @@ export function WhatsAppSettings() {
         <DialogContent dir="rtl" className="max-w-md gap-4">
           <DialogTitle>کلید اتصال سرویس واتس‌اپ</DialogTitle>
           <DialogDescription>این کلید فقط همین یک بار نشان داده می‌شود. آن را به‌عنوان <bdi dir="ltr">GATEWAY_KEY</bdi> در سرویس <bdi dir="ltr">yaprak-wa</bdi> بگذارید.</DialogDescription>
-          <code dir="ltr" className="break-all rounded-sm bg-surface-soft p-3 text-start text-[13px]">{key}</code>
+          <code dir="ltr" className="break-all rounded-sm bg-surface-soft p-3 text-start text-caption">{key}</code>
           <Button onClick={() => { void navigator.clipboard?.writeText(key ?? ''); toast.success('کپی شد') }}><Copy data-icon="inline-start" aria-hidden /> کپی کلید</Button>
         </DialogContent>
       </Dialog>

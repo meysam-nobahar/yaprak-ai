@@ -76,7 +76,7 @@ function CodeBoxes({ length, value, onChange, disabled, invalid, first }: { leng
           onPaste={onPaste}
           onFocus={(e) => e.target.select()}
           aria-invalid={invalid || undefined}
-          className={cn('size-12 rounded-2xl border bg-surface text-center text-[22px] font-bold outline-none transition-[border-color,box-shadow] focus:border-brand-green focus:ring-4 focus:ring-brand-green/10 sm:size-14', value[i] ? 'border-brand-green/50' : 'border-border-default', invalid && 'border-error')}
+          className={cn('size-12 rounded-2xl border bg-surface text-center text-h3 font-bold outline-none transition-[border-color,box-shadow] focus:border-brand-green focus:ring-4 focus:ring-brand-green/10 sm:size-14', value[i] ? 'border-brand-green/50' : 'border-border-default', invalid && 'border-error')}
         />
       ))}
     </div>
@@ -226,15 +226,15 @@ function AuthBody() {
       : reason === 'free-used' && cfg.signupMessage
         ? cfg.signupMessage
         : mode === 'signup'
-          ? 'پیش‌نمایش‌ها و پروژه‌هایتان روی همهٔ دستگاه‌ها با شما می‌ماند.'
+          ? 'تصویرها و پروژه‌هایتان روی همهٔ دستگاه‌ها با شما می‌ماند.'
           : 'با شمارهٔ موبایل خود وارد شوید.'
 
   return (
     <div className="grid max-h-[92dvh] md:grid-cols-[minmax(0,1fr)_280px]">
       <div className="flex min-h-0 flex-col overflow-y-auto">
         <header className="flex flex-col gap-2 px-6 pb-5 pt-7 sm:px-8">
-          <Logo className="mb-2 h-10 md:hidden" />
-          <DialogTitle className="text-[24px] font-bold leading-[1.45]">{title}</DialogTitle>
+          <Logo className="mb-1 h-7 md:hidden" />
+          <DialogTitle className="text-h2">{title}</DialogTitle>
           <DialogDescription className="text-label leading-relaxed text-text-secondary">{description}</DialogDescription>
         </header>
 
@@ -266,7 +266,7 @@ function AuthBody() {
               )}
               <div className="flex flex-col gap-2">
                 <label htmlFor="au-mobile" className="text-label font-semibold">شمارهٔ موبایل</label>
-                <input id="au-mobile" dir="ltr" type="tel" inputMode="tel" autoComplete="tel" value={mobile} onChange={(e) => setMobile(e.target.value)} aria-invalid={Boolean(errors.mobile) || undefined} placeholder="0912 345 6789" className={cn(field, 'text-start tracking-wide')} />
+                <input id="au-mobile" dir="ltr" type="tel" inputMode="tel" autoComplete="tel" value={mobile} onChange={(e) => setMobile(e.target.value)} aria-invalid={Boolean(errors.mobile) || undefined} placeholder="0912 345 6789" className={cn(field, 'text-start')} />
                 {errors.mobile && <p role="alert" className="text-caption font-semibold text-error">{errors.mobile}</p>}
               </div>
             </div>
@@ -326,12 +326,12 @@ function AuthBody() {
 
       {/* a room to look at while filling in the form (wide screens) */}
       <aside className="relative isolate hidden overflow-hidden md:block" aria-hidden>
-        <img src="/images/start/auth-aside.webp" alt="" className="absolute inset-0 -z-10 size-full object-cover" />
+        <img src="/images/brand/auth-aside.webp" alt="" className="absolute inset-0 -z-10 size-full object-cover" />
         <span className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/30 to-black/10" />
         <div className="flex h-full flex-col justify-between p-6 text-white">
           <span className="glass w-fit rounded-2xl px-3 py-2"><Logo className="h-8" /></span>
           <ul className="flex flex-col gap-3 text-label">
-            {['پیش‌نمایش در اتاق خودتان', 'پروژه‌ها روی همهٔ دستگاه‌ها', 'گفتگو با کارشناس یاپراک'].map((t) => (
+            {['دیدن مبل در اتاق خودتان', 'پروژه‌ها روی همهٔ دستگاه‌ها', 'گفتگو با کارشناس یاپراک'].map((t) => (
               <li key={t} className="flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-full bg-white/20"><Check className="size-3.5" aria-hidden /></span>{t}</li>
             ))}
             <li className="mt-2 flex items-center gap-2 text-caption text-white/75"><ShieldCheck className="size-4" aria-hidden /> اطلاعات شما نزد یاپراک می‌ماند.</li>
@@ -348,7 +348,7 @@ export function AuthDialog() {
   const close = useCustomerStore((s) => s.closeAuth)
   return (
     <Dialog open={open} onOpenChange={(v) => !v && close()}>
-      <DialogContent dir="rtl" lang="fa" className="max-w-[min(94vw,30rem)] gap-0 overflow-hidden rounded-[28px] border-0 p-0 sm:max-w-[min(94vw,30rem)] md:max-w-[min(94vw,52rem)]">
+      <DialogContent dir="rtl" lang="fa" className="max-w-[min(94vw,30rem)] gap-0 overflow-hidden rounded-2xl border-0 p-0 sm:max-w-[min(94vw,30rem)] md:max-w-[min(94vw,52rem)]">
         <AuthBody />
       </DialogContent>
     </Dialog>

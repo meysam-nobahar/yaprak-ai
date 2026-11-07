@@ -6,7 +6,7 @@ export interface AiSystemInfo {
   chat: { provider: 'openrouter' | 'mock'; model: string; fallbackModel: string | null }
   analysis: { enabled: boolean; model: string }
   customers: number
-  limits: { concurrency: number; timeoutSeconds: number; maxAttempts: number; dailyPerClient: number }
+  limits: { concurrency: number; timeoutSeconds: number; budgetSeconds?: number; maxAttempts: number; dailyPerClient: number }
   stats: { total: number; succeeded: number; failed: number; active: number; last24h: number; avgSeconds: number }
   server: { environment: string }
 }

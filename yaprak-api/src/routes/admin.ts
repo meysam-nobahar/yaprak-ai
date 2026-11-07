@@ -144,7 +144,7 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
         throw badRequest('PRODUCT_INCOMPLETE', 'برای انتشار محصول دست‌کم یک عکس لازم است. می‌توانید آن را به‌عنوان پیش‌نویس ذخیره کنید.')
       }
       const now = new Date().toISOString()
-      return db.products.upsert({ ...(existing ?? { id: `prd-${randomUUID().slice(0, 8)}`, createdAt: now }), ...input, sku, updatedAt: now } as Product)
+      return db.products.upsert({ ...(existing ?? { id: `prd-${randomUUID().slice(0, 8)}`, createdAt: now }), ...input, chaiseSide: input.chaiseSide ?? undefined, sku, updatedAt: now } as Product)
     }
     admin.post('/api/admin/products', async (req, reply) => reply.code(201).send(saveProduct(undefined, req.body)))
     admin.put<{ Params: { id: string } }>('/api/admin/products/:id', async (req) => saveProduct(req.params.id, req.body))
@@ -272,7 +272,7 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
         chat: { provider: offline ? 'mock' : 'openrouter', model: offline ? 'rules' : o.chat.model, fallbackModel: offline ? null : o.chat.fallbackModel },
         analysis: { enabled: !offline && o.analysis.enabled, model: o.analysis.model },
         customers: db.customers.size,
-        limits: { concurrency: config.GENERATION_CONCURRENCY, timeoutSeconds: Math.round(config.GENERATION_TIMEOUT_MS / 1000), maxAttempts: config.GENERATION_MAX_ATTEMPTS, dailyPerClient: config.DAILY_GENERATIONS_PER_CLIENT },
+        limits: { concurrency: config.GENERATION_CONCURRENCY, timeoutSeconds: Math.round(config.GENERATION_TIMEOUT_MS / 1000), budgetSeconds: Math.round(config.GENERATION_BUDGET_MS / 1000), maxAttempts: config.GENERATION_MAX_ATTEMPTS, dailyPerClient: config.DAILY_GENERATIONS_PER_CLIENT },
         stats: {
           total: jobs.length,
           succeeded: done.length,

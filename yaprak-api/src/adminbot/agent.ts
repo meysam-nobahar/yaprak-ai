@@ -21,6 +21,8 @@ export interface AgentTurn {
   /** Tools it used, for the log. */
   used: string[]
   costUsd: number
+  /** At least one model call came back without a price, so costUsd is a lower bound. */
+  unpriced: boolean
 }
 
 const MAX_STEPS = 6
@@ -72,12 +74,14 @@ export async function runAgent(opts: {
   const proposals: ProposedChange[] = []
   const used: string[] = []
   let cost = 0
+  let unpriced = false
 
   for (let step = 0; step < MAX_STEPS; step++) {
     // on the last step the model must answer in words
     const out = await opts.llm.chat({ messages, tools: step === MAX_STEPS - 1 ? [] : TOOL_DEFS })
     cost += out.costUsd ?? 0
-    if (out.calls.length === 0) return { text: out.text.trim(), proposals, used, costUsd: cost }
+    if (out.costUsd === undefined) unpriced = true
+    if (out.calls.length === 0) return { text: out.text.trim(), proposals, used, costUsd: cost, unpriced }
 
     messages.push({ role: 'assistant', content: out.text || null, tool_calls: out.calls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: c.arguments } })) })
     for (const call of out.calls) {
@@ -106,5 +110,5 @@ export async function runAgent(opts: {
       messages.push({ role: 'tool', tool_call_id: call.id, content })
     }
   }
-  return { text: 'نتوانستم این درخواست را کامل کنم. لطفاً کوتاه‌تر و دقیق‌تر بپرسید.', proposals, used, costUsd: cost }
+  return { text: 'نتوانستم این درخواست را کامل کنم. لطفاً کوتاه‌تر و دقیق‌تر بپرسید.', proposals, used, costUsd: cost, unpriced }
 }

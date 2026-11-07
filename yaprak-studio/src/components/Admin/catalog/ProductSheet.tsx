@@ -73,6 +73,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
   const [seats, setSeats] = useState('')
   const [description, setDescription] = useState('')
   const [aiNotes, setAiNotes] = useState('')
+  const [chaiseSide, setChaiseSide] = useState<'' | 'left' | 'right'>('')
   const [dims, setDims] = useState({ width: '', depth: '', height: '' })
   const [tags, setTags] = useState<string[]>([])
   const [published, setPublished] = useState<'active' | 'draft'>('draft')
@@ -88,16 +89,16 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
   const [commercial, setCommercial] = useState<NonNullable<Product['commercial']>>({})
   const baseline = useMemo(() => {
     const d = product?.dimensions
-    return JSON.stringify([product?.name ?? '', product?.sku ?? '', product?.category ?? 'sofa', product?.categoryId ?? '', product?.collection ?? '', product?.seats ?? '', product?.description ?? '', product?.aiNotes ?? '', d?.width ? toFa(d.width) : '', d?.depth ? toFa(d.depth) : '', d?.height ? toFa(d.height) : '', product?.tags ?? [], product?.status === 'active' ? 'active' : 'draft', !product || product.compatibleFabrics.length === 0, product?.compatibleFabrics ?? [], product?.images ?? [], product?.referenceImages ?? [], product?.commercial ?? {}, product?.model3d?.url ?? ''])
+    return JSON.stringify([product?.name ?? '', product?.sku ?? '', product?.category ?? 'sofa', product?.categoryId ?? '', product?.collection ?? '', product?.seats ?? '', product?.description ?? '', product?.aiNotes ?? '', product?.chaiseSide ?? '', d?.width ? toFa(d.width) : '', d?.depth ? toFa(d.depth) : '', d?.height ? toFa(d.height) : '', product?.tags ?? [], product?.status === 'active' ? 'active' : 'draft', !product || product.compatibleFabrics.length === 0, product?.compatibleFabrics ?? [], product?.images ?? [], product?.referenceImages ?? [], product?.commercial ?? {}, product?.model3d?.url ?? ''])
   }, [product])
-  const dirty = open && JSON.stringify([name, sku, category, categoryId, collection, seats, description, aiNotes, dims.width, dims.depth, dims.height, tags, published, allFabrics, compatible, images, refs, commercial, model3d]) !== baseline
+  const dirty = open && JSON.stringify([name, sku, category, categoryId, collection, seats, description, aiNotes, chaiseSide, dims.width, dims.depth, dims.height, tags, published, allFabrics, compatible, images, refs, commercial, model3d]) !== baseline
   const requestOpen = (next: boolean) => { if (!next && dirty && !pending) setAsking(true); else onOpenChange(next) }
 
   useEffect(() => {
     if (!open) return
     const d = product?.dimensions
     setName(product?.name ?? ''); setSku(product?.sku ?? ''); setCategory(product?.category ?? 'sofa'); setCategoryId(product?.categoryId ?? ''); setCollection(product?.collection ?? '')
-    setSeats(product?.seats ?? ''); setDescription(product?.description ?? ''); setAiNotes(product?.aiNotes ?? '')
+    setSeats(product?.seats ?? ''); setDescription(product?.description ?? ''); setAiNotes(product?.aiNotes ?? ''); setChaiseSide(product?.chaiseSide ?? '')
     setDims({ width: d?.width ? toFa(d.width) : '', depth: d?.depth ? toFa(d.depth) : '', height: d?.height ? toFa(d.height) : '' })
     setTags(product?.tags ?? []); setPublished(product?.status === 'active' ? 'active' : 'draft')
     setAllFabrics(!product || product.compatibleFabrics.length === 0); setCompatible(product?.compatibleFabrics ?? [])
@@ -126,7 +127,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
     try {
       const saved = await adminCatalogService.saveProduct({
         id: product?.id, name: name.trim(), sku: sku.trim() || undefined, category, categoryId: categoryId || null, collection: collection.trim() || 'بدون مجموعه',
-        seats: seats.trim(), description: description.trim(), aiNotes: aiNotes.trim(), tags,
+        seats: seats.trim(), description: description.trim(), aiNotes: aiNotes.trim(), chaiseSide: chaiseSide || undefined, tags,
         dimensions: w > 0 ? { width: w, depth: parseNumber(dims.depth), height: parseNumber(dims.height) } : undefined,
         status: product?.status === 'archived' ? 'archived' : published,
         compatibleFabrics: allFabrics ? [] : compatible, images, referenceImages: refs, commercial: Object.keys(commercial).length ? commercial : undefined,
@@ -269,7 +270,19 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
             <Field>
               <FieldLabel htmlFor="p-ai">مشخصات ظاهری برای هوش مصنوعی</FieldLabel>
               <Textarea id="p-ai" rows={4} dir="ltr" value={aiNotes} onChange={(e) => setAiNotes(e.target.value)} className="resize-none rounded-sm p-4 text-start" placeholder="English, visual only: shape, arms, back and seat cushions, legs and their material, upholstery in the photo…" />
-              <FieldDescription>هرچه دقیق‌تر بنویسید، شکل مبل در تصویر ساخته‌شده درست‌تر می‌شود. علاوه بر ظاهر، اندازه‌های واقعی را هم بنویسید (مثلاً: seat height 45 cm, arm height 62 cm, chaise length 167 cm, left chaise). ابعاد کلی را در فیلدهای پایین هم وارد کنید؛ سیستم با آن‌ها اندازهٔ مبل را نسبت به دیوار اتاق مشتری حساب می‌کند.</FieldDescription>
+              <FieldDescription>اختیاری. پرامپت پیش‌فرض این متن را نمی‌فرستد، چون شکل مبل را از عکس‌ها برمی‌دارد و متنی که با عکس نخواند (مثل سمت شزلون) مدل را گمراه می‌کند. فقط پرامپتی که خودتان با {'{{model_details}}'} نوشته باشید از آن استفاده می‌کند. مهم‌تر از این متن: ۲ تا ۳ عکس تمیز (پس‌زمینهٔ ساده، کل مبل در قاب) و ابعاد واقعی.</FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel>سمت شزلون در عکس</FieldLabel>
+              <Select value={chaiseSide || 'none'} onValueChange={(v) => setChaiseSide(v === 'none' ? '' : (v as 'left' | 'right'))} dir="rtl">
+                <SelectTrigger className="h-12 w-full"><SelectValue /></SelectTrigger>
+                <SelectContent dir="rtl">
+                  <SelectItem value="none">شزلون ندارد</SelectItem>
+                  <SelectItem value="left">سمت چپ عکس</SelectItem>
+                  <SelectItem value="right">سمت راست عکس</SelectItem>
+                </SelectContent>
+              </Select>
+              <FieldDescription>همان‌طور که در عکس محصول دیده می‌شود. با این مقدار مشتری می‌تواند شزلون را سمت دیگر هم ببیند؛ عکس آینه‌ای برگردانده می‌شود.</FieldDescription>
             </Field>
             <div className="grid grid-cols-2 gap-4">
               <Field>

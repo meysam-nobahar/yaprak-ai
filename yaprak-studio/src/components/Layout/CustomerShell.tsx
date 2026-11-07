@@ -1,8 +1,8 @@
-import { useRef } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, MessageCircle } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, CircleHelp, MessageCircle } from 'lucide-react'
 import { Logo } from '@/components/Common/Logo'
+import { RoomAmbient } from '@/components/Flow/RoomAmbient'
 import { AccountMenu } from '@/components/Layout/AccountMenu'
 import { JOURNEY_STEPS, JourneyStepper } from '@/components/Layout/JourneyStepper'
 import { MobileNav } from '@/components/Layout/MobileNav'
@@ -11,8 +11,11 @@ import { SiteFooter } from '@/components/Start/SiteFooter'
 import { useFreeQuota } from '@/hooks/useFreeQuota'
 import { AuthDialog } from '@/components/Customer/AuthDialog'
 import { useChatDock } from '@/store/chatDock.store'
+import { useProjectStore } from '@/store/project.store'
 import { cn } from '@/lib/utils'
-import { gsap, prefersReducedMotion, useGSAP, usePageEnter } from '@/lib/motion'
+import { replayCoach } from '@/lib/coach'
+import { useFlowNavigate } from '@/lib/flowNav'
+import { usePageEnter } from '@/lib/motion'
 import { toFa } from '@/utils/format'
 
 interface CustomerShellProps {
@@ -23,8 +26,8 @@ interface CustomerShellProps {
   children: ReactNode
   /** Where the header back button goes. Defaults to the previous step. */
   backTo?: string
-  /** "studio" fills the phone viewport edge to edge (photo + sheet); "landing" is the full-bleed start page. */
-  variant?: 'default' | 'studio' | 'landing'
+  /** "flow" is a step of the journey: on a phone the room runs under a floating header; "landing" is a full-bleed page; "app" is the home screen (the bottom menu stays). */
+  variant?: 'default' | 'flow' | 'landing' | 'app'
 }
 
 /** "2 free previews left" for visitors, so the limit is never a surprise. */
@@ -32,15 +35,15 @@ function QuotaPill() {
   const quota = useFreeQuota()
   if (!quota) return null
   return (
-    <Link to="/account" dir="rtl" className="hidden h-11 items-center gap-2 whitespace-nowrap rounded-full border border-border-soft bg-surface/70 px-4 text-label font-semibold transition-colors hover:bg-accent lg:flex">
+    <Link to="/account" className="hidden h-11 items-center gap-2 whitespace-nowrap rounded-full border border-border-soft bg-surface/80 px-4 text-label font-semibold transition-colors hover:bg-accent lg:flex">
       <span className={cn('size-2 rounded-full', quota.left > 0 ? 'bg-brand-green-secondary' : 'bg-warning')} aria-hidden />
-      {quota.left > 0 ? `${toFa(quota.left)} ساخت رایگان` : 'ساخت رایگان تمام شد'}
+      {quota.left > 0 ? `${toFa(quota.left)} تصویر رایگان` : 'تصویرهای رایگان تمام شد'}
     </Link>
   )
 }
 
 /** Chat lives in the header, where it never covers the page or its main button. */
-function ChatButton({ hideOnPhone }: { hideOnPhone: boolean }) {
+function ChatButton({ hideOnPhone, glass }: { hideOnPhone: boolean; glass?: boolean }) {
   const unread = useUnreadChat()
   const setOpen = useChatDock((s) => s.setOpen)
   return (
@@ -48,71 +51,85 @@ function ChatButton({ hideOnPhone }: { hideOnPhone: boolean }) {
       type="button"
       onClick={() => setOpen(true)}
       aria-label={unread ? `گفتگو با یاپراک، ${toFa(unread)} پیام تازه` : 'گفتگو با یاپراک'}
-      className={cn('relative flex size-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-border-soft bg-surface/70 text-text-primary transition-colors hover:bg-accent lg:w-auto lg:px-4', hideOnPhone && 'max-md:hidden')}
+      className={cn('press relative flex size-11 cursor-pointer items-center justify-center gap-2 rounded-full text-text-primary hover:bg-accent lg:w-auto lg:px-4', glass ? 'glass' : 'border border-border-soft bg-surface/70', hideOnPhone && 'max-md:hidden')}
     >
       <MessageCircle className="size-[18px]" strokeWidth={1.6} aria-hidden />
       <span dir="rtl" className="hidden text-label font-semibold lg:inline">گفتگو</span>
-      {unread > 0 && <span className="absolute -end-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-warning px-1 text-[11px] font-bold text-text-primary">{toFa(unread)}</span>}
+      {unread > 0 && <span className="absolute -end-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-warning px-1 text-caption font-bold text-text-primary">{toFa(unread)}</span>}
+    </button>
+  )
+}
+
+/** Runs this screen's guide again. */
+function HelpButton({ glass }: { glass?: boolean }) {
+  return (
+    <button type="button" onClick={replayCoach} aria-label="راهنمای این صفحه" className={cn('press flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-primary hover:bg-accent', glass ? 'glass' : 'border border-border-soft bg-surface/70')}>
+      <CircleHelp className="size-[18px]" strokeWidth={1.6} aria-hidden />
     </button>
   )
 }
 
 export function CustomerShell({ step, heading, children, backTo, variant = 'default' }: CustomerShellProps) {
   const scope = usePageEnter()
-  const navigate = useNavigate()
-  const fill = useRef<HTMLDivElement>(null)
+  const go = useFlowNavigate()
+  const roomPhoto = useProjectStore((s) => s.photo?.url)
   const total = JOURNEY_STEPS.length
-  // past the last step (the result) the bar is full and the title says so
+  // past the last step (the result) there is nothing left to count
   const current = step > total ? { label: 'نتیجه' } : JOURNEY_STEPS[step - 1]
   const back = backTo ?? (step > 1 ? JOURNEY_STEPS[Math.min(step, total + 1) - 2].path : undefined)
   const landing = variant === 'landing'
-  const inJourney = step > 0 && !landing
+  const app = variant === 'app'
+  const inJourney = step > 0 && !landing && !app
   // inside the steps the phone keeps only the step's own button at the bottom: the menu would be a third layer
   const quietPhone = inJourney
 
-  useGSAP(() => {
-    if (!fill.current || !inJourney) return
-    const to = `${(Math.min(step, total) / total) * 100}%`
-    if (prefersReducedMotion()) return void gsap.set(fill.current, { width: to })
-    gsap.fromTo(fill.current, { width: `${((Math.min(step, total) - 1) / total) * 100}%` }, { width: to, duration: 0.8, ease: 'power3.out' })
-  }, { dependencies: [step] })
-
   return (
-    <div ref={scope} className="min-h-dvh bg-canvas" style={quietPhone ? ({ '--bottom-nav-h': '0px' } as CSSProperties) : undefined}>
-      <div className="relative isolate mx-auto overflow-clip bg-canvas">
-        <header className="sticky top-0 z-30 border-b border-border-soft/70 bg-surface/90 backdrop-blur-xl backdrop-saturate-150">
-          <div dir="ltr" className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-3 sm:h-[72px] sm:px-8">
-            <Link to="/start" className="flex min-h-11 shrink-0 items-center" aria-label="صفحه‌ی اول یاپراک گالری">
-              <Logo className="h-9 sm:h-12" />
-            </Link>
-
-            <p dir="rtl" className={cn('flex min-w-0 flex-col items-center leading-snug md:hidden', landing && 'hidden')} aria-live="polite">
-              {inJourney && step <= total && <span className="text-caption text-text-muted">مرحلهٔ {toFa(step)} از {toFa(total)}</span>}
-              <span className="truncate text-body font-bold">{inJourney ? current.label : heading}</span>
-            </p>
-
-            {inJourney && <div className="hidden md:block"><JourneyStepper step={step} /></div>}
-
-            <div className="flex items-center gap-2">
-              <QuotaPill />
-              <ChatButton hideOnPhone={!quietPhone} />
+    <div ref={scope} data-surface="customer" className="relative isolate min-h-dvh bg-canvas" style={quietPhone ? ({ '--bottom-nav-h': '0px' } as CSSProperties) : undefined}>
+      <RoomAmbient src={roomPhoto} />
+      <div className="relative isolate mx-auto overflow-clip">
+        <header className={cn('z-30', app ? 'absolute inset-x-0 top-0 pt-[env(safe-area-inset-top)]' : inJourney ? 'flow-header max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:pt-[env(safe-area-inset-top)] md:sticky md:top-0 md:border-b md:border-border-soft/60 md:bg-surface/80 md:backdrop-blur-xl md:backdrop-saturate-150' : 'sticky top-0 border-b border-border-soft/60 bg-surface/80 backdrop-blur-xl backdrop-saturate-150')}>
+          {/* reading order: back or the brand first, the step in the middle, the person's own things last */}
+          <div dir="rtl" className="mx-auto grid h-14 max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:h-[68px] sm:px-6 lg:px-8">
+            <div className="flex min-w-0 items-center gap-2">
               {back && (
                 <button
                   type="button"
                   aria-label={`بازگشت به ${JOURNEY_STEPS.find((s) => s.path === back)?.label ?? 'مرحلهٔ قبل'}`}
-                  onClick={() => navigate(back)}
-                  className="flex size-11 items-center justify-center rounded-full border border-border-soft bg-surface/70 text-text-primary transition-colors hover:bg-accent md:hidden"
+                  onClick={() => go(back, { back: true })}
+                  className={cn('press flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-primary hover:bg-accent md:hidden', inJourney && 'glass')}
                 >
                   <ArrowRight className="size-5" aria-hidden />
                 </button>
               )}
-              <AccountMenu compact={Boolean(back)} />
+              <Link to="/start" aria-label="صفحهٔ اول یاپراک" className={cn('flex min-h-11 shrink-0 items-center', app && 'glass rounded-full px-4', back && 'max-md:hidden')}>
+                <Logo className="h-6 sm:h-7" alt="" />
+              </Link>
+            </div>
+
+            <div className="min-w-0 justify-self-center">
+              {inJourney ? (
+                // where you are, without taking a bar away from the room
+                <div role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={Math.min(step, total)} aria-label={step <= total ? `مرحلهٔ ${toFa(step)} از ${toFa(total)}: ${current.label}` : current.label} className="glass-dark flex h-8 items-center gap-1 rounded-full px-3 md:hidden">
+                  {step <= total ? JOURNEY_STEPS.map((s, i) => (
+                    <span key={s.path} className="h-1 w-5 overflow-hidden rounded-full bg-white/30">
+                      <span className={cn('block h-full origin-right rounded-full bg-white transition-transform duration-700 ease-[var(--ease-spring)] motion-reduce:transition-none', i < step ? 'scale-x-100' : 'scale-x-0')} />
+                    </span>
+                  )) : <span className="text-caption font-bold text-white">{current.label}</span>}
+                </div>
+              ) : (
+                <p className={cn('truncate text-body font-bold leading-snug md:hidden', (landing || app) && 'hidden')}>{heading}</p>
+              )}
+              {inJourney && <div className="hidden md:block"><JourneyStepper step={step} /></div>}
+            </div>
+
+            <div className="flex items-center justify-end gap-2">
+              <QuotaPill />
+              {step > 0 && !landing && <HelpButton glass={app || inJourney} />}
+              <ChatButton hideOnPhone={!quietPhone} glass={app || inJourney} />
+              <div className={cn(inJourney && 'max-md:hidden')}><AccountMenu compact={Boolean(back)} /></div>
             </div>
           </div>
 
-          <div dir="rtl" className={cn('h-0.5 bg-border-soft md:hidden', !inJourney && 'hidden')} role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={Math.min(step, total)} aria-label="پیشرفت مراحل">
-            <div ref={fill} className="bg-brand-gradient h-full rounded-e-full" style={{ width: `${(Math.min(step, total) / total) * 100}%` }} />
-          </div>
         </header>
 
         <main
@@ -120,8 +137,9 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
           lang="fa"
           className={cn(
             'relative z-10 max-w-full overflow-x-clip',
-            variant === 'studio' && 'p-0 pb-[var(--action-bar-h,0px)] lg:pb-6 lg:mx-auto lg:max-w-[1440px] lg:px-8 lg:py-6 xl:px-10 xl:py-8',
+            variant === 'flow' && 'p-0 pb-[var(--action-bar-h,0px)] lg:mx-auto lg:max-w-[1440px] lg:px-8 lg:py-6 xl:px-10 xl:py-8',
             landing && 'p-0 pb-[calc(var(--action-bar-h,0px)+var(--bottom-nav-h))] md:pb-[var(--action-bar-h,0px)]',
+            app && 'p-0 pb-[calc(var(--action-bar-h,0px)+var(--bottom-nav-h))] md:pb-[var(--action-bar-h,0px)]',
             variant === 'default' && 'mx-auto max-w-[1440px] px-4 pb-[calc(2rem+var(--action-bar-h,0px)+var(--bottom-nav-h))] pt-6 sm:px-8 sm:pt-10 md:pb-[calc(2rem+var(--action-bar-h,0px))] xl:px-12 xl:pb-16'
           )}
         >

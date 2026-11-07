@@ -42,7 +42,7 @@ export function StatsStrip() {
       {STATS.map((s) => (
         <div key={s.label} className="flex flex-col items-center gap-1 bg-surface px-4 py-6 text-center">
           <dt className="order-2 text-caption text-text-muted">{s.label}</dt>
-          <dd className="order-1 text-brand-gradient text-[32px] font-bold leading-[1.3]"><CountUp to={s.value} /></dd>
+          <dd className="order-1 text-brand-gradient text-h1"><CountUp to={s.value} /></dd>
         </div>
       ))}
     </dl>

@@ -1,15 +1,15 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { ShieldCheck } from 'lucide-react'
+import { ArrowLeft, ShieldCheck } from 'lucide-react'
 import { gsap, prefersReducedMotion, useGSAP } from '@/lib/motion'
-import { MOTION_OK } from '@/lib/scroll'
+import { MOTION_OK, SCRUB_OK } from '@/lib/scroll'
 import { cn } from '@/lib/utils'
 import { toFa } from '@/utils/format'
 
 const SCENES = [
-  { src: '/images/start/hero-1.webp', caption: 'نشیمن روشن · مبل ال با کوسن‌های کتان' },
   { src: '/images/start/hero-2.webp', caption: 'عصر آرام · کاناپهٔ طوسی روشن، کوسن سبز' },
   { src: '/images/start/hero-3.webp', caption: 'چسترفیلد · کلاسیکی که کهنه نمی‌شود' },
   { src: '/images/start/hero-4.webp', caption: 'رو به باغ · خطوط ساده، پارچهٔ بافت‌دار' },
+  { src: '/images/start/hero-1.webp', caption: 'نشیمن روشن · مبل ال با کوسن‌های کتان' },
 ]
 
 const SCENE_MS = 6500
@@ -43,6 +43,8 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
         tl.from('[data-word]', { yPercent: 115, rotate: 4, duration: 1.2, stagger: 0.07 }, 0.15)
           .from('[data-hero-fade]', { autoAlpha: 0, y: 24, duration: 1, stagger: 0.1 }, 0.7)
           .from('[data-hero-bar]', { scaleX: 0, transformOrigin: 'right', duration: 1.2 }, 0.9)
+      })
+      mm.add(SCRUB_OK, () => {
         // scrolling away: the copy lifts and fades, the photograph settles deeper
         gsap.to('[data-hero-copy]', { yPercent: -18, autoAlpha: 0, ease: 'none', scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: true } })
         gsap.to('[data-hero-media]', { scale: 1.08, yPercent: 8, ease: 'none', scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: true } })
@@ -55,7 +57,7 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
   const next = () => show((active + 1) % SCENES.length)
 
   return (
-    <section ref={root} aria-label="یاپراک گالری" className="relative isolate flex min-h-[max(560px,calc(100svh-3.5rem-var(--bottom-nav-h)-var(--action-bar-h,0px)))] flex-col overflow-hidden bg-[#1b1a16] text-white sm:min-h-[max(560px,calc(100svh-5rem-var(--bottom-nav-h)-var(--action-bar-h,0px)))] md:min-h-[max(560px,calc(100svh-5rem-var(--action-bar-h,0px)))]">
+    <section ref={root} aria-label="یاپراک گالری" className="relative isolate flex min-h-[max(560px,calc(100svh-3.5rem-var(--bottom-nav-h)-var(--action-bar-h,0px)))] flex-col overflow-hidden bg-ink text-white sm:min-h-[max(560px,calc(100svh-5rem-var(--bottom-nav-h)-var(--action-bar-h,0px)))] md:min-h-[max(560px,calc(100svh-5rem-var(--action-bar-h,0px)))]">
       <div data-hero-media className="absolute inset-0 -z-10">
         {SCENES.map((s, i) => (i <= reach || i === active) && (
           // phones get their own, taller crop of the same photograph
@@ -71,13 +73,13 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
         ))}
       </div>
       <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/25 to-black/20" />
-      <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-l from-black/55 via-transparent to-transparent max-md:hidden" />
+      <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-l from-black/75 via-black/30 to-transparent max-md:hidden" />
 
       <div data-hero-copy className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end gap-6 px-5 pb-24 pt-14 sm:px-10 sm:pb-28 lg:gap-7 lg:px-16">
-        <p data-hero-fade className="flex items-center gap-3 text-label font-semibold tracking-wide text-white/80">
+        <p data-hero-fade className="flex items-center gap-3 text-label font-semibold text-white/80">
           <span data-hero-bar aria-hidden className="stitch h-px w-10" /> یاپراک گالری · تهران
         </p>
-        <h1 className="max-w-3xl text-[clamp(26px,7.4vw,32px)] font-bold leading-[1.5] sm:text-[clamp(38px,6.5vh,46px)] lg:text-[clamp(42px,min(4.2vw,7.5vh),60px)]">
+        <h1 className="max-w-3xl text-[clamp(26px,7.4vw,32px)] font-extrabold leading-[1.4] sm:text-[clamp(38px,6.5vh,46px)] lg:text-[clamp(42px,min(4.2vw,7.5vh),60px)]">
           {LINES.map((line, li) => (
             <span key={line} className="block">
               {line.split(' ').map((w, wi) => (
@@ -92,11 +94,11 @@ export function CinemaHero({ onUpload, onSample }: { onUpload: () => void; onSam
             </span>
           ))}
         </h1>
-        <p data-hero-fade className="max-w-md text-body-lg text-white/80 sm:text-[18px]">یک عکس از اتاقتان کافی است تا مبل را در نور و اندازهٔ واقعی آن ببینید.</p>
+        <p data-hero-fade className="max-w-md text-body-lg text-white/80">یک عکس از اتاقتان کافی است تا مبل را در نور و اندازهٔ واقعی آن ببینید.</p>
         <div data-hero-fade className="flex flex-col gap-3 sm:flex-row">
           <button type="button" onClick={onUpload} className="btn-luxe group inline-flex h-14 cursor-pointer items-center justify-center gap-3 rounded-full px-8 text-body font-bold text-white transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]">
             عکس اتاق را بگذارید
-            <span aria-hidden className="inline-block transition-transform duration-300 group-hover:-translate-x-1">←</span>
+            <ArrowLeft className="size-5 transition-transform duration-300 group-hover:-translate-x-1" aria-hidden />
           </button>
           <button type="button" onClick={onSample} className="inline-flex h-14 cursor-pointer items-center justify-center rounded-full border border-white/35 bg-white/10 px-8 text-body font-bold text-white backdrop-blur-md transition-colors duration-300 hover:bg-white/20">
             یک اتاق آماده را امتحان کنید

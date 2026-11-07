@@ -43,11 +43,11 @@ export function FabricsFilters({ fabrics, collections, pool, filter, onFilter }:
           const on = filter.collectionId === c.id
           return (
             <button key={c.id || 'all'} type="button" role="radio" aria-checked={on} onClick={() => onFilter({ ...filter, collectionId: c.id })} className="group flex w-16 shrink-0 cursor-pointer flex-col items-center gap-1.5 text-center outline-none">
-              <span className={cn('flex size-14 items-center justify-center overflow-hidden rounded-full border-2 bg-surface-soft shadow-xs transition-[transform,border-color,box-shadow] duration-150 group-active:scale-95 group-focus-visible:ring-2 group-focus-visible:ring-brand-green', on ? 'border-brand-green shadow-[0_0_0_3px_rgba(31,61,46,0.14)]' : 'border-transparent')}>
+              <span className={cn('flex size-14 items-center justify-center overflow-hidden rounded-full border-2 bg-surface-soft shadow-xs transition-[transform,border-color,box-shadow] duration-150 group-active:scale-95 group-focus-visible:ring-2 group-focus-visible:ring-brand-green', on ? 'border-brand-green shadow-[0_0_0_3px_rgba(59,72,52,0.16)]' : 'border-transparent')}>
                 {c.cover ? <img src={thumbOf(c.cover)} alt="" loading="lazy" className="size-full object-cover" /> : <Layers className="size-5 text-text-secondary" aria-hidden />}
               </span>
-              <span className={cn('w-full truncate text-[11.5px] leading-tight', on ? 'font-bold' : 'font-semibold text-text-secondary')}>{c.name}</span>
-              <span className="-mt-1 text-[11.5px] text-text-muted">{toFa(c.count)}</span>
+              <span className={cn('w-full truncate text-caption leading-tight', on ? 'font-bold' : 'font-semibold text-text-secondary')}>{c.name}</span>
+              <span className="-mt-1 text-caption text-text-muted">{toFa(c.count)}</span>
             </button>
           )
         })}
@@ -116,14 +116,14 @@ export function FabricsList({ fabrics, collections, pool, filter, onFilter, prof
     <div className="flex flex-col gap-6 px-4">
       {picks.length > 0 && (
         <section aria-label="پیشنهاد ما" className="flex flex-col gap-3">
-          <h3 className="text-body-lg font-bold tracking-tight">پیشنهاد ما{forName ? ` برای ${forName}` : ''}</h3>
+          <h3 className="text-body-lg font-bold">پیشنهاد ما{forName ? ` برای ${forName}` : ''}</h3>
           <div className={grid}>{picks.map((f) => <FabricTile key={f.id} fabric={f} selected={f.id === selectedId} onOpen={open(f)} />)}</div>
         </section>
       )}
       {groups.map((g) => (
         <section key={g.collection.id} aria-label={`کلکسیون ${g.collection.name}`} className="flex flex-col gap-3 [contain-intrinsic-size:auto_420px] [content-visibility:auto]">
           <div className="flex items-baseline justify-between gap-3">
-            <h3 className="text-body-lg font-bold tracking-tight">{g.collection.name} <span className="text-label font-normal text-text-muted">· {toFa(g.fabrics.length)} رنگ</span></h3>
+            <h3 className="text-body-lg font-bold">{g.collection.name} <span className="text-label font-normal text-text-muted">· {toFa(g.fabrics.length)} رنگ</span></h3>
             <button type="button" onClick={() => onFilter({ ...EMPTY_FABRIC_FILTER, collectionId: g.collection.id })} className="inline-flex min-h-10 cursor-pointer items-center text-label font-semibold text-brand-green">فقط این کلکسیون</button>
           </div>
           <div className={grid}>{g.fabrics.map((f) => <FabricTile key={f.id} fabric={f} selected={f.id === selectedId} onOpen={open(f)} />)}</div>

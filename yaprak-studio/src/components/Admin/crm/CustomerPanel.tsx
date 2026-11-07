@@ -165,11 +165,11 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
 
       <Tabs defaultValue="overview" dir="rtl" className="gap-5">
         <TabsList variant="line" className="grid w-full grid-cols-5 border-b border-border-soft p-0 group-data-horizontal/tabs:h-14">
-          <TabsTrigger value="overview" className="h-14 min-w-0 flex-col gap-1 px-0.5 text-[12px] leading-none"><UserRound className="size-4" aria-hidden /> نمای کلی</TabsTrigger>
-          <TabsTrigger value="quotes" className="h-14 min-w-0 flex-col gap-1 px-0.5 text-[12px] leading-none"><ReceiptText className="size-4" aria-hidden /> پیش‌فاکتور</TabsTrigger>
-          <TabsTrigger value="history" className="h-14 min-w-0 flex-col gap-1 px-0.5 text-[12px] leading-none"><History className="size-4" aria-hidden /> سوابق</TabsTrigger>
-          <TabsTrigger value="previews" className="h-14 min-w-0 flex-col gap-1 px-0.5 text-[12px] leading-none"><ImageIcon className="size-4" aria-hidden /> تصاویر</TabsTrigger>
-          <TabsTrigger value="notes" className="h-14 min-w-0 flex-col gap-1 px-0.5 text-[12px] leading-none"><StickyNote className="size-4" aria-hidden /> یادداشت</TabsTrigger>
+          <TabsTrigger value="overview" className="h-14 min-w-0 flex-col gap-1 px-0.5 text-micro leading-tight"><UserRound className="size-4" aria-hidden /> نمای کلی</TabsTrigger>
+          <TabsTrigger value="quotes" className="h-14 min-w-0 flex-col gap-1 px-0.5 text-micro leading-tight"><ReceiptText className="size-4" aria-hidden /> پیش‌فاکتور</TabsTrigger>
+          <TabsTrigger value="history" className="h-14 min-w-0 flex-col gap-1 px-0.5 text-micro leading-tight"><History className="size-4" aria-hidden /> سوابق</TabsTrigger>
+          <TabsTrigger value="previews" className="h-14 min-w-0 flex-col gap-1 px-0.5 text-micro leading-tight"><ImageIcon className="size-4" aria-hidden /> تصاویر</TabsTrigger>
+          <TabsTrigger value="notes" className="h-14 min-w-0 flex-col gap-1 px-0.5 text-micro leading-tight"><StickyNote className="size-4" aria-hidden /> یادداشت</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="flex flex-col gap-6">
@@ -224,10 +224,10 @@ export function CustomerPanel({ customer, team, currentUser, onChange }: Props) 
                         <Link to={`/admin/conversations?c=${c.id}`} className="flex flex-col gap-1 rounded-lg border border-border-soft bg-card p-3 transition-colors duration-150 hover:border-brand-sage focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green">
                           <span className="flex items-center justify-between gap-2 text-label font-semibold">
                             <span>تیکت <bdi>{toFa(c.ticketNo)}</bdi></span>
-                            <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] text-text-secondary">{({ ai: 'دستیار', waiting_human: 'منتظر کارشناس', human: 'با کارشناس', resolved: 'بسته‌شده' } as Record<string, string>)[c.status]}</span>
+                            <span className="rounded-full bg-accent px-2.5 py-0.5 text-caption text-text-secondary">{({ ai: 'دستیار', waiting_human: 'منتظر کارشناس', human: 'با کارشناس', resolved: 'بسته‌شده' } as Record<string, string>)[c.status]}</span>
                           </span>
                           <span className="truncate text-caption text-text-secondary">{c.lastMessagePreview || '—'}</span>
-                          <span className="text-[11px] text-text-muted">{timeAgoFa(c.lastMessageAt)}</span>
+                          <span className="text-caption text-text-muted">{timeAgoFa(c.lastMessageAt)}</span>
                         </Link>
                       </li>
                     ))}

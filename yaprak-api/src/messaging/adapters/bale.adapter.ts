@@ -39,10 +39,29 @@ export class BaleAdapter implements ChannelAdapter {
   constructor(
     private readonly token: string,
     readonly dryRun: boolean,
-    private readonly fetchImpl: typeof fetch = fetch
+    private readonly fetchImpl: typeof fetch = fetch,
+    /** Test hook: scales the waits between retries. */
+    private readonly retryScale = 1
   ) {}
 
-  private async call<T>(method: string, body?: Record<string, unknown> | FormData): Promise<T> {
+  /**
+   * One call to Bale, tried again briefly (twice) when the connection drops or Bale asks to slow down. Only Bale's own
+   * JSON answer can mean "bad token" or "this person blocked the bot"; a web page or an empty answer from somewhere on
+   * the route is a network problem, so a customer is never marked as blocked because of a hiccup.
+   */
+  private async call<T>(method: string, body?: Record<string, unknown> | FormData, timeoutMs = 20_000): Promise<T> {
+    for (let i = 1; ; i++) {
+      try {
+        return await this.once<T>(method, body, timeoutMs)
+      } catch (e) {
+        if (!(e instanceof ChannelError) || i >= 3 || (e.code !== 'NETWORK' && e.code !== 'RATE_LIMITED')) throw e
+        const wait = e.retryAfterSeconds ? Math.min(e.retryAfterSeconds, 30) * 1000 : i * 1500
+        await new Promise((r) => setTimeout(r, wait * this.retryScale))
+      }
+    }
+  }
+
+  private async once<T>(method: string, body: Record<string, unknown> | FormData | undefined, timeoutMs: number): Promise<T> {
     const isForm = body instanceof FormData
     let res: Response
     try {
@@ -50,12 +69,18 @@ export class BaleAdapter implements ChannelAdapter {
         method: 'POST',
         headers: body && !isForm ? { 'content-type': 'application/json' } : undefined,
         body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(timeoutMs),
       })
     } catch {
       throw new ChannelError('NETWORK', 'اتصال به بله برقرار نشد.')
     }
-    const json = (await res.json().catch(() => ({}))) as Reply<T>
+    const raw = await res.text().catch(() => '')
+    let json: Reply<T>
+    try {
+      json = JSON.parse(raw) as Reply<T>
+    } catch {
+      throw new ChannelError('NETWORK', `بله پاسخ نامعتبر داد (HTTP ${res.status}).`)
+    }
     if (json.ok && json.result !== undefined) return json.result
     const code = json.error_code ?? res.status
     const text = json.description ?? 'خطای ناشناخته از بله'
@@ -113,7 +138,8 @@ export class BaleAdapter implements ChannelAdapter {
     if (caption) form.append('caption', caption.slice(0, 1024))
     const rm = markup(options?.buttons)
     if (rm) form.append('reply_markup', JSON.stringify(rm))
-    const sent = await this.call<{ message_id: number }>(method, form)
+    // a picture is a few megabytes: it gets a minute, not the 20 seconds of a text message
+    const sent = await this.call<{ message_id: number }>(method, form, 60_000)
     return { messageId: String(sent.message_id) }
   }
 

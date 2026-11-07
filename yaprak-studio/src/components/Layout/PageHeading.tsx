@@ -18,7 +18,7 @@ export function PageHeading({ title, description, eyebrow, icon = Sofa, actions 
     <header data-anim="head" className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex max-w-2xl flex-col gap-3">
         {eyebrow && <Eyebrow icon={icon}>{eyebrow}</Eyebrow>}
-        <h1 className="text-balance text-[26px] font-bold leading-[1.45] text-text-primary sm:text-[32px]">{title}</h1>
+        <h1 className="text-balance text-h1 text-text-primary">{title}</h1>
         {description && <p className="text-body-lg leading-[1.85] text-text-secondary">{description}</p>}
       </div>
       {actions}

@@ -3,6 +3,7 @@ import { runAgent, systemPrompt } from '../src/adminbot/agent'
 import type { AgentLlm } from '../src/adminbot/agent'
 import { BotApi } from '../src/adminbot/botapi'
 import { chunks } from '../src/adminbot/service'
+import { TOOLS } from '../src/adminbot/tools'
 import { canAccess } from '../src/routes/permissions'
 import type { ToolChatMessage, ToolChatResult } from '../src/openrouter/client'
 import { ADMIN_EMAIL, ADMIN_PASSWORD, makeApp, roomJpeg, signUp } from './helpers'
@@ -16,11 +17,13 @@ interface Sent { method: string; url: string; body: Record<string, unknown>; hea
 /** A pretend Telegram behind the relay: records what the bot sends and serves one photo. */
 function fakeTelegram(photo: Buffer) {
   const sent: Sent[] = []
+  const state = { refuseSends: false }
   const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input)
     const headers = Object.fromEntries(new Headers(init?.headers).entries())
     if (url.includes('/file/bot')) return new Response(new Uint8Array(photo), { status: 200 })
     const method = url.split('/').pop()!
+    if (state.refuseSends && method === 'sendMessage') return new Response(JSON.stringify({ ok: false, error_code: 400, description: 'refused' }), { status: 400 })
     let body: Record<string, unknown> = {}
     if (init?.body instanceof FormData) body = Object.fromEntries([...init.body.entries()].map(([k, v]) => [k, typeof v === 'string' ? v : '[file]']))
     else if (typeof init?.body === 'string') body = JSON.parse(init.body) as Record<string, unknown>
@@ -32,7 +35,7 @@ function fakeTelegram(photo: Buffer) {
     }
     return new Response(JSON.stringify({ ok: true, result: result[method] ?? { message_id: sent.length } }), { status: 200, headers: { 'content-type': 'application/json' } })
   }) as typeof fetch
-  return { sent, fetchImpl, texts: () => sent.filter((s) => s.method === 'sendMessage').map((s) => String(s.body.text)) }
+  return { sent, fetchImpl, state, texts: () => sent.filter((s) => s.method === 'sendMessage').map((s) => String(s.body.text)) }
 }
 
 /** A chat model that follows a script: each step looks at the conversation so far and answers or calls tools. */
@@ -298,11 +301,268 @@ describe('assistant notebook: memory, reminders, morning report, notices', () =>
   })
 })
 
+const press = (data: string, messageId = 9) => ({ update_id: updateId++, callback_query: { id: `cb${updateId}`, data, from: { id: 42 }, message: { message_id: messageId, chat: { id: 42 } } } })
+const inline = (s: Sent) => (s.body.reply_markup as { inline_keyboard: { text: string; callback_data: string }[][] }).inline_keyboard.flat()
+const lastSend = (s: { tg: { sent: Sent[] } }) => s.tg.sent.filter((x) => x.method === 'sendMessage').at(-1)!
+
+describe('the menu', () => {
+  /** A model that fails the test if the menu ever reaches it. */
+  const noAi = (): Parameters<typeof scripted>[0] => [() => { throw new Error('the menu must not call the AI') }]
+
+  it('puts the big menu under the chat on linking and answers from the records without the AI', async () => {
+    const s = await linked(noAi())
+    const welcome = s.tg.sent.filter((x) => x.method === 'sendMessage').at(-1)!
+    const rows = (welcome.body.reply_markup as { keyboard: { text: string }[][] }).keyboard
+    expect(rows.flat().map((b) => b.text)).toEqual(expect.arrayContaining(['📋 کارهای امروز', '📊 گزارش', '👥 مشتریان', '⚙️ تنظیمات']))
+    for (const label of rows.flat().map((b) => b.text)) {
+      s.adminBots.receive('telegram', say(42, label))
+      await s.adminBots.idle()
+      expect(lastSend(s).body.text).not.toContain('نتوانستم')
+    }
+    expect(s.script.seen).toHaveLength(0)
+  })
+
+  it('opens every section and tab with what the panel really returns', async () => {
+    const s = await linked(noAi())
+    await signUp(s.app, s.sms as MockSms, '09123456789', 'سارا احمدی', 30)
+    const routes = ['t:u', 't:a', 'r', 'r:7', 'r:30', 'r:ai', 'r:hl', 'b:t', 'b:n', 'b:w', 'q:s', 'q:e', 'q:a', 'q:p', 'c:w', 'c:l', 'c:u', 'u', 'u:h', 'u:x', 'u:s:new', 'd', 's']
+    for (const route of routes) {
+      s.adminBots.receive('telegram', press(`m:${route}`))
+      await s.adminBots.idle()
+      const edit = s.tg.sent.filter((x) => x.method === 'editMessageText').at(-1)!
+      expect(String(edit.body.text), route).not.toContain('نتوانستم')
+    }
+    expect(s.script.seen).toHaveLength(0)
+  })
+
+  it('finds a customer by the next message, shows the card, then goes back to the AI', async () => {
+    const s = await linked([() => ({ text: 'پاسخ هوش مصنوعی' })])
+    await signUp(s.app, s.sms as MockSms, '09123456789', 'سارا احمدی', 30)
+    s.adminBots.receive('telegram', press('m:u:f'))
+    s.adminBots.receive('telegram', say(42, 'سارا'))
+    await s.adminBots.idle()
+    const found = lastSend(s)
+    expect(String(found.body.text)).toContain('سارا احمدی')
+    expect(s.script.seen).toHaveLength(0)
+    const open = inline(found).find((b) => b.callback_data.startsWith('m:u:o:'))!
+    expect(Buffer.byteLength(open.callback_data)).toBeLessThanOrEqual(64)
+    s.adminBots.receive('telegram', press(open.callback_data))
+    await s.adminBots.idle()
+    expect(String(s.tg.sent.filter((x) => x.method === 'editMessageText').at(-1)!.body.text)).toContain('09123456789')
+    s.adminBots.receive('telegram', say(42, 'سلام'))
+    await s.adminBots.idle()
+    expect(s.tg.texts().at(-1)).toBe('پاسخ هوش مصنوعی')
+  })
+
+  it('changes the report time and the notices from settings, and cancels a reminder', async () => {
+    const s = await linked(noAi())
+    s.adminBots.receive('telegram', press('m:s:b:0900'))
+    s.adminBots.receive('telegram', press('m:s:a'))
+    await s.adminBots.idle()
+    expect(s.db.adminBotLinks.list()[0]).toMatchObject({ briefTime: '09:00', alerts: true })
+    s.adminBots.receive('telegram', press('m:s:b:off'))
+    await s.adminBots.idle()
+    expect(s.db.adminBotLinks.list()[0]!.briefTime).toBeUndefined()
+
+    s.db.adminBotReminders.upsert({ id: 'r1', adminId: s.db.adminBotLinks.list()[0]!.adminId, channel: 'telegram', chatId: '42', text: 'تماس', dueAt: new Date(Date.now() + 3600_000).toISOString(), repeat: 'none', createdAt: new Date().toISOString() })
+    s.adminBots.receive('telegram', press('m:d:x:r1'))
+    await s.adminBots.idle()
+    expect(s.db.adminBotReminders.list()).toHaveLength(0)
+  })
+
+  it('a stranger cannot open it', async () => {
+    const s = await linked(noAi())
+    s.adminBots.receive('telegram', { update_id: updateId++, callback_query: { id: 'z', data: 'm:u', from: { id: 77 }, message: { message_id: 1, chat: { id: 77 } } } })
+    await s.adminBots.idle()
+    expect(s.tg.sent.filter((x) => x.method === 'editMessageText')).toHaveLength(0)
+  })
+})
+
+describe('the fixes of the review', () => {
+  const reminder = (adminId: string, chatId = '42') => ({ id: `r${chatId}`, adminId, channel: 'telegram' as const, chatId, text: 'تماس', dueAt: new Date(Date.now() - 1000).toISOString(), repeat: 'none' as const, createdAt: new Date().toISOString() })
+
+  it('sends nothing to a chat after it is unlinked', async () => {
+    const s = await linked()
+    const link = s.db.adminBotLinks.list()[0]!
+    s.db.adminBotReminders.upsert(reminder(link.adminId))
+    // one left from before this fix, whose link is already gone
+    s.db.adminBotReminders.upsert(reminder(link.adminId, '555'))
+    expect((await s.call('DELETE', `/api/admin/assistant-bot/links/${link.id}`)).statusCode).toBe(200)
+    expect(s.db.adminBotReminders.get('r42')).toBeUndefined()
+    await s.adminBots.tick()
+    expect(s.tg.texts().some((t) => t.includes('⏰'))).toBe(false)
+  })
+
+  it('moves the reminders to the manager\'s other chat when there is one', async () => {
+    const s = await linked()
+    const link = s.db.adminBotLinks.list()[0]!
+    s.db.adminBotLinks.upsert({ ...link, id: 'other', chatId: '43' })
+    s.db.adminBotReminders.upsert(reminder(link.adminId))
+    await s.call('DELETE', `/api/admin/assistant-bot/links/${link.id}`)
+    expect(s.db.adminBotReminders.get('r42')!.chatId).toBe('43')
+  })
+
+  it('reads the latest bookings, not the oldest', async () => {
+    const list = Array.from({ length: 25 }, (_, i) => ({ id: `b${i}`, createdAt: new Date(2026, 0, i + 1).toISOString() }))
+    const out = (await TOOLS.bookings!.run({}, { api: { get: async () => list, send: async () => ({}) }, generate: async () => 'j', sendImage: async () => undefined })) as { id: string }[]
+    expect(out).toHaveLength(20)
+    expect(out[0]!.id).toBe('b24')
+  })
+
+  it('gives the model money in toman', async () => {
+    const host = (rows: unknown) => ({ api: { get: async () => rows, send: async () => ({}) }, generate: async () => 'j', sendImage: async () => undefined })
+    const quotes = (await TOOLS.quotes!.run({}, host([{ id: 'q', total: 50_000_000, paid: 10_000_000 }]))) as Record<string, unknown>[]
+    expect(quotes[0]).toEqual({ id: 'q', total_toman: 5_000_000, paid_toman: 1_000_000 })
+    const products = (await TOOLS.list_products!.run({}, host([{ id: 'p', name: 'x', commercial: { price: 1000, stock: 'out' } }]))) as { commercial: unknown }[]
+    expect(products[0]!.commercial).toEqual({ stock: 'out', price_toman: 100 })
+  })
+
+  it('shows the whole text in the confirmation', async () => {
+    const host = { api: { get: async () => ({ name: 'سارا' }), send: async () => ({}) }, generate: async () => 'j', sendImage: async () => undefined }
+    const text = 'ی'.repeat(900)
+    expect(await TOOLS.send_whatsapp!.confirm!({ customer_id: 'c', text }, host)).toContain(text)
+    const note = 'ن'.repeat(450)
+    expect(await TOOLS.add_customer_note!.confirm!({ customer_id: 'c', text: note }, host)).toContain(note)
+  })
+
+  it('sends every notice, and keeps them when the route drops', async () => {
+    const s = await linked()
+    await s.call('PUT', '/api/admin/assistant-bot/schedule', { alerts: true })
+    const adminCursor = new Date(Date.now() - 1000).toISOString()
+    s.db.adminBotLinks.upsert({ ...s.db.adminBotLinks.list()[0]!, alertCursor: adminCursor })
+    await signUp(s.app, s.sms as MockSms, '09120000000', 'مشتری0x', 30)
+    // the rest are copies (the sign-up route is rate limited)
+    const base = s.db.customers.list()[0]!
+    for (let i = 1; i < 12; i++) s.db.customers.upsert({ ...base, id: `c${i}`, name: `مشتری${i}x`, mobile: `0912000${String(i).padStart(4, '0')}` })
+
+    s.tg.state.refuseSends = true
+    await s.adminBots.tick(new Date(Date.now() + 1000))
+    expect(s.db.adminBotLinks.list()[0]!.alertCursor).toBe(adminCursor)
+
+    s.tg.state.refuseSends = false
+    await s.adminBots.tick(new Date(Date.now() + 1000))
+    const told = s.tg.texts().join('\n')
+    for (let i = 0; i < 12; i++) expect(told).toContain(`مشتری${i}x`)
+  })
+
+  it('tries the morning report again when sending it failed', async () => {
+    const s = await linked()
+    await s.call('PUT', '/api/admin/assistant-bot/schedule', { briefTime: '08:30' })
+    s.db.adminBotLinks.upsert({ ...s.db.adminBotLinks.list()[0]!, lastBriefDay: '2000-01-01' })
+    s.tg.state.refuseSends = true
+    await s.adminBots.tick(new Date('2026-11-02T08:31:00+03:30'))
+    expect(s.db.adminBotLinks.list()[0]!.lastBriefDay).toBe('2000-01-01')
+    s.tg.state.refuseSends = false
+    await s.adminBots.tick(new Date('2026-11-02T08:32:00+03:30'))
+    expect(s.tg.texts().filter((t) => t.includes('☀️'))).toHaveLength(1)
+    expect(s.db.adminBotLinks.list()[0]!.lastBriefDay).toBe('2026-11-02')
+  })
+
+  it('does not send a reminder twice when two checks overlap', async () => {
+    const s = await linked()
+    s.db.adminBotReminders.upsert(reminder(s.db.adminBotLinks.list()[0]!.adminId))
+    await Promise.all([s.adminBots.tick(), s.adminBots.tick()])
+    expect(s.tg.texts().filter((t) => t.includes('⏰'))).toHaveLength(1)
+  })
+
+  it('lets a failed action be tried again with the same button', async () => {
+    let step = 0
+    const s = await linked()
+    s.script.llm.chat = (async () => (step++ === 0 ? { text: '', calls: [{ id: 'n', name: 'add_customer_note', arguments: '{"customer_id":"nobody","text":"فردا تماس"}' }], model: 't' } : { text: 'تأیید کنید.', calls: [], model: 't' })) as AgentLlm['chat']
+    s.adminBots.receive('telegram', say(42, 'یادداشت بذار'))
+    await s.adminBots.idle()
+    const ok = inline(lastSend(s))[0]!.callback_data
+    s.adminBots.receive('telegram', press(ok))
+    await s.adminBots.idle()
+    const failed = s.tg.sent.filter((x) => x.method === 'editMessageText').at(-1)!
+    expect(String(failed.body.text)).toContain('انجام نشد')
+    expect(inline(failed)[0]!.callback_data).toBe(ok)
+    expect(s.db.adminBotPending.list()[0]!.doneAt).toBeUndefined()
+  })
+
+  it('builds on the photo of the proposal even if another one came after it', async () => {
+    const s = await linked([
+      () => ({ calls: [{ id: 'g', name: 'generate_preview', arguments: '{"product_id":"prd-chilan","fabric_id":"fab-8543"}' }] }),
+      () => ({ text: 'تأیید کنید.' }),
+      () => ({ text: 'عکس دوم رسید.' }),
+    ])
+    s.adminBots.receive('telegram', say(42, '', { text: undefined, caption: 'بساز', photo: [{ file_id: 'one' }] }))
+    await s.adminBots.idle()
+    const ok = inline(lastSend(s))[0]!.callback_data
+    const first = s.db.adminBotThreads.list()[0]!.photoId
+    s.adminBots.receive('telegram', say(42, '', { text: undefined, caption: 'این هم', photo: [{ file_id: 'two' }] }))
+    await s.adminBots.idle()
+    expect(s.db.adminBotThreads.list()[0]!.photoId).not.toBe(first)
+    s.adminBots.receive('telegram', press(ok))
+    await s.adminBots.idle()
+    expect(s.db.generations.list()[0]!.input.roomPhotoId).toBe(first)
+    await s.jobs.idle()
+  }, 20_000)
+
+  it('records what each answer cost and shows it in the report', async () => {
+    const s = await linked()
+    let n = 0
+    s.script.llm.chat = (async () => ({ text: 'باشه', calls: [], model: 't', ...(n++ === 0 ? { costUsd: 0.25 } : {}) })) as AgentLlm['chat']
+    s.adminBots.receive('telegram', say(42, 'یک'))
+    s.adminBots.receive('telegram', say(42, 'دو'))
+    await s.adminBots.idle()
+    expect(s.adminBots.usage(1)).toEqual({ costUsd: 0.25, turns: 2, unpriced: 1 })
+    expect(s.adminBots.usage(30, new Date(Date.now() + 40 * 86_400_000)).turns).toBe(0)
+    s.adminBots.receive('telegram', press('m:r:ai'))
+    await s.adminBots.idle()
+    expect(String(s.tg.sent.filter((x) => x.method === 'editMessageText').at(-1)!.body.text)).toContain('0.25$')
+  })
+
+  it('shows a memory the assistant saved and can take it back', async () => {
+    const s = await linked([
+      () => ({ calls: [{ id: 'm', name: 'remember', arguments: '{"text":"تأمین‌کننده آقای رضایی است"}' }] }),
+      () => ({ text: 'باشه.' }),
+    ])
+    s.adminBots.receive('telegram', say(42, 'یادت باشه'))
+    await s.adminBots.idle()
+    const notice = lastSend(s)
+    expect(String(notice.body.text)).toContain('آقای رضایی')
+    s.adminBots.receive('telegram', press(inline(notice)[0]!.callback_data))
+    await s.adminBots.idle()
+    expect(s.db.adminBotMemory.list()).toHaveLength(0)
+  })
+})
+
 describe('agent loop', () => {
   it('stops after a few tool rounds and splits long answers', async () => {
     const llm: AgentLlm = { chat: async () => ({ text: '', calls: [{ id: 'a', name: 'dashboard', arguments: '{}' }], model: 't' }) }
     const out = await runAgent({ llm, system: systemPrompt({ managerName: 'م' }), history: [], user: { text: 'x' }, host: { api: { get: async () => ({}), send: async () => ({}) }, generate: async () => 'j', sendImage: async () => undefined } })
     expect(out.text).toContain('نتوانستم')
     expect(chunks('a'.repeat(9000)).length).toBe(3)
+  })
+})
+
+describe('the bot connection on an unstable route', () => {
+  const api = (fetchImpl: typeof fetch) => new BotApi({ token: '123:abc', baseUrl: 'https://relay.example', relayKey: 'k'.repeat(12), fetchImpl, retryScale: 0 })
+
+  it('reads a web page from a filter or a missing relay as a network problem, never as a bad token', async () => {
+    const page = (async () => new Response('<html><title>404 Not Found</title></html>', { status: 404 })) as unknown as typeof fetch
+    await expect(api(page).getMe()).rejects.toMatchObject({ code: 'NETWORK' })
+    // the Bot API's own JSON 404 is still a bad token
+    const real = (async () => new Response(JSON.stringify({ ok: false, error_code: 404, description: 'Not Found' }), { status: 404 })) as unknown as typeof fetch
+    await expect(api(real).getMe()).rejects.toMatchObject({ code: 'INVALID_TOKEN' })
+  })
+
+  it('says plainly when the relay refuses its key', async () => {
+    const refused = (async () => new Response(JSON.stringify({ error: { code: 403, message: 'relay key mismatch' } }), { status: 403 })) as unknown as typeof fetch
+    const err = await api(refused).sendMessage('1', 'hi').catch((e) => e)
+    expect(err.code).toBe('BAD_REQUEST')
+    expect(err.message).toContain('RELAY_KEY')
+  })
+
+  it('tries a dropped send again, but leaves long polling to its own loop', async () => {
+    let n = 0
+    const flaky = (async () => { if (++n < 3) throw new TypeError('fetch failed'); return new Response(JSON.stringify({ ok: true, result: { message_id: 5 } })) }) as unknown as typeof fetch
+    expect(await api(flaky).sendMessage('1', 'hi')).toEqual({ message_id: 5 })
+    expect(n).toBe(3)
+    let polls = 0
+    const down = (async () => { polls++; throw new TypeError('fetch failed') }) as unknown as typeof fetch
+    await expect(api(down).getUpdates(0, 1)).rejects.toMatchObject({ code: 'NETWORK' })
+    expect(polls).toBe(1)
   })
 })

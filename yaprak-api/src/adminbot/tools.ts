@@ -17,6 +17,8 @@ export interface BotLocal {
   cancelReminder(id: string): boolean
   setBrief(time: string | null): void
   setAlerts(on: boolean): void
+  /** The chat's current morning report time and notices switch. */
+  schedule(): { briefTime: string | null; alerts: boolean }
 }
 
 /** What a tool can do besides the API: start a picture and show photos in the chat. */
@@ -68,7 +70,15 @@ async function customerName(api: InternalApi, id: string): Promise<string> {
   return c?.name ?? id
 }
 
-const STAGE_FA: Record<string, string> = { new: 'جدید', interested: 'علاقه‌مند', consultation: 'مشاوره', quotation: 'پیش‌فاکتور', purchase: 'خرید' }
+/** Money is stored in rial; the model reports toman, so it only ever sees toman (and a name that says so). */
+const toman = (rial: number) => Math.round(rial / 10)
+const commercialView = (c: unknown) => {
+  if (!c || typeof c !== 'object') return undefined
+  const { price, ...rest } = c as { price?: number }
+  return { ...rest, ...(typeof price === 'number' ? { price_toman: toman(price) } : {}) }
+}
+
+export const STAGE_FA: Record<string, string> = { new: 'جدید', interested: 'علاقه‌مند', consultation: 'مشاوره', quotation: 'پیش‌فاکتور', purchase: 'خرید' }
 
 export const TOOLS: Record<string, Tool> = {
   dashboard: {
@@ -91,17 +101,17 @@ export const TOOLS: Record<string, Tool> = {
     },
   },
   list_products: {
-    def: fn('list_products', 'Search the product catalog (sofas, chairs, tables...). Returns id, name, sku, category, collection, seats, size in cm, status, compatible fabric ids (empty = every fabric), internal price and stock if recorded.', { query: str('Name, sku or collection; empty = all') }),
+    def: fn('list_products', 'Search the product catalog (sofas, chairs, tables...). Returns id, name, sku, category, collection, seats, size in cm, status, compatible fabric ids (empty = every fabric), internal price in toman and stock if recorded.', { query: str('Name, sku or collection; empty = all') }),
     async run(a, h) {
       const all = (await h.api.get('/api/admin/products')) as P[]
-      return all.filter((p) => match(asText(a.query), p.name, p.sku, p.collection)).slice(0, 40).map((p) => ({ id: p.id, name: p.name, sku: p.sku, category: p.category, collection: p.collection, seats: p.seats, size: p.dimensions, status: p.status, fabrics: p.compatibleFabrics?.length ? p.compatibleFabrics : 'all', commercial: p.commercial }))
+      return all.filter((p) => match(asText(a.query), p.name, p.sku, p.collection)).slice(0, 40).map((p) => ({ id: p.id, name: p.name, sku: p.sku, category: p.category, collection: p.collection, seats: p.seats, size: p.dimensions, status: p.status, fabrics: p.compatibleFabrics?.length ? p.compatibleFabrics : 'all', commercial: commercialView(p.commercial) }))
     },
   },
   list_fabrics: {
-    def: fn('list_fabrics', 'Search fabrics by name, code (e.g. 8543) or colour word. Returns id, name, code, main colour hex, collection id, properties, internal price per metre if recorded.', { query: str('Name or code; empty = all') }),
+    def: fn('list_fabrics', 'Search fabrics by name, code (e.g. 8543) or colour word. Returns id, name, code, main colour hex, collection id, properties, internal price per metre in toman if recorded.', { query: str('Name or code; empty = all') }),
     async run(a, h) {
       const all = (await h.api.get('/api/admin/fabrics')) as F[]
-      return all.filter((f) => match(asText(a.query), f.name, f.code, f.id)).slice(0, 40).map((f) => ({ id: f.id, name: f.name, code: f.code, hex: f.hex, collection: f.collectionId, properties: f.properties, commercial: f.commercial }))
+      return all.filter((f) => match(asText(a.query), f.name, f.code, f.id)).slice(0, 40).map((f) => ({ id: f.id, name: f.name, code: f.code, hex: f.hex, collection: f.collectionId, properties: f.properties, commercial: commercialView(f.commercial) }))
     },
   },
   show_product: {
@@ -125,24 +135,34 @@ export const TOOLS: Record<string, Tool> = {
     },
   },
   bookings: {
-    def: fn('bookings', 'Consultation bookings (requests for a visit or a call), newest first, with customer, date, branch and status.'),
-    async run(_a, h) {
-      const list = (await h.api.get('/api/admin/bookings')) as unknown[]
-      return Array.isArray(list) ? list.slice(0, 20) : list
+    def: fn('bookings', 'Consultation bookings (requests for a visit or a call), the most recently requested first, with customer, date, time and status. Dates are Gregorian YYYY-MM-DD; filter by date to answer about a given day.', {
+      from: str('Only from this date on, YYYY-MM-DD (Tehran)'),
+      to: str('Only up to this date, YYYY-MM-DD (Tehran)'),
+      status: { type: 'string', enum: ['requested', 'confirmed', 'done', 'cancelled', 'no_show'], description: 'Only this status' },
+    }),
+    async run(a, h) {
+      const filter = [a.from && `from=${q(a.from)}`, a.to && `to=${q(a.to)}`, a.status && `status=${q(a.status)}`].filter(Boolean).join('&')
+      const list = (await h.api.get(`/api/admin/bookings${filter ? `?${filter}` : ''}`)) as { createdAt: string }[]
+      // the panel's list runs in date order, so its first rows are the oldest
+      return [...list].sort((x, y) => y.createdAt.localeCompare(x.createdAt)).slice(0, 20)
     },
   },
   quotes: {
-    def: fn('quotes', 'Quotes (pre-invoices) with customer, total, status and dates, newest first.'),
-    async run(_a, h) {
-      const list = (await h.api.get('/api/admin/quotes')) as unknown
-      return Array.isArray(list) ? list.slice(0, 20) : list
+    def: fn('quotes', 'Quotes (pre-invoices) with customer, total and paid in toman, status and dates, newest first.', {
+      query: str('Quote number, customer name or phone'),
+      status: { type: 'string', enum: ['draft', 'sent', 'viewed', 'accepted', 'rejected', 'expired'], description: 'Only this status' },
+    }),
+    async run(a, h) {
+      const filter = [a.query && `query=${q(a.query)}`, a.status && `status=${q(a.status)}`].filter(Boolean).join('&')
+      const list = (await h.api.get(`/api/admin/quotes${filter ? `?${filter}` : ''}`)) as { total: number; paid: number }[]
+      return list.slice(0, 20).map(({ total, paid, ...rest }) => ({ ...rest, total_toman: toman(total), paid_toman: toman(paid) }))
     },
   },
   conversations: {
-    def: fn('conversations', 'Website chat conversations, especially the ones waiting for a person to answer.'),
+    def: fn('conversations', 'Website chat conversations, the ones waiting for a person first, with how many there are in each state.'),
     async run(_a, h) {
-      const list = (await h.api.get('/api/admin/conversations')) as unknown
-      return Array.isArray(list) ? list.slice(0, 20) : list
+      const { items, counts } = (await h.api.get('/api/admin/conversations')) as { items: unknown[]; counts: unknown }
+      return { counts, items: items.slice(0, 20) }
     },
   },
   recent_previews: {
@@ -212,13 +232,13 @@ export const TOOLS: Record<string, Tool> = {
   send_whatsapp: {
     def: fn('send_whatsapp', "Sends a WhatsApp text message to a customer from Yaprak's WhatsApp (the manager confirms first). Write the message yourself in warm, polite Persian unless the manager dictates it.", { customer_id: str('Customer id'), text: str('The message, up to 1000 characters') }, ['customer_id', 'text']),
     confirm: async (a, h) => `پیام واتس‌اپ به ${await customerName(h.api, asText(a.customer_id))}:
-«${asText(a.text).slice(0, 600)}»`,
+«${asText(a.text).slice(0, 1000)}»`,
     run: (a, h) => h.api.send('POST', '/api/admin/whatsapp/send', { customerId: asText(a.customer_id), text: asText(a.text).slice(0, 1000) }).then(() => ({ queued: true })),
   },
   send_preview_whatsapp: {
     def: fn('send_preview_whatsapp', "Sends a finished preview picture to a customer on WhatsApp (the manager confirms first). job_id comes from customer_details previews or a picture built in this chat.", { job_id: str('Preview (job) id'), customer_id: str('Customer id, needed when the picture was not filed with a customer'), caption: str('Optional caption in Persian') }, ['job_id']),
-    confirm: async (a, h) => `فرستادن تصویر پیش‌نمایش در واتس‌اپ${a.customer_id ? ` به ${await customerName(h.api, asText(a.customer_id))}` : ' به مشتری همین تصویر'}${a.caption ? ` با متن «${asText(a.caption).slice(0, 200)}»` : ''}`,
-    run: (a, h) => h.api.send('POST', '/api/admin/whatsapp/send-preview', { jobId: asText(a.job_id), customerId: asText(a.customer_id) || undefined, caption: asText(a.caption) || undefined }).then(() => ({ queued: true })),
+    confirm: async (a, h) => `فرستادن تصویر پیش‌نمایش در واتس‌اپ${a.customer_id ? ` به ${await customerName(h.api, asText(a.customer_id))}` : ' به مشتری همین تصویر'}${a.caption ? ` با متن «${asText(a.caption).slice(0, 1000)}»` : ''}`,
+    run: (a, h) => h.api.send('POST', '/api/admin/whatsapp/send-preview', { jobId: asText(a.job_id), customerId: asText(a.customer_id) || undefined, caption: asText(a.caption).slice(0, 1000) || undefined }).then(() => ({ queued: true })),
   },
 
 
@@ -235,7 +255,7 @@ export const TOOLS: Record<string, Tool> = {
       if (!p) throw new Error('محصول پیدا نشد.')
       if (!f) throw new Error('پارچه پیدا نشد.')
       const who = a.customer_id ? ` · در پروندهٔ ${await customerName(h.api, asText(a.customer_id))}` : ''
-      return `ساخت تصویر: «${p.name}» با پارچهٔ «${f.name}»${f.code ? ` (${f.code})` : ''} روی آخرین عکسی که فرستادید${who}.`
+      return `ساخت تصویر: «${p.name}» با پارچهٔ «${f.name}»${f.code ? ` (${f.code})` : ''} روی همین عکسی که فرستادید${who}.`
     },
     async run(a, h) {
       if (!h.photoId) return { error: 'no room photo in this chat; ask the manager to send one' }
@@ -245,7 +265,7 @@ export const TOOLS: Record<string, Tool> = {
   },
   add_customer_note: {
     def: fn('add_customer_note', "Adds a note to a customer's file in the CRM (the manager confirms first).", { customer_id: str('Customer id'), text: str('The note, in Persian, up to 500 characters') }, ['customer_id', 'text']),
-    confirm: async (a, h) => `یادداشت برای ${await customerName(h.api, asText(a.customer_id))}: «${asText(a.text).slice(0, 200)}»`,
+    confirm: async (a, h) => `یادداشت برای ${await customerName(h.api, asText(a.customer_id))}: «${asText(a.text).slice(0, 500)}»`,
     run: (a, h) => h.api.send('POST', `/api/admin/crm/customers/${q(a.customer_id)}/notes`, { text: asText(a.text).slice(0, 500) }).then(() => ({ ok: true })),
   },
   set_customer_stage: {

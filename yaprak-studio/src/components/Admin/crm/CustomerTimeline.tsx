@@ -54,7 +54,7 @@ export function CustomerTimeline({ events }: { events: TimelineEvent[] }) {
             <div className="flex min-w-0 flex-1 flex-col gap-1 pt-0.5">
               <div className="flex items-start justify-between gap-3">
                 <span className={cn('text-label leading-relaxed', e.kind === 'note' ? 'font-normal' : 'font-semibold')}>{e.title}</span>
-                <span className="shrink-0 rounded-full bg-surface-soft px-2 py-0.5 text-[11px] text-text-muted">{KIND_LABEL[e.kind]}</span>
+                <span className="shrink-0 rounded-full bg-surface-soft px-2 py-0.5 text-caption text-text-muted">{KIND_LABEL[e.kind]}</span>
               </div>
               {e.detail && <span className={cn('text-caption', failed ? 'text-error' : 'text-text-secondary')}>{e.detail}</span>}
               {e.image && <img src={e.image} alt="" loading="lazy" className="mt-1 aspect-[16/9] w-full max-w-60 rounded-lg border border-border-soft object-cover" />}

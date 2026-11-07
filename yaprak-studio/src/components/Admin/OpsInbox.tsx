@@ -68,10 +68,10 @@ export function OpsInbox({ limit, className }: { limit?: number; className?: str
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="text-label font-bold">{fa(it.title)}</span>
-                    <span className={cn('rounded-full px-2 text-[11px] leading-5 font-semibold', tone.chip)}>{tone.label}</span>
+                    <span className={cn('rounded-full px-2 text-caption leading-5 font-semibold', tone.chip)}>{tone.label}</span>
                   </span>
                   <span className="text-caption leading-relaxed text-text-secondary">{fa(it.detail)}</span>
-                  <span className="text-[11px] text-text-muted">{timeAgoFa(it.at)}</span>
+                  <span className="text-caption text-text-muted">{timeAgoFa(it.at)}</span>
                 </span>
                 <ArrowLeft className="mt-2 size-4 shrink-0 text-text-muted transition-transform group-hover:-translate-x-1" aria-hidden />
               </span>

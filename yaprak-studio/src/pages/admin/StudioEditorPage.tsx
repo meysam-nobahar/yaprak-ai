@@ -252,7 +252,7 @@ export function StudioEditorPage() {
 
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* the stage: dark surround so the photo's own colours read true */}
-        <div className="flex min-h-[320px] flex-col overflow-hidden rounded-2xl bg-[#1d1f1b] p-3 lg:min-h-0">
+        <div className="flex min-h-[320px] flex-col overflow-hidden rounded-2xl bg-ink p-3 lg:min-h-0">
           <div ref={fitRef} className="relative flex min-h-[280px] flex-1 items-center justify-center">
             <div className="relative overflow-hidden rounded-lg shadow-2xl" style={{ width: box.w, height: box.h }}>
               {draft.background.kind === 'room' && <img src={draft.background.url} alt="" className="absolute inset-0 size-full select-none object-cover" draggable={false} />}

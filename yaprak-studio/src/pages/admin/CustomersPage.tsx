@@ -120,7 +120,7 @@ export function CustomersPage() {
                     onDragLeave={() => setOver((o) => (o === s.value ? null : o))}
                     onDrop={(e) => { e.preventDefault(); void drop(s.value) }}
                     className={cn(
-                      'flex min-h-[28rem] w-[78vw] max-w-72 shrink-0 snap-start flex-col gap-3 rounded-2xl p-3 transition-colors duration-200 motion-reduce:transition-none sm:w-64 xl:min-w-0 xl:flex-1',
+                      'flex min-h-[28rem] w-[78vw] max-w-72 shrink-0 snap-start flex-col gap-3 rounded-2xl p-3 transition-colors duration-200 motion-reduce:transition-none sm:w-64 2xl:w-auto 2xl:min-w-0 2xl:flex-1',
                       over === s.value ? 'bg-accent ring-2 ring-brand-sage' : 'bg-secondary/80'
                     )}
                   >

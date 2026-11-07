@@ -40,12 +40,12 @@ export function facing(turn: number): string {
   return 'seen from behind, its front facing away from the camera'
 }
 
-function kind(p: StudioJobPiece): string {
+export function kind(p: Pick<StudioJobPiece, 'product' | 'guidance'>): string {
   const base = { sofa: 'sofa', chair: 'armchair', table: 'table', storage: 'storage unit' }[p.product.category]
   return plain(p.guidance?.kind || base, 60)
 }
 
-function size(p: StudioJobPiece): string {
+export function size(p: Pick<StudioJobPiece, 'product' | 'guidance'>): string {
   const d = effectiveDimensions(p.product, p.guidance)
   if (!d || !(d.width > 0)) return ''
   return `, about ${[d.width, d.depth, d.height].filter((n) => n > 0).join(' x ')} cm (width x depth x height)`

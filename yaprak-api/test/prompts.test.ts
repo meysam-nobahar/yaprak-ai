@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPrompt, fabricTraits, PROMPT_VERSION } from '../src/generation/prompts'
+import { buildPrompt, DEFAULT_TEMPLATE, fabricTraits, PROMPT_VERSION } from '../src/generation/prompts'
 import { sanitizeNotes } from '../src/lib/sanitize'
 
 const product = { id: 'p1', name: 'میلانو', category: 'sofa' as const, seats: '۳ تا ۴ نفر', dimensions: { width: 220, depth: 90, height: 85 }, images: [] }
@@ -40,10 +40,13 @@ describe('buildPrompt', () => {
   })
 
   it('adds room context only when provided', () => {
-    const p = buildPrompt({ product, fabric, productImageCount: 1, fabricImageCount: 1, profile: { type: 'living-room', naturalLight: 'high', stylePreference: 'minimal', dimensions: { length: 5.2, width: 3.8 } } })
-    expect(p.text).toContain('Type: living room.')
-    expect(p.text).toContain('Natural light: bright.')
+    const profile = { type: 'living-room', naturalLight: 'high', stylePreference: 'minimal', dimensions: { length: 5.2, width: 3.8 } } as const
+    const p = buildPrompt({ product, fabric, productImageCount: 1, fabricImageCount: 1, profile })
     expect(p.text).toContain('the room is about 5.2 x 3.8 m')
+    expect(p.text).not.toContain('Natural light')
+    const withContext = buildPrompt({ product, fabric, productImageCount: 1, fabricImageCount: 1, profile }, `${DEFAULT_TEMPLATE}\n\n{{room_context}}`)
+    expect(withContext.text).toContain('Type: living room.')
+    expect(withContext.text).toContain('Natural light: bright.')
   })
 
   it('derives readable fabric traits', () => {

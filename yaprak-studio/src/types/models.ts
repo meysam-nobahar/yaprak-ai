@@ -31,6 +31,8 @@ export interface Product {
   seats: string;
   /** English visual description used in the AI prompt (shape, legs, arms, cushions, materials). */
   aiNotes?: string;
+  /** Which side the chaise of an L-shaped piece is on in its photos, as the viewer sees them; absent when it has none. */
+  chaiseSide?: 'left' | 'right';
   compatibleFabrics: string[];
   tags: string[];
   status: 'active' | 'draft' | 'archived';

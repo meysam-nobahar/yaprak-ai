@@ -5,12 +5,14 @@ import { customerAuthService } from '@/services/customerAuth.service'
 import { generationService } from '@/services/generation.service'
 import { useCustomerStore } from '@/store/customer.store'
 import { useProjectStore } from '@/store/project.store'
-import type { GenerationResult, GenerationStage } from '@/types/journey'
+import type { GenerationResult, GenerationStage, ScenePiece, StepOptions } from '@/types/journey'
 
-export interface GenerateInput {
+export interface GenerateInput extends StepOptions {
   productId: string
   fabricId: string
   notes: string
+  /** The pieces of the version this step changes. */
+  baseScene?: ScenePiece[]
 }
 
 const FALLBACK_ROOM = { url: '/images/room-studio.jpg', label: 'اتاق', isSample: true }
@@ -39,6 +41,7 @@ export function useGenerate(onDone?: (result: GenerationResult) => void) {
   const [stage, setStage] = useState<GenerationStage>('queued')
   const pending = useRef<GenerateInput | null>(null)
   const onDoneRef = useRef(onDone)
+  const executeRef = useRef<((input: GenerateInput) => Promise<GenerationResult | null>) | null>(null)
   useEffect(() => { onDoneRef.current = onDone }, [onDone])
 
   useEffect(() => {
@@ -71,13 +74,15 @@ export function useGenerate(onDone?: (result: GenerationResult) => void) {
       // A 401 already opened the sign-in dialog; everything else gets a clear message.
       if (e instanceof ApiError && e.code === 'SIGNUP_REQUIRED') pending.current = input
       if (!(e instanceof ApiError && e.status === 401)) {
-        toast.error('ساخت تصویر انجام نشد', { description: e instanceof Error ? e.message : undefined })
+        toast.error('ساخت تصویر انجام نشد', { description: e instanceof Error ? e.message : undefined, action: { label: 'دوباره', onClick: () => void executeRef.current?.(input) }, duration: 8000 })
       }
       return null
     } finally {
       setBuilding(false)
     }
   }, [])
+
+  useEffect(() => { executeRef.current = execute }, [execute])
 
   // Visitors may build a few previews before signing up; the server says when that allowance is used up.
   const run = useCallback((input: GenerateInput) => execute(input), [execute])

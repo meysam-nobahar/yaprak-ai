@@ -11,9 +11,9 @@ export function SampleRail({ samples, onPicked }: { samples: SampleRoom[] | null
   const setPhoto = useProjectStore((s) => s.setPhoto)
 
   return (
-    <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0">
+    <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:px-0">
       {samples === null
-        ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="aspect-[4/5] w-[72%] shrink-0 rounded-3xl sm:w-auto" />)
+        ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="aspect-[4/5] w-[44%] shrink-0 rounded-2xl sm:w-auto" />)
         : samples.map((s) => {
             const selected = Boolean(photo?.isSample && photo.url === s.image)
             return (
@@ -27,13 +27,13 @@ export function SampleRail({ samples, onPicked }: { samples: SampleRoom[] | null
                   popOnce(e.currentTarget)
                   onPicked?.()
                 }}
-                className={cn('group relative aspect-[4/5] w-[72%] shrink-0 snap-start cursor-pointer overflow-hidden rounded-3xl border bg-surface-soft text-start sm:aspect-[3/4] sm:w-auto', selected ? 'border-2 border-brand-green' : 'border-border-soft')}
+                className={cn('press group relative aspect-[4/5] w-[44%] shrink-0 snap-start cursor-pointer overflow-hidden rounded-2xl bg-surface-soft text-start shadow-raised sm:w-auto', selected && 'ring-2 ring-brand-green ring-offset-2 ring-offset-canvas')}
               >
                 <img src={s.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none" />
                 <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/60 to-transparent" />
-                <span className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 p-4 text-white">
-                  <span className="text-body-lg font-bold">{s.title}</span>
-                  <span className="text-caption text-white/80">{s.subtitle}</span>
+                <span className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 p-3 text-white">
+                  <span className="text-body font-bold">{s.title}</span>
+                  <span className="truncate text-caption text-white/85">{s.subtitle}</span>
                 </span>
                 {selected && <span className="absolute end-3 top-3 flex size-8 items-center justify-center rounded-full bg-brand-green text-white"><Check className="size-4" aria-hidden /></span>}
               </button>

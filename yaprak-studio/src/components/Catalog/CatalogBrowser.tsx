@@ -39,6 +39,8 @@ export interface CatalogBrowserProps {
   onPrimary: () => void
   /** Start on one collection (when it was chosen outside the sheet). */
   initialCollectionId?: string
+  /** Show only this tab (a new cloth for a piece already chosen); the switch between the tabs is hidden. */
+  only?: BrowseTab
 }
 
 type Look = { kind: 'sofa' | 'fabric'; id: string; origin: Origin } | null
@@ -74,7 +76,7 @@ function Body(props: CatalogBrowserProps) {
   const segment = (t: BrowseTab, label: string, count: number | undefined) => (
     <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => onTabChange(t)} className={cn('flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-label font-bold transition-[background-color,color,box-shadow] duration-200', tab === t ? 'bg-surface text-text-primary shadow-xs' : 'text-text-secondary')}>
       {label}
-      {count !== undefined && <span className="text-[11px] font-normal text-text-muted">{toFa(count)}</span>}
+      {count !== undefined && <span className="text-caption font-normal text-text-muted">{toFa(count)}</span>}
     </button>
   )
 
@@ -82,10 +84,14 @@ function Body(props: CatalogBrowserProps) {
     <div ref={root} className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden">
       <header className="glass relative z-10 flex shrink-0 flex-col gap-3 rounded-none border-x-0 border-t-0 px-4 pb-3 pt-3 shadow-none">
         <div className="flex items-center gap-2">
-          <div role="tablist" aria-label="مبل یا پارچه" className="flex flex-1 gap-1 rounded-full bg-black/5 p-1">
-            {segment('sofas', 'مبل‌ها', products?.length)}
-            {segment('fabrics', 'پارچه‌ها', fabrics?.length)}
-          </div>
+          {props.only ? (
+            <p className="flex-1 truncate px-2 text-label font-bold">{props.only === 'fabrics' ? `پارچهٔ تازه برای ${product?.name ?? 'مبل'}` : 'یک قطعه انتخاب کنید'}</p>
+          ) : (
+            <div role="tablist" aria-label="مبل یا پارچه" className="flex flex-1 gap-1 rounded-full bg-black/5 p-1">
+              {segment('sofas', 'مبل‌ها', products?.length)}
+              {segment('fabrics', 'پارچه‌ها', fabrics?.length)}
+            </div>
+          )}
           <Button type="button" variant="ghost" size="icon" aria-label="بستن کاتالوگ" onClick={onClose} className="shrink-0 rounded-full">
             <X aria-hidden />
           </Button>

@@ -77,3 +77,20 @@ export async function prepareReference(input: Buffer, maxEdge = 1024): Promise<{
     .toBuffer()
   return { data, mime: 'image/jpeg' }
 }
+
+/** The photo mirrored left to right (a chaise shown on the other side). */
+export async function mirrorImage(input: Buffer): Promise<Buffer> {
+  return sharp(input).flop().jpeg({ quality: 90 }).toBuffer()
+}
+
+/**
+ * The picture with a ring and a dot where the customer tapped (x, y from 0 to 1): it only shows the image model a spot,
+ * at a light size, the way a finger would point at it.
+ */
+export async function markSpot(input: Buffer, spot: { x: number; y: number }, maxEdge = 1024): Promise<Buffer> {
+  const { data, info } = await sharp(input).rotate().resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer({ resolveWithObject: true })
+  const r = Math.round(Math.max(info.width, info.height) * 0.035)
+  const [cx, cy] = [Math.round(spot.x * info.width), Math.round(spot.y * info.height)]
+  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${info.width}" height="${info.height}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#ffffff" stroke-width="${Math.max(4, r / 3)}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#FF2D55" stroke-width="${Math.max(2, r / 5)}"/><circle cx="${cx}" cy="${cy}" r="${Math.max(3, r / 4)}" fill="#FF2D55"/></svg>`)
+  return sharp(data).composite([{ input: svg, top: 0, left: 0 }]).jpeg({ quality: 88 }).toBuffer()
+}

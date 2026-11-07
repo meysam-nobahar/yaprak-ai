@@ -8,7 +8,7 @@ import type { Booking } from '../bookings/types'
 import type { WaConfig, WaMessage } from '../whatsapp/service'
 import type { Quote, QuoteSettings } from '../quotes/types'
 import type { StudioScene } from '../studio/types'
-import type { AdminBotCode, AdminBotConfig, AdminBotLink, AdminBotMemory, AdminBotPending, AdminBotReminder, AdminBotThread } from '../adminbot/types'
+import type { AdminBotCode, AdminBotConfig, AdminBotLink, AdminBotMemory, AdminBotPending, AdminBotReminder, AdminBotThread, AdminBotUsage } from '../adminbot/types'
 import type { AdminUser, ChatMessageRecord, Collection, Conversation, Customer, Fabric, GenerationJob, OtpRecord, Product, SmsLogEntry, Upload } from '../contracts'
 
 interface Data {
@@ -43,6 +43,7 @@ interface Data {
   adminBotPending: AdminBotPending[]
   adminBotMemory: AdminBotMemory[]
   adminBotReminders: AdminBotReminder[]
+  adminBotUsage: AdminBotUsage[]
   tagRegistry: TagRow[]
 }
 
@@ -53,7 +54,7 @@ export interface TagRow {
   by?: string
 }
 
-const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [], otps: [], smsLog: [], conversations: [], messages: [], categories: [], channels: [], identities: [], linkTokens: [], quotes: [], quoteSettings: [], promptVersions: [], auditLog: [], bookings: [], waOutbox: [], waConfig: [], studioScenes: [], adminBots: [], adminBotLinks: [], adminBotCodes: [], adminBotThreads: [], adminBotPending: [], adminBotMemory: [], adminBotReminders: [], tagRegistry: [] })
+const empty = (): Data => ({ products: [], fabrics: [], collections: [], uploads: [], generations: [], users: [], customers: [], settings: [], otps: [], smsLog: [], conversations: [], messages: [], categories: [], channels: [], identities: [], linkTokens: [], quotes: [], quoteSettings: [], promptVersions: [], auditLog: [], bookings: [], waOutbox: [], waConfig: [], studioScenes: [], adminBots: [], adminBotLinks: [], adminBotCodes: [], adminBotThreads: [], adminBotPending: [], adminBotMemory: [], adminBotReminders: [], adminBotUsage: [], tagRegistry: [] })
 
 export class Table<T extends { id: string }> {
   constructor(
@@ -125,6 +126,7 @@ export interface Db {
   adminBotPending: Table<AdminBotPending>
   adminBotMemory: Table<AdminBotMemory>
   adminBotReminders: Table<AdminBotReminder>
+  adminBotUsage: Table<AdminBotUsage>
   tagRegistry: Table<TagRow>
   flush(): Promise<void>
 }
@@ -227,6 +229,7 @@ export async function createDb(file?: string): Promise<Db> {
     adminBotPending: new Table(data.adminBotPending, schedule),
     adminBotMemory: new Table(data.adminBotMemory, schedule),
     adminBotReminders: new Table(data.adminBotReminders, schedule),
+    adminBotUsage: new Table(data.adminBotUsage, schedule),
     tagRegistry: new Table(data.tagRegistry, schedule),
     async flush() {
       clearTimeout(timer)

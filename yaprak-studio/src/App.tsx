@@ -5,11 +5,13 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { Toaster } from '@/components/ui/sonner'
 import { JourneyGuard } from '@/components/Layout/JourneyGuard'
 import { PageFallback } from '@/components/Layout/PageFallback'
+import { RouteEffects } from '@/components/Layout/RouteEffects'
 
 const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(() => loader().then((m) => ({ default: m[name] })))
 
 const UploadRoomPage = page(() => import('./pages/customer/UploadRoomPage'), 'UploadRoomPage')
+const AboutPage = page(() => import('./pages/customer/AboutPage'), 'AboutPage')
 const ProfilePage = page(() => import('./pages/customer/ProfilePage'), 'ProfilePage')
 const AccountPage = page(() => import('./pages/customer/AccountPage'), 'AccountPage')
 const StudioPage = page(() => import('./pages/customer/StudioPage'), 'StudioPage')
@@ -37,11 +39,23 @@ const AdminStudioPage = page(() => import('./pages/admin/StudioPage'), 'StudioPa
 const StudioEditorPage = page(() => import('./pages/admin/StudioEditorPage'), 'StudioEditorPage')
 const SettingsPage = page(() => import('./pages/admin/SettingsPage'), 'SettingsPage')
 
-/** New route = new page: start at the top instead of inheriting the previous scroll position. */
-function ScrollToTop() {
-  const { pathname } = useLocation()
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
-  return null
+/** The next steps are fetched while the customer looks at this one, so moving forward never shows a loading screen. */
+function usePreloadJourney() {
+  useEffect(() => {
+    if (window.location.pathname.startsWith('/admin')) return
+    const load = () => {
+      void import('./pages/customer/UploadRoomPage')
+      void import('./pages/customer/ProfilePage')
+      void import('./pages/customer/StudioPage')
+      void import('./pages/customer/ResultPage')
+    }
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(load)
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = setTimeout(load, 800)
+    return () => clearTimeout(id)
+  }, [])
 }
 
 /** A crashing page shows a recoverable message instead of a white screen, and clears when the route changes. */
@@ -51,13 +65,15 @@ function RouteBoundary({ children }: { children: React.ReactNode }) {
 }
 
 function App() {
+  usePreloadJourney()
   return (
     <BrowserRouter>
-      <ScrollToTop />
+      <RouteEffects />
       <RouteBoundary><Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<Navigate to="/start" replace />} />
           <Route path="/start" element={<UploadRoomPage />} />
+          <Route path="/about" element={<AboutPage />} />
           <Route path="/taste" element={<JourneyGuard needs={['photo']}><ProfilePage /></JourneyGuard>} />
           <Route path="/profile" element={<Navigate to="/taste" replace />} />
           <Route path="/account" element={<AccountPage />} />

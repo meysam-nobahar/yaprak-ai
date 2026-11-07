@@ -59,6 +59,19 @@ export interface AppDeps {
   adminBotLlm?: AdminBotDeps['llmFactory']
 }
 
+/**
+ * How long a browser may keep each file of the website. Hashed build files never change under the same name (a year);
+ * the page itself, the service worker and the manifest must be checked on every visit, or a phone keeps an old page
+ * that points at build files the new release has deleted; pictures, fonts and icons may be kept for a week.
+ */
+export function webCacheControl(file: string): string {
+  const f = file.replace(/\\/g, '/')
+  if (/\/assets\//.test(f)) return 'public, max-age=31536000, immutable'
+  if (/(index\.html|sw\.js|\.webmanifest)$/.test(f)) return 'no-cache'
+  if (/\/(images|fonts|icons)\//.test(f)) return 'public, max-age=604800'
+  return 'public, max-age=3600'
+}
+
 export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; jobs: JobService; conversations: ConversationService; messaging: MessagingService; adminBots: AdminBotService }> {
   const { config, db, storage } = deps
   const app = Fastify({ logger: deps.logger ?? false, trustProxy: true, bodyLimit: 1024 * 1024, logController: new LogController({ disableRequestLogging: true }) })
@@ -92,7 +105,7 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; j
     return reply.code(500).send({ error: { code: 'INTERNAL', message: 'مشکلی پیش آمد. دوباره امتحان کنید.' } })
   })
   const webDir = config.webDir && existsSync(config.webDir) ? config.webDir : undefined
-  if (webDir) await app.register(fastifyStatic, { root: webDir, wildcard: false, index: 'index.html', cacheControl: true, maxAge: '1h', immutable: false })
+  if (webDir) await app.register(fastifyStatic, { root: webDir, wildcard: false, index: 'index.html', cacheControl: false, setHeaders: (reply, file) => { reply.header('cache-control', webCacheControl(file)) } })
   app.setNotFoundHandler((req, reply) => {
     const api = /^\/(api|files|images)(\/|$)/.test(req.url)
     // single-page app: any other page address gets index.html so client-side routes survive a refresh

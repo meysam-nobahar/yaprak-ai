@@ -17,7 +17,7 @@ export function AdminPage({ title, description, actions, children, className }: 
           <h1 className="text-h2 font-bold text-text-primary">{title}</h1>
           {description && <p className="text-body text-text-secondary">{description}</p>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
+        {actions && <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:*:flex-1 sm:gap-3">{actions}</div>}
       </header>
       {children}
     </div>

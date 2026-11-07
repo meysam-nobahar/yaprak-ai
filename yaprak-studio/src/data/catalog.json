@@ -1,6 +1,6 @@
 [
   {
-    "id": "prd-kia-l", "sku": "YP-KIA-L", "name": "کیا", "category": "sofa", "collection": "مبل ال‌شکل",
+    "id": "prd-kia-l", "sku": "YP-KIA-L", "name": "کیا", "category": "sofa", "collection": "مبل ال‌شکل", "chaiseSide": "left",
     "seats": "۴ تا ۵ نفر", "dimensions": { "width": 285, "depth": 167, "height": 90 },
     "description": "مبل ال‌شکل با شزلنگ سمت راست، پشتی‌های بلند با لبه‌ی هدرست و دسته‌های نرم. پایه‌های باریک چوب بلوط.",
     "tags": ["مدرن", "مینیمال", "ال‌شکل"],
@@ -8,7 +8,7 @@
     "aiNotes": "L-shaped sectional with the chaise on the right. Three separate tall rectangular back cushions with a slightly raised headrest edge, low box seat cushions, slim padded armrests, a tufted chaise cushion. Slender tapered dark oak legs. Smooth woven fabric (charcoal grey in the reference photo)."
   },
   {
-    "id": "prd-liam", "sku": "YP-LIAM", "name": "لیام", "category": "sofa", "collection": "مبل ال‌شکل",
+    "id": "prd-liam", "sku": "YP-LIAM", "name": "لیام", "category": "sofa", "collection": "مبل ال‌شکل", "chaiseSide": "left",
     "seats": "۶ نفر یا بیشتر", "dimensions": { "width": 412, "depth": 180, "height": 73 },
     "description": "مبل ماژولار بسیار بلند با شزلنگ، میز کناری یکپارچه و پایه‌های آلومینیومی باریک.",
     "tags": ["مدرن", "مینیمال", "ماژولار"],
@@ -16,7 +16,7 @@
     "aiNotes": "Very long, low modular sofa: chaise module on the right and a thin built-in side-table shelf between two modules. Loose rectangular back cushions and small lumbar cushions, slim low arms. Thin angled aluminium legs in dark metal. Light grey woven fabric in the reference photo."
   },
   {
-    "id": "prd-toya-l", "sku": "YP-TOYA-L", "name": "تویا", "category": "sofa", "collection": "مبل ال‌شکل",
+    "id": "prd-toya-l", "sku": "YP-TOYA-L", "name": "تویا", "category": "sofa", "collection": "مبل ال‌شکل", "chaiseSide": "right",
     "seats": "۵ تا ۶ نفر", "dimensions": { "width": 336, "depth": 177, "height": 80 },
     "description": "مبل ال‌شکل با شزلنگ سمت راست، نشیمن‌های ضخیم و پایه‌ی چوبی بلوط با ریل پایه.",
     "tags": ["مدرن", "اسکاندیناوی", "ال‌شکل"],
@@ -24,7 +24,7 @@
     "aiNotes": "L-shaped sectional, chaise on the right. Three thick square seat cushions, three tall rectangular back cushions, wide block armrests, clean straight stitching. Raised on a visible warm-brown oak plinth rail with short oak legs. Light grey woven fabric in the reference photo."
   },
   {
-    "id": "prd-chilan-l", "sku": "YP-CHILAN-L", "name": "چیلان ال", "category": "sofa", "collection": "مبل ال‌شکل",
+    "id": "prd-chilan-l", "sku": "YP-CHILAN-L", "name": "چیلان ال", "category": "sofa", "collection": "مبل ال‌شکل", "chaiseSide": "left",
     "seats": "۵ نفر", "dimensions": { "width": 320, "depth": 190, "height": 85 },
     "description": "مبل ال‌شکل با کوبیدگی دکمه‌ای عمیق روی نشیمن و پشتی، شزلنگ سمت راست و پایه‌های آلومینیومی بلند.",
     "tags": ["مدرن", "کلاسیک", "ال‌شکل"],
@@ -32,7 +32,7 @@
     "aiNotes": "L-shaped sectional with chaise on the right. Deep button-tufted seat and back panels, low continuous back, squared arms of the same height as the back. Tall slim polished aluminium legs. Dark plush velvet-like fabric (charcoal) in the reference photo."
   },
   {
-    "id": "prd-ronica", "sku": "YP-RONICA", "name": "رونیکا", "category": "sofa", "collection": "مبل ال‌شکل",
+    "id": "prd-ronica", "sku": "YP-RONICA", "name": "رونیکا", "category": "sofa", "collection": "مبل ال‌شکل", "chaiseSide": "right",
     "seats": "۵ تا ۶ نفر", "dimensions": { "width": 358, "depth": 180, "height": 90 },
     "description": "مبل ال‌شکل کم‌ارتفاع با شزلنگ دکمه‌ای و پایه‌های آهنی آبکاری‌شده به شکل V.",
     "tags": ["مدرن", "ال‌شکل"],
@@ -64,7 +64,7 @@
     "aiNotes": "Long low four-seat sofa with wide seat modules, large square back cushions and extra throw cushions, a tall slim arm on the left and a slim table shelf attached at the right end. Resting on dark block feet. Tan leather in the reference photo."
   },
   {
-    "id": "prd-elf", "sku": "YP-ELF", "name": "الف", "category": "sofa", "collection": "مبل راحتی",
+    "id": "prd-elf", "sku": "YP-ELF", "name": "الف", "category": "sofa", "collection": "مبل راحتی", "chaiseSide": "left",
     "seats": "۲ نفر", "dimensions": { "width": 130, "depth": 94, "height": 63 },
     "description": "مبل دو ماژول با لبه‌های گرد، شزلنگ کم‌پشتی و پایه‌های کوتاه بلوط. مناسب فضاهای کوچک.",
     "tags": ["مینیمال", "ژاپندی", "اسکاندیناوی"],

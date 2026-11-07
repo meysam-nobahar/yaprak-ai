@@ -49,7 +49,7 @@ function Bubble({ m, first, last, read }: { m: InboxMessage; first: boolean; las
     <div className={cn('msg-in flex max-w-[84%] flex-col', mine ? 'self-start' : 'self-end', first ? 'mt-2' : 'mt-0.5')}>
       <div
         className={cn(
-          'relative flow-root whitespace-pre-line rounded-[18px] px-3.5 pb-1.5 pt-2 text-body leading-[1.75] shadow-xs',
+          'relative flow-root whitespace-pre-line rounded-lg px-3.5 pb-1.5 pt-2 text-body leading-[1.75] shadow-xs',
           m.sender === 'customer' && 'border border-border-soft bg-card text-text-primary',
           m.sender === 'ai' && 'bg-accent text-text-primary',
           m.sender === 'admin' && 'bg-brand-green text-white',
@@ -58,13 +58,13 @@ function Bubble({ m, first, last, read }: { m: InboxMessage; first: boolean; las
         )}
       >
         {mine && first && (
-          <span className={cn('mb-0.5 flex items-center gap-1.5 text-[12px] font-bold', m.sender === 'admin' ? 'text-white/90' : 'text-brand-ink')}>
+          <span className={cn('mb-0.5 flex items-center gap-1.5 text-micro font-bold', m.sender === 'admin' ? 'text-white/90' : 'text-brand-ink')}>
             {m.sender === 'ai' && <Bot className="size-3.5" aria-hidden />}
             {who}
           </span>
         )}
         {m.text}
-        <span className={cn('float-end ms-3 mt-1.5 flex translate-y-[3px] items-center gap-1 text-[11px] leading-none', m.sender === 'admin' ? 'text-white/80' : 'text-text-muted')}>
+        <span className={cn('float-end ms-3 mt-1.5 flex translate-y-[3px] items-center gap-1 text-caption leading-none', m.sender === 'admin' ? 'text-white/80' : 'text-text-muted')}>
           {clock(m.at)}
           {m.sender === 'admin' && (read ? <CheckCheck className="size-3.5" aria-label="خوانده شد" /> : <Check className="size-3.5" aria-label="ارسال شد" />)}
         </span>
@@ -220,13 +220,13 @@ export function ThreadView({ detail, canned, busy, onBack, onContext, onReply, o
             const newDay = i === 0 || !sameDay(prev!.at, e.at)
             return (
               <div key={e.key} className="flex flex-col">
-                {newDay && <span className="sticky top-0 z-[1] mx-auto my-2 rounded-full bg-card/90 px-3 py-1 text-[11px] font-semibold text-text-secondary shadow-xs backdrop-blur-sm">{dayLabel(e.at)}</span>}
+                {newDay && <span className="sticky top-0 z-[1] mx-auto my-2 rounded-full bg-card/90 px-3 py-1 text-caption font-semibold text-text-secondary shadow-xs backdrop-blur-sm">{dayLabel(e.at)}</span>}
                 {e.msg && <Bubble m={e.msg} first={newDay || !sameGroup(prev, e)} last={!sameGroup(e, next)} read={read} />}
                 {e.note && (
                   <div className="msg-in mx-auto my-2 flex w-full max-w-[92%] flex-col gap-1 rounded-2xl border border-dashed border-warning/50 bg-card/90 px-4 py-2.5">
-                    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-warning-strong"><Lock className="size-3.5" aria-hidden /> یادداشت داخلی · {e.note.author} · فقط تیم می‌بیند</span>
+                    <span className="flex items-center gap-1.5 text-caption font-semibold text-warning-strong"><Lock className="size-3.5" aria-hidden /> یادداشت داخلی · {e.note.author} · فقط تیم می‌بیند</span>
                     <span className="whitespace-pre-line text-label leading-relaxed">{e.note.text}</span>
-                    <span className="text-[11px] text-text-muted">{clock(e.note.at)}</span>
+                    <span className="text-caption text-text-muted">{clock(e.note.at)}</span>
                   </div>
                 )}
               </div>
@@ -262,7 +262,7 @@ export function ThreadView({ detail, canned, busy, onBack, onContext, onReply, o
             maxLength={note ? 500 : 1000}
             placeholder={note ? 'یادداشت برای هم‌تیمی‌ها…' : 'پیام شما…'}
             aria-label={note ? 'یادداشت داخلی' : 'پاسخ به مشتری'}
-            className="max-h-40 min-h-11 flex-1 resize-none rounded-[22px] border-0 bg-transparent px-3.5 py-2.5 shadow-none focus-visible:ring-0"
+            className="max-h-40 min-h-11 flex-1 resize-none rounded-xl border-0 bg-transparent px-3.5 py-2.5 shadow-none focus-visible:ring-0"
           />
           <div className="flex shrink-0 items-center gap-0.5">
             {!note && (

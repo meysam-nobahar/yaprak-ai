@@ -12,6 +12,8 @@ const KIND_TO_CODE: Record<OpenRouterError['kind'], ProviderErrorCode> = {
   RATE_LIMIT: 'RATE_LIMIT',
   TIMEOUT: 'TIMEOUT',
   UNAVAILABLE: 'UNAVAILABLE',
+  ROUTE: 'ROUTE',
+  RELAY: 'RELAY',
   BAD_REQUEST: 'INVALID_REQUEST',
   NO_OUTPUT: 'NO_IMAGE',
 }
@@ -105,14 +107,18 @@ export class OpenRouterImageProvider implements ImageProvider {
   }
 
   async generate(req: ProviderRequest): Promise<ProviderResult> {
-    const { model, fallbackModel } = this.opts
+    const { fallbackModel } = this.opts
+    // on a retry the fallback goes first: the main model just failed or ran out of time, and the customer is waiting
+    const swap = req.preferFallback && fallbackModel && fallbackModel !== this.opts.model
+    const model = swap ? fallbackModel : this.opts.model
+    const second = swap ? this.opts.model : fallbackModel
     try {
       return await this.once(model, req)
     } catch (e) {
       const err = toProviderError(e)
-      const canFallBack = fallbackModel && fallbackModel !== model && (err.code === 'UNAVAILABLE' || err.code === 'NO_IMAGE') && !req.signal?.aborted
+      const canFallBack = second && second !== model && (err.code === 'UNAVAILABLE' || err.code === 'NO_IMAGE') && !req.signal?.aborted
       if (!canFallBack) throw err
-      return this.once(fallbackModel, req)
+      return this.once(second, req)
     }
   }
 

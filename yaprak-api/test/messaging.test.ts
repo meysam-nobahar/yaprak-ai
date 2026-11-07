@@ -35,11 +35,22 @@ describe('Bale adapter', () => {
 
   it('turns provider failures into stable codes, and says which ones are permanent', async () => {
     const fail = (code: number, extra: object = {}) =>
-      new BaleAdapter(TOKEN, false, fakeFetch({ ok: false, error_code: code, description: 'x', ...extra }, code)).sendText('1', 'a').catch((e: ChannelError) => e)
+      new BaleAdapter(TOKEN, false, fakeFetch({ ok: false, error_code: code, description: 'x', ...extra }, code), 0).sendText('1', 'a').catch((e: ChannelError) => e)
     expect(await fail(403)).toMatchObject({ code: 'BLOCKED', permanent: true })
     expect(await fail(401)).toMatchObject({ code: 'INVALID_TOKEN', permanent: true })
     expect(await fail(429, { parameters: { retry_after: 12 } })).toMatchObject({ code: 'RATE_LIMITED', retryAfterSeconds: 12, permanent: false })
     expect(await fail(502)).toMatchObject({ code: 'NETWORK', permanent: false })
+  })
+
+  it('reads a web page on the route as a network problem (never "blocked"), and tries a dropped call again', async () => {
+    let calls = 0
+    const page = (async () => { calls++; return new Response('<html><title>403 Forbidden</title></html>', { status: 403 }) }) as unknown as typeof fetch
+    expect(await new BaleAdapter(TOKEN, false, page, 0).sendText('1', 'a').catch((e: ChannelError) => e)).toMatchObject({ code: 'NETWORK', permanent: false })
+    expect(calls).toBe(3)
+
+    let n = 0
+    const flaky = (async () => { if (++n < 3) throw new TypeError('fetch failed'); return new Response(JSON.stringify({ ok: true, result: { message_id: 9 } })) }) as unknown as typeof fetch
+    expect(await new BaleAdapter(TOKEN, false, flaky, 0).sendText('1', 'a')).toEqual({ messageId: '9' })
   })
 
   it('records instead of sending in a dry run', async () => {
