@@ -11,7 +11,7 @@ import type { SettingsService } from '../settings'
 import { effectiveDimensions, resolveGuidance } from '../catalog/categories'
 import { describeScene, measureRoom } from './analysis'
 import type { RoomScene } from './analysis'
-import { buildPrompt } from './prompts'
+import { buildPrompt, DEFAULT_TEMPLATE } from './prompts'
 import { allocateStudioReferences, buildStudioPrompt } from '../studio/prompt'
 import type { StudioJobInfo } from '../studio/types'
 import { MAX_SCENE_PIECES } from './scene'
@@ -281,8 +281,8 @@ export class JobService {
       const or = effective?.openrouter
       // the room is measured while the reference photos are prepared, not before them
       const template = effective?.promptTemplate
-      // the room is measured only for an edited template that still asks for it; the built-in one goes by the photos
-      const scene = !job.studio && !step && or && template?.includes('{{room_analysis}}') ? this.measure(job.input.roomPhotoId, roomBytes, or) : Promise.resolve(null)
+      // the room is measured first (which wall is free, how wide it is), so the prompt can give the piece its true size
+      const scene = !job.studio && !step && or && (template ?? DEFAULT_TEMPLATE).includes('{{room_analysis}}') ? this.measure(job.input.roomPhotoId, roomBytes, or) : Promise.resolve(null)
       let prompt: { text: string; version: string }
       if (job.studio) {
         prompt = await this.studioRequest(job.studio, images, maxReferences, assets)
@@ -293,7 +293,10 @@ export class JobService {
         const productCount = await this.attach(images, 'product', job.snapshot.product.images, share.product, assets, undefined, job.scene?.target?.mirror)
         const fabricCount = await this.attach(images, 'fabric', job.snapshot.fabric.images, share.fabric, assets, FABRIC_REF_EDGE)
         const measured = await scene
-        const roomAnalysis = measured ? describeScene(measured, { name: job.snapshot.product.name, dimensions: effectiveDimensions(job.snapshot.product, job.snapshot.guidance) }, job.snapshot.guidance?.existing).slice(0, 1400) : ''
+        // the customer's own answer about the furniture already there wins over the category's rule, as in the prompt itself
+        const keep = job.scene?.keepExisting
+        const policy = keep === true ? 'none' : keep === false ? 'sofas' : job.snapshot.guidance?.existing
+        const roomAnalysis = measured ? describeScene(measured, { name: job.snapshot.product.name, dimensions: effectiveDimensions(job.snapshot.product, job.snapshot.guidance) }, policy, { spotChosen: Boolean(job.scene?.spot) }).slice(0, 1400) : ''
         prompt = buildPrompt({
           product: job.snapshot.product, guidance: job.snapshot.guidance, fabric: job.snapshot.fabric, productImageCount: productCount, fabricImageCount: fabricCount,
           notes: job.input.notes, profile: job.input.profile, roomAnalysis, keepExisting: job.scene?.keepExisting,
@@ -317,7 +320,7 @@ export class JobService {
       const timer = setTimeout(() => controller.abort(), timeoutMs)
       let output
       try {
-        output = await provider.generate({ prompt: prompt.text, images, size: roomSize, timeoutMs, signal: controller.signal, preferFallback: attempts > 1 })
+        output = await provider.generate({ prompt: prompt.text, images, size: roomSize, timeoutMs, signal: controller.signal, preferFallback: attempts >= config.GENERATION_MAX_ATTEMPTS })
       } finally {
         clearTimeout(timer)
       }

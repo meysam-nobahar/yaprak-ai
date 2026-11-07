@@ -73,7 +73,7 @@ describe('building a picture step by step', () => {
 
     const placed = (await step({ keepExisting: true })).job
     expect(placed.status).toBe('succeeded')
-    expect(placed.result.promptVersion).toBe('v3.0.0')
+    expect(placed.result.promptVersion).toBe('v3.1.0')
     expect(placed.scene).toMatchObject({ action: 'place', parentJobId: null, pieces: [{ product: { id: 'prd-chilan' }, fabric: { id: 'fab-8543' } }] })
     expect(seen[0].prompt).toContain('keep everything that is already in the photo')
 

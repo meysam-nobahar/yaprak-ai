@@ -18,7 +18,8 @@ describe('prompt template', () => {
     expect(p.text).not.toMatch(/\{\{/)
     // photo-first: a written description that may disagree with the photo (the chaise side) is left out
     expect(p.text).not.toContain('Chaise on the right.')
-    expect(p.text).not.toContain('ROOM ANALYSIS')
+    // the room's measurement is part of the built-in prompt: its scale plan keeps the size true
+    expect(p.text).toContain('ROOM ANALYSIS')
     expect(p.version).toBe(PROMPT_VERSION)
     const edited = buildPrompt({ product, fabric, productImageCount: 1, fabricImageCount: 1, roomAnalysis: 'A bright room.' }, `${DEFAULT_TEMPLATE}\n\n{{model_details}}{{room_analysis}}`)
     expect(edited.text).toContain('Chaise on the right.')

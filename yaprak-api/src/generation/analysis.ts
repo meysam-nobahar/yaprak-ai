@@ -49,7 +49,7 @@ export function parseScene(raw: string): RoomScene | null {
  * Turns the measured scene and the sofa's real size into plain instructions: what to remove and how big
  * the new sofa must look against the wall it stands on. The arithmetic is done here, not left to the image model.
  */
-export function describeScene(scene: RoomScene, product?: SofaSize, existing: ResolvedPolicy = 'sofas'): string {
+export function describeScene(scene: RoomScene, product?: SofaSize, existing: ResolvedPolicy = 'sofas', options: { spotChosen?: boolean } = {}): string {
   const lines: string[] = []
   const bits = [scene.room && `Room: ${scene.room}.`, scene.light && `Light: ${scene.light}.`, scene.camera && `Camera: ${scene.camera}.`].filter(Boolean)
   if (bits.length) lines.push(bits.join(' '))
@@ -70,7 +70,8 @@ export function describeScene(scene: RoomScene, product?: SofaSize, existing: Re
   const w = product?.dimensions?.width ?? 0
   const h = product?.dimensions?.height ?? 0
   const d = product?.dimensions?.depth ?? 0
-  const wall = scene.bestSpot.wallWidthCm
+  // the customer tapped where the piece goes: no other place is suggested, and the size is not tied to a wall it may not stand at
+  const wall = options.spotChosen ? 0 : scene.bestSpot.wallWidthCm
   if (wall > 0) lines.push(`Best spot for the sofa: the ${scene.bestSpot.position || 'main'} wall, clear width about ${wall} cm${scene.bestSpot.basis ? ` (estimated from ${scene.bestSpot.basis})` : ''}.`)
   if (w > 0) {
     const scale: string[] = [`SCALE PLAN: the real sofa is ${w} cm wide${d > 0 ? `, ${d} cm deep` : ''}${h > 0 ? ` and ${h} cm tall` : ''}.`]
