@@ -21,6 +21,78 @@ export type Commercial = z.infer<typeof CommercialSchema>
 
 export const DimensionsSchema = z.object({ width: z.number().min(0), depth: z.number().min(0), height: z.number().min(0) })
 
+/* ---------- modular sofas ---------- */
+
+/**
+ * What a module is, which says where its backrest and arms are on the plan: an element with one arm, an armless central
+ * element, a chaise (deep, with or without an arm), a corner (backrest on two sides), an ottoman (no back), a whole sofa
+ * (two arms), or anything else.
+ */
+export const MODULE_ROLES = ['arm', 'central', 'chaise', 'corner', 'ottoman', 'sofa', 'other'] as const
+/** The overall outline of an arrangement, in the customer's words and the prompt's. */
+export const ARRANGEMENT_FORMS = ['straight', 'L', 'U', 'island', 'other'] as const
+
+const modularId = z.string().regex(/^[\w-]{1,40}$/)
+/** Plan coordinates in cm: x to the right as seen from the front, y from the back (the wall) towards the front. */
+const planCm = z.number().min(-2000).max(2000)
+
+export const ModuleSchema = z.object({
+  id: modularId,
+  /** The maker's code, e.g. "GDM-ARM-214-SX"; shown in quotes. */
+  code: z.string().trim().max(40).default(''),
+  name: z.string().trim().min(1).max(80),
+  role: z.enum(MODULE_ROLES).default('other'),
+  /** Side of the arm (or of the corner's second backrest), as seen from the front: Minotti's SX = left, DX = right. */
+  hand: z.enum(['left', 'right']).nullish(),
+  shape: z.enum(['rect', 'round']).default('rect'),
+  /** width = along the backrest, depth = from the back to the front edge of the seat. */
+  dimensions: z.object({ width: z.number().min(10).max(600), depth: z.number().min(10).max(600), height: z.number().min(0).max(300) }),
+  description: z.string().max(400).default(''),
+  /** Photos or drawings of the module, for the team and the customer; the image model gets the arrangement's photos. */
+  images: z.array(z.string()).max(6).default([]),
+  /** Price and fabric need of this module; never sent to customers. */
+  commercial: CommercialSchema.extend({ fabricMeters: z.number().min(0).max(200).optional() }).optional(),
+})
+export type ProductModule = z.infer<typeof ModuleSchema>
+
+export const ArrangementItemSchema = z.object({
+  moduleId: modularId,
+  /** Centre of the module on the plan, in cm. */
+  x: planCm,
+  y: planCm,
+  /** Degrees clockwise; 0 = backrest towards the wall (the top of the plan). */
+  rotation: z.number().min(-360).max(360).default(0),
+})
+export type ArrangementItem = z.infer<typeof ArrangementItemSchema>
+
+export const ArrangementSchema = z.object({
+  id: modularId,
+  name: z.string().trim().min(1).max(60),
+  form: z.enum(ARRANGEMENT_FORMS).default('straight'),
+  items: z.array(ArrangementItemSchema).min(1).max(16),
+  /** Photos of this exact arrangement: the image model copies them, and the customer sees the first one. */
+  images: z.array(z.string()).max(6).default([]),
+  description: z.string().max(300).default(''),
+})
+export type Arrangement = z.infer<typeof ArrangementSchema>
+
+export const ModularSchema = z
+  .object({ modules: z.array(ModuleSchema).max(200), arrangements: z.array(ArrangementSchema).max(30) })
+  .superRefine((m, ctx) => {
+    const ids = new Set<string>()
+    for (const mod of m.modules) {
+      if (ids.has(mod.id)) ctx.addIssue({ code: 'custom', message: `شناسهٔ قطعهٔ «${mod.name}» تکراری است.` })
+      ids.add(mod.id)
+    }
+    const arr = new Set<string>()
+    for (const a of m.arrangements) {
+      if (arr.has(a.id)) ctx.addIssue({ code: 'custom', message: `شناسهٔ چیدمان «${a.name}» تکراری است.` })
+      arr.add(a.id)
+      if (a.items.some((i) => !ids.has(i.moduleId))) ctx.addIssue({ code: 'custom', message: `چیدمان «${a.name}» قطعه‌ای دارد که در فهرست قطعه‌ها نیست.` })
+    }
+  })
+export type Modular = z.infer<typeof ModularSchema>
+
 export const ProductSchema = z.object({
   id: z.string(),
   name: z.string().min(2),
@@ -45,6 +117,8 @@ export const ProductSchema = z.object({
   commercial: CommercialSchema.optional(),
   /** A 3D model (binary glTF) for the layout studio; without one the studio builds a simple volume from the dimensions. */
   model3d: z.object({ url: z.string().regex(/^\/files\/models\/[\w-]+\.glb$/) }).optional(),
+  /** A modular sofa: its modules and the arrangements the customer can choose; each arrangement is built as one piece. */
+  modular: ModularSchema.optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })
@@ -154,6 +228,8 @@ export const CreateGenerationSchema = z.object({
   piece: z.number().int().min(0).max(MAX_SCENE_PIECES - 1).optional(),
   /** The customer wants the chaise on the other side: the product photos are mirrored before they are sent. */
   mirror: z.boolean().optional(),
+  /** place / add of a modular sofa: which of its arrangements (default: the first one). */
+  arrangementId: z.string().max(40).optional(),
   /** place: keep the furniture already in the room (default: the old sofas go). */
   keepExisting: z.boolean().optional(),
   /** place / add: where the customer tapped on the picture for this piece, 0-1 from the top left. */
@@ -167,7 +243,11 @@ export type GenerationStatus = 'queued' | 'running' | 'succeeded' | 'failed'
 export type GenerationStage = 'queued' | 'preparing' | 'composing' | 'finishing' | 'done'
 
 export interface GenerationSnapshot {
-  product: { id: string; name: string; category: Product['category']; seats: string; aiNotes?: string; dimensions?: Product['dimensions']; images: string[] }
+  product: {
+    id: string; name: string; category: Product['category']; seats: string; aiNotes?: string; dimensions?: Product['dimensions']; images: string[]
+    /** A modular sofa: the arrangement this piece is built as, frozen with its modules (plan and sizes). */
+    arrangement?: import('./catalog/modular').ArrangementSnapshot
+  }
   /** What the product's category tells the image model, frozen when the job was created. */
   guidance?: ResolvedGuidance
   fabric: { id: string; name: string; hex: string; properties: Fabric['properties']; images: string[] }

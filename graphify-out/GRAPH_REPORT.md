@@ -1,76 +1,76 @@
-# Graph Report - yaprak-ai  (2026-11-07)
+# Graph Report - yaprak-ai  (2026-11-16)
 
 ## Corpus Check
-- 483 files · ~717,554 words
+- 501 files · ~739,638 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 68 file(s) not represented in the graph (top: .woff2 18, .woff 13, (none) 11)
+- Unclassified: 72 file(s) not represented in the graph (top: .woff2 18, .woff 13, (none) 11)
 
 ## Summary
-- 4013 nodes · 14527 edges · 154 communities (142 shown, 12 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 336 edges (avg confidence: 0.92)
+- 4202 nodes · 15143 edges · 147 communities (134 shown, 13 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 344 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `336d6ec9`
+- Built from commit: `a9a72cae`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - cn
 - API Config & DB
-- lib/jalali.ts
+- step-trial.ts
 - types/admin.ts
 - adminbot/service.ts
 - Errors & Jalali Utils
 - menu.ts
 - Button
 - App Routing
-- customerAuth.service.ts
+- AccountPage.tsx
 - ConversationService
 - types/models.ts
-- AccountPage.tsx
+- UploadRoomPage.tsx
 - openrouter/client.ts
 - MessagingService
-- BaleAdapter
+- catalog/modular.ts
 - api.ts
-- generation.service.ts
+- types/journey.ts
 - prompts.ts
 - generation/service.ts
-- drawer.tsx
+- CatalogBrowser.tsx
 - routes/admin.ts
 - lib/errors.ts
 - Input
-- FabricSheet.tsx
+- Input
 - Skeleton
-- yaprak-api
+- بخش ۱: صندلی‌های اکسنت و راحتی
 - sidebar.tsx
 - bookings.ts
 - Build Tooling
 - tools.ts
 - Input
-- ۳. پنل مدیریت
+- AdminBotService
 - Frontend Libraries
 - pwa.ts
-- CatalogBrowser.tsx
+- StudioCatalogPanels.tsx
 - BotLocal
-- AuthSmsSettings.tsx
+- code.js
 - Docx Build Script
 - yaprak-api/package.json
 - app
-- toFa
-- useVoice.ts
+- ProfileRefine.tsx
+- chat.service.ts
 - Table
 - YAPRAK AI Studio: Progress Log
-- QuoteEditor.tsx
+- command.tsx
 - auth.service.ts
 - ResultPage.tsx
 - StudioCanvas.tsx
 - 2026-11-03: Future payments and reminders, messenger look, categories and tags (v1.26.0)
 - vite.config.ts
-- ThreadView.tsx
+- steps.ts
 - contracts.ts
-- Product
-- productImport.ts
+- adminCatalog.service.ts
+- lib/modular.ts
 - with
 - whatsapp-gateway.test.ts
 - FabricsTab.tsx
@@ -79,7 +79,7 @@
 - IQuotesService
 - chat-customers.test.ts
 - Log
-- 📋 PHASE 1 BREAKDOWN: Engineering Milestones
+- YAPRAK AI Studio — Engineering Roadmap
 - 2026-11-04: Reliable picture making and bots from the Iranian server (v1.26.4)
 - components.json
 - import-fabrics.mjs
@@ -87,23 +87,23 @@
 - motion.ts
 - compilerOptions
 - settings/index.ts
-- SettingsService
+- CustomerShell.tsx
 - 2026-11-04: Speed, installable app (PWA), visual fixes (v1.26.3)
 - api
-- catalogHttp.ts
+- Product
 - compilerOptions
-- types/quotes.ts
+- Fabric
 - compilerOptions
-- Quotes (پیش‌فاکتور) — work checkpoint
+- generation.service.ts
 - chart.tsx
 - messaging.service.ts
 - zarinpal.ts
 - compilerOptions
-- customers.ts
+- quotes/schedule.ts
 - adminAudit.service.ts
 - adminMessaging.service.ts
 - IAdminSettingsService
-- server.ts
+- catalog/categories.ts
 - dropdown-menu.tsx
 - conversation.service.ts
 - quotes/jalali.ts
@@ -120,66 +120,60 @@
 - auth.service.ts
 - AdminLayout.tsx
 - YAPRAK AI Studio — Project Context for Claude
-- quote.ts
+- toFa
 - recommend.ts
-- یاپراک گالری: فلوی کامل اپ (نسخهٔ فعلی برانچ، بعد از v1.26.4)
+- Typography.tsx
 - یاپراک استودیو ۲ — ممیزی و نقشهٔ راه بازطراحی (موبایل‌اول، بعد دسکتاپ)
-- yaprak-wa/package.json
-- IStudioService
+- یاپراک گالری: فلوی کامل اپ (نسخهٔ فعلی برانچ، بعد از v1.26.4)
+- ۳. پنل مدیریت
 - studio.service.ts
 - YAPRAK AI Studio — Phase 1A Status
 - ops.service.ts
 - Image Generation: Architecture, API, Prompts
 - 2026-11-06: Manager bot: a menu that needs no AI, and ten fixes (v1.27.0)
 - برنامهٔ اصلاح بر پایهٔ ممیزی مسیر کاربر و پنل ادمین (۲۳ مهر ۱۴۰۵)
-- .customerMessage
-- assistant.test.ts
+- react-router-dom
+- Build: Yaprak Smart Catalogue (iPhone-first luxury web app)
 - فهرست کار (به ترتیب اولویت)
-- adminbot.test.ts
-- blockDocx
+- manifest.json
+- Quotes (پیش‌فاکتور) — work checkpoint
 - ۶. سیستم طراحی V2 («برگ»): مشخصات
 - ۸. نقشهٔ راه (۱۰ تا ۱۲ هفته)
-- IChatService
+- BotApiError
 - 2026-11-06: Old iPads open the site, Yekan Bakh typeface
 - 2026-10-28: Manager assistant: memory, reminders, morning report, notices, WhatsApp, cheaper models (v1.23.0)
-- RoomSizer.tsx
+- lib/jalali.ts
 - 2026-11-02: Three-step journey, UI audit fixes, invoices, team-started chats (v1.25.0)
 - 2026-10-28: Manager's AI assistant on Telegram and Bale (v1.22.0)
 - Deploying YAPRAK AI Studio
-- IAiSystemService
-- YAPRAK AI Studio — Engineering Roadmap
+- RELEASE_NOTES_v2.0.1.md
+- OLD/README.md
 - staffPreview.service.ts
 - setup.ts
 - numberWords.ts
-- Coach.tsx
-- botapi.ts
+- ResultPage.tsx
+- adminbot/service.ts
 - fa
 - yaprak-wa — درگاه واتس‌اپ
-- **PHASE 1E: Key Pages — Customer Flow** (Day 2 — 4 hours)
 - React + TypeScript + Vite
 - .claude/CLAUDE.md
-- LegalPage.tsx
-- withRetry
+- 2026-10-30: Unstable AI on the Arvan server: relay, retries, lighter requests, connection test (v1.24.0)
 - ۲. یافته‌های ممیزی
-- **PHASE 1G: Final Polish & QA** (Day 3 — 2 hours)
 - پیش‌فاکتور یاپراک
-- hours.ts
-- ۴. مدیر یاپراک: «هر کاری در ۳۰ ثانیه»
-- StageTone
 - Audit wave 2: conversion and trust (v1.7.0)
 - RELEASE_NOTES_v2.0.0.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `cn()` - 380 edges
-2. `toFa()` - 209 edges
-3. `Button()` - 193 edges
-4. `react` - 175 edges
-5. `lucide-react` - 136 edges
+1. `cn()` - 387 edges
+2. `toFa()` - 220 edges
+3. `Button()` - 202 edges
+4. `react` - 181 edges
+5. `lucide-react` - 141 edges
 6. `Spinner()` - 99 edges
 7. `Skeleton()` - 96 edges
-8. `Input()` - 90 edges
-9. `Field()` - 85 edges
-10. `FieldLabel()` - 85 edges
+8. `Input()` - 94 edges
+9. `Field()` - 89 edges
+10. `FieldLabel()` - 89 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Audit wave 3: commercial (v1.8.0)` --references--> `bookings()`  [INFERRED]
@@ -188,167 +182,167 @@
   docs/ROADMAP_V2.md → yaprak-api/src/adminbot/menu.ts
 - `Checkpoint 1D-2: Service Implementations (Mock)` --references--> `ConversationService`  [INFERRED]
   ROADMAP.md → yaprak-api/src/assistant/service.ts
-- `Room measurement and removal (v0.7.1, prompt v2.1.0)` --references--> `describeScene()`  [INFERRED]
-  docs/PROGRESS.md → yaprak-api/src/generation/analysis.ts
 - `How the connection is used` --references--> `allocateReferences()`  [INFERRED]
   docs/OPENROUTER.md → yaprak-api/src/generation/service.ts
+- `🤖 NEXT (planned): Yaprak Bot — an opt-in messenger channel (Telegram, Bale, Rubika)` --references--> `ChannelAdapter`  [INFERRED]
+  ROADMAP.md → yaprak-api/src/messaging/types.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (154 total, 12 thin omitted)
+## Communities (147 total, 13 thin omitted)
 
 ### Community 0 - "cn"
 Cohesion: 0.05
-Nodes (71): class-variance-authority, radix-ui, react, CameraPanel(), CodeBoxes(), Errors, FALLBACK, FieldKey (+63 more)
+Nodes (81): radix-ui, react, nameFromFile(), PhotoItem, ProductImportDialog(), CameraPanel(), METHODS, Row() (+73 more)
 
 ### Community 1 - "API Config & DB"
 Cohesion: 0.05
-Nodes (65): loadConfig(), createDb(), MockMessage, MockSms, adminHeaders(), CLIENT, generate(), upload() (+57 more)
+Nodes (67): DEFAULT_ASSISTANT, Config, AdapterFactory, deleteCustomerData(), fileKey(), purgeGuestData(), removeFiles(), AppDeps (+59 more)
 
-### Community 2 - "lib/jalali.ts"
-Cohesion: 0.17
-Nodes (24): dayLabel(), jalaliDay(), parts(), BREAKS, d2g(), d2j(), div(), formatJalali() (+16 more)
+### Community 2 - "step-trial.ts"
+Cohesion: 0.08
+Nodes (27): sharp, at, client, config, args, body, CLIENT, config (+19 more)
 
 ### Community 3 - "types/admin.ts"
-Cohesion: 0.07
-Nodes (34): ICON, KIND_LABEL, activities, adminNotifications, adminProjects, adminUsers, adminAiService, adminMiscService (+26 more)
+Cohesion: 0.09
+Nodes (24): activities, adminNotifications, adminProjects, adminUsers, crmCustomers, adminAiService, DashboardData, dashboardService (+16 more)
 
 ### Community 4 - "adminbot/service.ts"
 Cohesion: 0.06
-Nodes (61): AgentLlm, BotApiOptions, BOT_MODELS, BotModel, Patch, ADMIN_BOT_CHANNELS, AdminBotDeps, AdminBotPatch (+53 more)
+Nodes (54): AdminBotCode, AdminBotLink, AdminBotMemory, AdminBotPending, AdminBotReminder, AdminBotThread, AdminBotUsage, PromptInput (+46 more)
 
 ### Community 5 - "Errors & Jalali Utils"
-Cohesion: 0.06
-Nodes (87): AppError, conflict(), forbidden(), formatJalali(), jalaliOf(), addManualPayment(), assertPayable(), METHOD_LABEL (+79 more)
+Cohesion: 0.09
+Nodes (61): conflict(), formatJalali(), jalaliOf(), addManualPayment(), assertPayable(), METHOD_LABEL, NewPayment, settle() (+53 more)
 
 ### Community 6 - "menu.ts"
-Cohesion: 0.11
-Nodes (44): Fixes, Checkpoint 1C-2: Service Contracts, aiCost(), Booking, BOOKING_STATUS, bookings(), BOT_COMMANDS, conversation() (+36 more)
+Cohesion: 0.12
+Nodes (42): Fixes, سرور (`yaprak-api/src`), Checkpoint 1C-2: Service Contracts, aiCost(), Booking, BOOKING_STATUS, bookings(), conversation() (+34 more)
 
 ### Community 7 - "Button"
-Cohesion: 0.09
-Nodes (92): ۳.۳ مشتریان (`/admin/customers`), CommercialFields(), STOCK_LABEL, dateTimeFa(), CrmFilters(), CustomerPanel(), Fact(), msg() (+84 more)
+Cohesion: 0.06
+Nodes (108): ۳.۳ مشتریان (`/admin/customers`), ۳.۴ گفتگوها (`/admin/conversations`), lucide-react, sonner, NotificationsPopover(), HAND_LABEL, ModuleImport(), avatarTint() (+100 more)
 
 ### Community 8 - "App Routing"
-Cohesion: 0.08
-Nodes (37): AboutPage, AccountPage, AdminAccountPage, AdminStudioPage, App(), AssistantPage, BookingsPage, CollectionsPage (+29 more)
+Cohesion: 0.07
+Nodes (34): AboutPage, AccountPage, AdminAccountPage, AdminStudioPage, App(), AssistantPage, BookingsPage, CollectionsPage (+26 more)
 
-### Community 9 - "customerAuth.service.ts"
-Cohesion: 0.13
-Nodes (10): AuthConfig, AuthResult, CodeRequest, CodeSent, http, ICustomerAuthService, offline, ProfilePatch (+2 more)
+### Community 9 - "AccountPage.tsx"
+Cohesion: 0.08
+Nodes (25): Customer accounts, edit flow, chat + voice (done), QuotaNote(), useFreeQuota(), afterBuild(), FALLBACK_ROOM, useGenerate(), msg(), STATUS (+17 more)
 
 ### Community 10 - "ConversationService"
-Cohesion: 0.23
-Nodes (5): Conversations, assistant and inbox (v0.5.0), ConversationService, iso(), ChatMessageRecord, Conversation
+Cohesion: 0.19
+Nodes (6): Conversations, assistant and inbox (v0.5.0), ConversationService, iso(), AssistantMemory, ChatMessageRecord, Conversation
 
 ### Community 11 - "types/models.ts"
-Cohesion: 0.05
-Nodes (39): Row(), catalogDb, mockCollections, mockFabrics, now, mockProducts, now, Row (+31 more)
+Cohesion: 0.07
+Nodes (30): Checkpoint 1A-4 (Started): Type System, catalogDb, mockCollections, mockFabrics, now, mockProducts, now, Row (+22 more)
 
-### Community 12 - "AccountPage.tsx"
-Cohesion: 0.05
-Nodes (81): Quick Facts, ۲. مسیر مشتری (چهار مرحله), ۲.۲ مرحلهٔ ۲: `/taste` (اندازه و حال‌وهوا), ۲.۴ مرحلهٔ ۴: `/result` (نتیجه), ۲.۵ حساب و ثبت‌نام (در سراسر مسیر), ۲.۶ چت مشتری (در همهٔ صفحه‌ها), 2026-10-22: Customer journey redesign and richer sign-up (v1.18.0), Customer accounts, edit flow, chat + voice (done) (+73 more)
+### Community 12 - "UploadRoomPage.tsx"
+Cohesion: 0.13
+Nodes (20): react-dom, react-dom@^19.2.8, InstallAppCard(), Logo(), Onboarding(), SLIDES, PageFallback(), SampleRail() (+12 more)
 
 ### Community 13 - "openrouter/client.ts"
-Cohesion: 0.10
-Nodes (25): sharp, at, client, config, RELAY_WORKER, ChatMessage, ChatRequest, ClientOptions (+17 more)
+Cohesion: 0.09
+Nodes (29): ChatError, KIND_TO_CODE, OpenRouterChat, ChatMessage, ChatRequest, ClientOptions, dataUrl(), DEFAULT_BASE_URL (+21 more)
 
 ### Community 14 - "MessagingService"
-Cohesion: 0.19
-Nodes (6): iso(), MessagingService, sha(), BotUpdate, ChannelId, ChannelIdentity
+Cohesion: 0.08
+Nodes (13): Bale bot, first milestone (v0.8.0), BaleAdapter, markup(), iso(), MessagingService, sha(), BotUpdate, ChannelAdapter (+5 more)
 
-### Community 15 - "BaleAdapter"
-Cohesion: 0.09
-Nodes (7): Bale bot, first milestone (v0.8.0), BaleAdapter, markup(), ChannelAdapter, ChannelError, FileInput, SendOptions
+### Community 15 - "catalog/modular.ts"
+Cohesion: 0.10
+Nodes (29): arrangementBlock(), ArrangementForm, ArrangementSnapshot, bands(), corners(), f(), FORM, mirrorPieces() (+21 more)
 
 ### Community 16 - "api.ts"
 Cohesion: 0.06
-Nodes (43): initialChat, fromRemote(), ROLE, useAssistantChat(), adminToken, API_ENABLED, ApiError, apiFetch() (+35 more)
+Nodes (37): API_ENABLED, ApiError, apiFetch(), apiUrl(), BASE, clientId(), FetchOptions, Body() (+29 more)
 
-### Community 17 - "generation.service.ts"
-Cohesion: 0.06
-Nodes (48): mockRecentProjects, mockSampleRooms, afterBuild(), FALLBACK_ROOM, GenerateInput, useGenerate(), PhotoCheck, MAX_SCENE_PIECES (+40 more)
+### Community 17 - "types/journey.ts"
+Cohesion: 0.09
+Nodes (24): Banner(), ChatPanelProps, ChatVoice, QUICK_REPLIES, mockRecentProjects, mockSampleRooms, GenerateInput, MAX_SCENE_PIECES (+16 more)
 
 ### Community 18 - "prompts.ts"
-Cohesion: 0.06
-Nodes (55): Product categories with layered AI guidance (v0.9.0, prompt v2.2.0), CategoryAi, CategoryAiSchema, CategoryInput, CategorySchema, effectiveDimensions(), EXISTING_POLICIES, ExistingPolicy (+47 more)
+Cohesion: 0.09
+Nodes (40): Product categories with layered AI guidance (v0.9.0, prompt v2.2.0), effectiveDimensions(), fillCategoryText(), buildPrompt(), BuiltPrompt, CATEGORY, categoryBlock(), DEFAULT_TEMPLATE (+32 more)
 
 ### Community 19 - "generation/service.ts"
 Cohesion: 0.07
-Nodes (36): Swapping parts, Config, CreateGeneration, GenerationJob, GenerationStage, analyzeRoom(), clean(), describeScene() (+28 more)
+Nodes (36): Room measurement and removal (v0.7.1, prompt v2.1.0), Customer accounts, Layout, Run, Swapping parts, yaprak-api, formKind(), CreateGeneration (+28 more)
 
-### Community 20 - "drawer.tsx"
-Cohesion: 0.24
-Nodes (7): vaul, vaul@^1.1.2, DrawerContent(), DrawerFooter(), DrawerHeader(), DrawerOverlay(), DrawerPortal()
+### Community 20 - "CatalogBrowser.tsx"
+Cohesion: 0.17
+Nodes (12): Look, SearchField(), EMPTY_SOFA_FILTER, SofaFilter, Drawer(), DrawerContent(), DrawerDescription(), DrawerFooter() (+4 more)
 
 ### Community 21 - "routes/admin.ts"
-Cohesion: 0.07
-Nodes (69): fastify, registerAdminBot(), publicMessage(), CategoryInputSchema, chainOf(), resolveGuidance(), CreateGenerationSchema, Upload (+61 more)
+Cohesion: 0.06
+Nodes (85): Speed, fastify, @fastify/multipart, publicMessage(), chainOf(), resolveGuidance(), ConversationStatus, CreateGenerationSchema (+77 more)
 
 ### Community 22 - "lib/errors.ts"
-Cohesion: 0.21
-Nodes (5): ApiBody, SmsIrOptions, SmsIrProvider, BulkResult, SmsError
+Cohesion: 0.12
+Nodes (8): DynamicSms, ApiBody, SmsIrOptions, SmsIrProvider, BulkResult, SmsError, SmsErrorCode, SmsProvider
 
 ### Community 23 - "Input"
-Cohesion: 0.10
-Nodes (69): ۶.۴ کتابخانهٔ کامپوننت (هدف: ۳۰ کامپوننت مستند), AssistantBotSettings(), BotCard(), errorText(), FATHER, NAME, NotebookCard(), REPEAT_FA (+61 more)
+Cohesion: 0.08
+Nodes (96): ۶.۴ کتابخانهٔ کامپوننت (هدف: ۳۰ کامپوننت مستند), AiSettings(), PROVIDER_LABEL, Row(), STATUS, AiStatsCard(), RANGES, usd() (+88 more)
 
-### Community 24 - "FabricSheet.tsx"
-Cohesion: 0.10
-Nodes (74): ۳.۵ پیش‌فاکتور و فاکتور (`/admin/quotes`), ۳.۷ محصولات، دسته‌بندی، پارچه‌ها، کلکسیون, RESUME INSTRUCTIONS (read this first if you are a fresh session), sonner, AssistantSettings(), DAYS, errorText(), LENGTHS (+66 more)
+### Community 24 - "Input"
+Cohesion: 0.07
+Nodes (111): Customer journey UX (v0.6.0), RESUME INSTRUCTIONS (read this first if you are a fresh session), ListEditor(), NumberField(), ArrangementDialog(), canon(), CategorySheet(), EMPTY_AI (+103 more)
 
 ### Community 25 - "Skeleton"
-Cohesion: 0.10
-Nodes (58): react-router-dom, AdminPage(), AdminPageProps, CategoriesPanel(), flatten(), POLICY_SHORT, STATUS_LABEL, CustomerCard() (+50 more)
+Cohesion: 0.11
+Nodes (66): ۳.۷ محصولات، دسته‌بندی، پارچه‌ها، کلکسیون, class-variance-authority, AdminPage(), AdminPageProps, AssistantSettings(), DAYS, errorText(), LENGTHS (+58 more)
 
-### Community 26 - "yaprak-api"
-Cohesion: 0.40
-Nodes (4): Customer accounts, Layout, Run, yaprak-api
+### Community 26 - "بخش ۱: صندلی‌های اکسنت و راحتی"
+Cohesion: 0.06
+Nodes (30): 01. صندلی اکسنت برازیلیا, 02. صندلی اکسنت لاوسون, 03. صندلی اکسنت سالی, 04. صندلی گردان ریوس, 05. صندلی اکسنت یوکو, 06. صندلی اکسنت هیروشیما, 07. صندلی میهمان آرسان (مخمل سبز), 08. صندلی میزبان سوفی (+22 more)
 
 ### Community 27 - "sidebar.tsx"
-Cohesion: 0.11
-Nodes (23): SidebarContext, SidebarContextProps, SidebarGroupAction(), SidebarHeader(), SidebarInput(), SidebarMenuAction(), SidebarMenuBadge(), SidebarMenuButton() (+15 more)
+Cohesion: 0.12
+Nodes (22): SidebarContext, SidebarContextProps, SidebarGroupAction(), SidebarHeader(), SidebarInput(), SidebarMenuAction(), SidebarMenuBadge(), SidebarMenuButton() (+14 more)
 
 ### Community 28 - "bookings.ts"
-Cohesion: 0.08
-Nodes (47): AssistantSettings, availableSlots(), instantOf(), isFree(), minuteOf(), pad(), SlotDay, timeText() (+39 more)
+Cohesion: 0.06
+Nodes (59): availableSlots(), instantOf(), isFree(), minuteOf(), pad(), SlotDay, timeText(), Booking (+51 more)
 
 ### Community 29 - "Build Tooling"
 Cohesion: 0.07
 Nodes (43): autoprefixer, @csstools/postcss-cascade-layers, jsdom, lightningcss, oxlint, postcss, shadcn, tailwindcss (+35 more)
 
 ### Community 30 - "tools.ts"
-Cohesion: 0.08
-Nodes (24): AgentTurn, ProposedChange, runAgent(), systemPrompt(), nextDue(), TEHRAN_OFFSET, tehranIso(), asText() (+16 more)
+Cohesion: 0.06
+Nodes (34): AgentLlm, AgentTurn, ProposedChange, runAgent(), systemPrompt(), chunks(), nextDue(), TEHRAN_OFFSET (+26 more)
 
 ### Community 31 - "Input"
 Cohesion: 0.10
-Nodes (28): ConnectivityCheck(), duration(), errorText(), QUALITY_LABEL, RESOLUTION_LABEL, TestButton(), TIER, AdminSettings (+20 more)
+Nodes (26): ConnectivityCheck(), duration(), errorText(), QUALITY_LABEL, RESOLUTION_LABEL, TestButton(), TIER, AssistantConfig (+18 more)
 
-### Community 32 - "۳. پنل مدیریت"
-Cohesion: 0.25
-Nodes (8): ۳. پنل مدیریت, ۳.۱۰ دستیار هوشمند مدیر (`/admin/assistant`), ۳.۱۱ تنظیمات (`/admin/settings`), ۳.۱۲ سلامت، حساب و لاگ, ۳.۲ داشبورد (`/admin`), ۳.۴ گفتگوها (`/admin/conversations`), ۳.۶ رزرو مشاوره (`/admin/bookings`), ۳.۸ پروژه‌های طراحی (`/admin/projects`)
+### Community 32 - "AdminBotService"
+Cohesion: 0.15
+Nodes (4): registerAdminBot(), AdminBotService, tehran(), AdminBotConfig
 
 ### Community 33 - "Frontend Libraries"
 Cohesion: 0.06
-Nodes (35): axios, clsx, cmdk, cn, @gsap/react, next-themes, qrcode-generator, @react-three/drei (+27 more)
+Nodes (36): axios, clsx, cmdk, cn, @gsap/react, next-themes, qrcode-generator, @react-three/drei (+28 more)
 
 ### Community 34 - "pwa.ts"
 Cohesion: 0.16
 Nodes (14): useInstallAction(), dismissedRecently(), dismissInstall(), initPwa(), InstallPromptEvent, isIosSafari(), listeners, promptInstall() (+6 more)
 
-### Community 35 - "CatalogBrowser.tsx"
-Cohesion: 0.09
-Nodes (52): ۲.۳ مرحلهٔ ۳: `/studio` (انتخاب و ساخت), Body(), CatalogBrowser(), Look, FabricLookProps, FabricQuickLook(), Frame(), Gallery() (+44 more)
+### Community 35 - "StudioCatalogPanels.tsx"
+Cohesion: 0.16
+Nodes (25): Body(), FabricQuickLook(), Frame(), Gallery(), SofaQuickLook(), ZoomImage(), Row(), StudioFabricPanel() (+17 more)
 
-### Community 37 - "AuthSmsSettings.tsx"
-Cohesion: 0.15
-Nodes (34): AiSettings(), PROVIDER_LABEL, Row(), STATUS, AiStatsCard(), RANGES, usd(), AuditPanel() (+26 more)
+### Community 37 - "code.js"
+Cohesion: 0.16
+Nodes (27): AL(), back, cards(), CHAIRS, comp(), fa(), FABRICS, go() (+19 more)
 
 ### Community 38 - "Docx Build Script"
-Cohesion: 0.14
-Nodes (13): CALL, calloutIcon, D, doc, fs, kids, OUT, path (+5 more)
+Cohesion: 0.11
+Nodes (24): allB(), blockDocx(), border(), CALL, callout(), calloutIcon, cell(), D (+16 more)
 
 ### Community 39 - "yaprak-api/package.json"
 Cohesion: 0.07
@@ -358,33 +352,33 @@ Nodes (34): @fastify/cors, @fastify/jwt, @fastify/rate-limit, @fastify/static, d
 Cohesion: 0.06
 Nodes (33): build, env_file, environment, healthcheck, image, logging, restart, volumes (+25 more)
 
-### Community 41 - "toFa"
-Cohesion: 0.09
-Nodes (31): lucide-react, CrmStats(), TagInputProps, CompareSliderProps, QuantityStepper(), QuantityStepperProps, SwitchRow(), SwitchRowProps (+23 more)
+### Community 41 - "ProfileRefine.tsx"
+Cohesion: 0.13
+Nodes (21): zustand, zustand@^5.0.15, Block(), BUDGETS, COLOR_PREFS, DISLIKES, ProfileRefineProps, REPLACES (+13 more)
 
-### Community 42 - "useVoice.ts"
-Cohesion: 0.20
-Nodes (8): ERRORS, readSpeak(), Recognition, RecognitionCtor, recognitionCtor(), RecognitionEvent, RecognitionResult, useVoice()
+### Community 42 - "chat.service.ts"
+Cohesion: 0.07
+Nodes (25): initialChat, fromRemote(), ROLE, useAssistantChat(), ERRORS, readSpeak(), Recognition, RecognitionCtor (+17 more)
 
 ### Community 44 - "YAPRAK AI Studio: Progress Log"
 Cohesion: 0.06
-Nodes (33): 2026-10-22: Abar typeface, branch Instagram, hero fit (v1.15.0), 2026-10-22: Calmer buttons, smaller headings, sticky steps fixed (v1.17.0), 2026-10-22: /start becomes a landing page (v1.13.0), 2026-10-25: Bug and quality pass before the room studio (v1.19.0), 2026-10-25: Catalog photography on the site (v1.20.0), 2026-10-28: Admin layout studio (v1.21.0), 2026-11-03: Arrows and mouse drag on the choose-and-build rows (v1.26.1), 2026-11-03: Studio panel without scrollbars, settings side menu (v1.26.2) (+25 more)
+Nodes (31): 2026-10-22: Abar typeface, branch Instagram, hero fit (v1.15.0), 2026-10-22: Calmer buttons, smaller headings, sticky steps fixed (v1.17.0), 2026-10-22: /start becomes a landing page (v1.13.0), 2026-10-25: Bug and quality pass before the room studio (v1.19.0), 2026-10-25: Catalog photography on the site (v1.20.0), 2026-10-28: Admin layout studio (v1.21.0), 2026-11-03: Arrows and mouse drag on the choose-and-build rows (v1.26.1), 2026-11-03: Studio panel without scrollbars, settings side menu (v1.26.2) (+23 more)
 
-### Community 45 - "QuoteEditor.tsx"
-Cohesion: 0.16
-Nodes (27): SearchPalette(), blankLine(), EditorFabric, EditorLine, emptyFabric(), fromQuote(), newKey(), qtyOf() (+19 more)
+### Community 45 - "command.tsx"
+Cohesion: 0.18
+Nodes (16): SearchPalette(), CommandEmpty(), CommandGroup(), CommandInput(), CommandItem(), CommandList(), CommandSeparator(), CommandShortcut() (+8 more)
 
 ### Community 46 - "auth.service.ts"
-Cohesion: 0.12
-Nodes (10): AdminBooking, BOOKING_STATUS_LABEL, BookingPatch, BookingStatus, http, IBookingsService, MyBooking, offline (+2 more)
+Cohesion: 0.13
+Nodes (8): AdminBooking, BookingPatch, BookingStatus, http, IBookingsService, MyBooking, offline, SlotDay
 
 ### Community 47 - "ResultPage.tsx"
-Cohesion: 0.12
-Nodes (26): useCatalogBrowse(), PhotoViewer(), PhotoViewerProps, SpotPickerProps, NOTE_SUGGESTIONS, NotesFieldProps, SlidingTabs(), SlidingTabsProps (+18 more)
+Cohesion: 0.23
+Nodes (16): PhotoViewer(), PhotoViewerProps, SpotPickerProps, clamp(), pictureBox(), Spot, SpotLayer(), SpotLayerProps (+8 more)
 
 ### Community 48 - "StudioCanvas.tsx"
-Cohesion: 0.11
-Nodes (27): ۳.۹ استودیوی چیدمان (`/admin/studio`، `/admin/studio/:id`), Block, footprint(), Part, proxyBlocks(), seat(), sizeOf(), turnToCamera() (+19 more)
+Cohesion: 0.09
+Nodes (33): Block, footprint(), Part, proxyBlocks(), seat(), sizeOf(), turnToCamera(), TYPICAL (+25 more)
 
 ### Community 49 - "2026-11-03: Future payments and reminders, messenger look, categories and tags (v1.26.0)"
 Cohesion: 0.33
@@ -394,57 +388,57 @@ Nodes (6): 2026-11-03: Future payments and reminders, messenger look, categories
 Cohesion: 0.25
 Nodes (4): @vitejs/plugin-legacy, @vitejs/plugin-react, @vitejs/plugin-legacy@^8.2.4, @vitejs/plugin-react@^6.1.1
 
-### Community 51 - "ThreadView.tsx"
-Cohesion: 0.11
-Nodes (33): NotificationsPopover(), avatarTint(), date, dateFa(), dateTime, TINTS, clock(), dayFmt (+25 more)
+### Community 51 - "steps.ts"
+Cohesion: 0.12
+Nodes (24): ResolvedGuidance, GenerationSnapshot, RoomProfileHint, PromptInput, MAX_SCENE_PIECES, ScenePiece, STEP_ACTIONS, StepAction (+16 more)
 
 ### Community 52 - "contracts.ts"
 Cohesion: 0.05
-Nodes (50): AdminRef, ChatEvent, PublicMessage, ResolvedGuidance, ChatSender, CollectionInput, CollectionInputSchema, CollectionSchema (+42 more)
+Nodes (44): ArrangementItem, ArrangementItemSchema, ArrangementSchema, ChatSender, CollectionInput, CollectionInputSchema, CollectionSchema, Commercial (+36 more)
 
-### Community 53 - "Product"
-Cohesion: 0.05
-Nodes (44): Row, CategorySheetProps, Props, Props, Props, PlacedItem, ItemsProps, CatalogBrowserProps (+36 more)
+### Community 53 - "adminCatalog.service.ts"
+Cohesion: 0.08
+Nodes (16): Row, CategorySheetProps, autoSku(), BulkResult, CollectionInput, DuplicateSkuError, FabricInput, httpAdminCatalogService (+8 more)
 
-### Community 54 - "productImport.ts"
-Cohesion: 0.20
-Nodes (12): RFC-4180, ALIASES, CATEGORY, ImportField, ImportRow, norm(), parseProductCsv(), STATUS (+4 more)
+### Community 54 - "lib/modular.ts"
+Cohesion: 0.07
+Nodes (55): RFC-4180, Props, Props, Props, Box, boxOf(), frame(), PlanEditor() (+47 more)
 
 ### Community 55 - "with"
 Cohesion: 0.08
 Nodes (25): runs-on, steps, jobs, build, name, on, push, workflow_dispatch (+17 more)
 
 ### Community 56 - "whatsapp-gateway.test.ts"
-Cohesion: 0.13
-Nodes (9): setup(), createOpenWaClient(), DeliverError, Gateway, GatewayDeps, GatewayState, Outgoing, WaClient (+1 more)
+Cohesion: 0.06
+Nodes (28): @open-wa/wa-automate, dependencies, @open-wa/wa-automate@^4.76.0, devDependencies, tsx@^4.23.15, @types/node@^26.6.4, typescript@^7.0.2, vitest@^5.0.3 (+20 more)
 
 ### Community 57 - "FabricsTab.tsx"
-Cohesion: 0.17
-Nodes (25): FabricsFilters(), FabricsList(), ListProps, Shared, thumbOf(), channel(), CollectionGroup, COLOR_FAMILIES (+17 more)
+Cohesion: 0.16
+Nodes (25): FabricsFilters(), FabricsList(), ListProps, Shared, thumbOf(), originOf(), channel(), COLOR_FAMILIES (+17 more)
 
 ### Community 58 - "whatsapp/service.ts"
 Cohesion: 0.12
 Nodes (8): DEFAULT_WA_CONFIG(), GatewayState, GatewayStatus, MAX_ATTEMPTS, sha(), WaKind, WaStatus, WhatsAppService
 
 ### Community 59 - "image-provider.ts"
-Cohesion: 0.05
-Nodes (49): 4. Providers, args, body, CLIENT, config, DEFAULT, dry, out (+41 more)
+Cohesion: 0.07
+Nodes (29): 4. Providers, ImageRole, MockProvider, sleep(), ImageProvider, ProviderError, ProviderErrorCode, ProviderRequest (+21 more)
 
 ### Community 60 - "IQuotesService"
-Cohesion: 0.08
-Nodes (16): Props, http, IQuotesService, offline, PublicQuote, ScheduleInput, ScheduleSendResult, ShareChannel (+8 more)
+Cohesion: 0.07
+Nodes (25): Props, discountAmount(), http, IQuotesService, offline, PublicQuote, ScheduleInput, ScheduleSendResult (+17 more)
 
 ### Community 61 - "chat-customers.test.ts"
-Cohesion: 0.08
-Nodes (27): catalogDigest(), buildAssistantPrompt(), bullets(), ChatContext, LENGTH, personaText(), section(), MockChat (+19 more)
+Cohesion: 0.07
+Nodes (38): catalogDigest(), MarkerFilter, matchHandoffKeyword(), normalizeFa(), tehran, WEEKDAY, withinHours(), collect() (+30 more)
 
 ### Community 62 - "Log"
 Cohesion: 0.50
 Nodes (4): 2026-10-02: Admin panel complete, 2026-10-02: Backend core DONE (yaprak-api), 2026-10-02: Catalog admin v2 DONE, Log
 
-### Community 63 - "📋 PHASE 1 BREAKDOWN: Engineering Milestones"
-Cohesion: 0.09
-Nodes (22): Checkpoint 1A-1: Project Init, Checkpoint 1A-2: Font System & Design Tokens, Checkpoint 1A-3: Folder Structure, Checkpoint 1A-4: Routing Setup, Checkpoint 1B-1: Primitives, Checkpoint 1B-2: Layouts, Checkpoint 1B-3: Specialized Components, Checkpoint 1C-1: Core Models (+14 more)
+### Community 63 - "YAPRAK AI Studio — Engineering Roadmap"
+Cohesion: 0.05
+Nodes (43): Checkpoint 1A-1: Project Init, Checkpoint 1A-2: Font System & Design Tokens, Checkpoint 1A-3: Folder Structure, Checkpoint 1A-4: Routing Setup, Checkpoint 1B-1: Primitives, Checkpoint 1B-2: Layouts, Checkpoint 1B-3: Specialized Components, Checkpoint 1C-1: Core Models (+35 more)
 
 ### Community 64 - "2026-11-04: Reliable picture making and bots from the Iranian server (v1.26.4)"
 Cohesion: 0.50
@@ -455,28 +449,28 @@ Cohesion: 0.09
 Nodes (21): aliases, components, hooks, lib, ui, utils, iconLibrary, menuAccent (+13 more)
 
 ### Community 66 - "import-fabrics.mjs"
-Cohesion: 0.14
-Nodes (12): New fabric catalog (v1.11.0), collections, colour(), fabrics, folders, here, hex(), OUT_API (+4 more)
+Cohesion: 0.13
+Nodes (13): New fabric catalog (v1.11.0), collections, colour(), fabrics, folders, here, hex(), OUT_API (+5 more)
 
 ### Community 67 - "AdminBotService"
-Cohesion: 0.11
-Nodes (13): BotApi, BotChannel, BotUpdate, keyboard(), botModel(), AdminBotService, chunks(), iso() (+5 more)
+Cohesion: 0.18
+Nodes (8): BotApi, BotChannel, BotUpdate, keyboard(), iso(), atTehran(), AdminUser, FastifyRequest
 
 ### Community 68 - "motion.ts"
-Cohesion: 0.06
-Nodes (47): ۲.۱ مرحلهٔ ۱: `/start` (عکس اتاق), 2026-10-22: Logo green, silk buttons, upholstery patterns, new "three steps" (v1.16.0), 2026-10-22: Start page, cinematic redesign (v1.14.0), gsap, Button(), ButtonProps, Size, SIZE (+39 more)
+Cohesion: 0.11
+Nodes (30): 2026-10-22: Logo green, silk buttons, upholstery patterns, new "three steps" (v1.16.0), 2026-10-22: Start page, cinematic redesign (v1.14.0), ۲.۱ مرحلهٔ ۱: `/start` (عکس اتاق), gsap, PageHeading(), PageHeadingProps, CinemaHero(), LINES (+22 more)
 
 ### Community 69 - "compilerOptions"
 Cohesion: 0.10
 Nodes (20): compilerOptions, allowArbitraryExtensions, allowImportingTsExtensions, erasableSyntaxOnly, jsx, lib, module, moduleDetection (+12 more)
 
 ### Community 70 - "settings/index.ts"
-Cohesion: 0.07
-Nodes (37): AssistantPatch, AssistantPatchSchema, DEFAULT_ASSISTANT, PERSONA_PRESETS, PersonaPreset, time, DEFAULT_PRIVACY, DEFAULT_TERMS (+29 more)
+Cohesion: 0.06
+Nodes (44): Checking it live, Errors and what happens, How the connection is used, Models (Oct 2026, from OpenRouter's live list), OpenRouter: the only AI connection, Settings and old data, Structure (`yaprak-api/src/openrouter/`), Time budget and retries (Iranian server) (+36 more)
 
-### Community 71 - "SettingsService"
-Cohesion: 0.11
-Nodes (12): Checking it live, Errors and what happens, How the connection is used, Models (Oct 2026, from OpenRouter's live list), OpenRouter: the only AI connection, Settings and old data, Structure (`yaprak-api/src/openrouter/`), Time budget and retries (Iranian server) (+4 more)
+### Community 71 - "CustomerShell.tsx"
+Cohesion: 0.18
+Nodes (20): Customer app structure pass (v0.7.0), ۲.۶ چت مشتری (در همهٔ صفحه‌ها), AuthDialog(), ChatDock(), DockPanel(), useUnreadChat(), ChatPanel(), RoomAmbient() (+12 more)
 
 ### Community 72 - "2026-11-04: Speed, installable app (PWA), visual fixes (v1.26.3)"
 Cohesion: 0.50
@@ -486,33 +480,33 @@ Nodes (4): 2026-11-04: Speed, installable app (PWA), visual fixes (v1.26.3), Ins
 Cohesion: 0.12
 Nodes (17): build, env_file, environment, restart, volumes, context, dockerfile, CORS_ORIGIN (+9 more)
 
-### Community 74 - "catalogHttp.ts"
-Cohesion: 0.16
-Nodes (18): adminApi, isServerFile(), publicCatalog, readAdminCategory(), readCollection(), readFabric(), readProduct(), readShopCategory() (+10 more)
+### Community 74 - "Product"
+Cohesion: 0.09
+Nodes (26): Props, SofaLookProps, FiltersProps, ListProps, ProfileArg, SofasFilters(), SofasList(), Origin (+18 more)
 
 ### Community 75 - "compilerOptions"
 Cohesion: 0.12
 Nodes (16): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib, module, moduleDetection, noEmit, noFallthroughCasesInSwitch (+8 more)
 
-### Community 76 - "types/quotes.ts"
-Cohesion: 0.21
-Nodes (11): computeTotals(), discountAmount(), PAYMENT_METHOD_LABEL, QUOTE_STATUSES, QuoteBuyer, QuoteDiscount, QuoteFabric, QuoteLine (+3 more)
+### Community 76 - "Fabric"
+Cohesion: 0.13
+Nodes (20): Props, Props, CatalogBrowserProps, ProfileArg, FabricLookProps, FabricProps, SofaProps, FabricTileProps (+12 more)
 
 ### Community 77 - "compilerOptions"
 Cohesion: 0.12
 Nodes (15): compilerOptions, esModuleInterop, lib, module, moduleResolution, noEmit, noFallthroughCasesInSwitch, noUnusedLocals (+7 more)
 
-### Community 78 - "Quotes (پیش‌فاکتور) — work checkpoint"
-Cohesion: 0.40
-Nodes (4): Decisions (defaults), Quotes (پیش‌فاکتور) — work checkpoint, Rules, Status
+### Community 78 - "generation.service.ts"
+Cohesion: 0.12
+Nodes (15): GenerationError, httpGenerationService, JobListItem, JobResponse, MOCK_STAGES, mockGenerationService, OnProgress, roomFile() (+7 more)
 
 ### Community 79 - "chart.tsx"
 Cohesion: 0.18
 Nodes (14): recharts, recharts@^3.8.0, ChartConfig, ChartContainer(), ChartContext, ChartContextProps, ChartLegendContent(), ChartStyle() (+6 more)
 
 ### Community 80 - "messaging.service.ts"
-Cohesion: 0.18
-Nodes (8): BotIdentity, BotLink, BotStatus, EMPTY, http, IMessagingService, messagingService, offline
+Cohesion: 0.14
+Nodes (12): BotLinkCard(), BotLinkCardProps, Qr(), useBotLink(), BotIdentity, BotLink, BotStatus, EMPTY (+4 more)
 
 ### Community 81 - "zarinpal.ts"
 Cohesion: 0.21
@@ -522,9 +516,9 @@ Nodes (6): Fetch, MESSAGES, PayError, PaymentRequest, PaymentVerified, ZarinpalG
 Cohesion: 0.14
 Nodes (13): compilerOptions, esModuleInterop, lib, module, moduleResolution, noEmit, noUnusedLocals, noUnusedParameters (+5 more)
 
-### Community 83 - "customers.ts"
-Cohesion: 0.09
-Nodes (30): SignupProfile, unauthorized(), load(), pickOwner(), deleteCustomerData(), fileKey(), purgeGuestData(), removeFiles() (+22 more)
+### Community 83 - "quotes/schedule.ts"
+Cohesion: 0.17
+Nodes (24): addScheduled(), assertRoom(), customerText(), listReminders(), markScheduledSent(), payScheduled(), pick(), ReminderRow (+16 more)
 
 ### Community 84 - "adminAudit.service.ts"
 Cohesion: 0.15
@@ -534,25 +528,25 @@ Nodes (7): adminAuditService, AuditRow, http, IAdminAuditService, offline, Permi
 Cohesion: 0.17
 Nodes (6): adminMessagingService, ChannelPatch, ChannelView, http, IAdminMessagingService, offline
 
-### Community 87 - "server.ts"
-Cohesion: 0.06
-Nodes (35): Speed, @fastify/multipart, guessCategoryId(), schema, base, CatalogRow, DEMO_PRODUCT_IDS, FABRIC_CATALOG_VERSION (+27 more)
+### Community 87 - "catalog/categories.ts"
+Cohesion: 0.05
+Nodes (37): CategoryAi, CategoryAiSchema, CategoryInput, CategoryInputSchema, CategorySchema, EXISTING_POLICIES, ExistingPolicy, guessCategoryId() (+29 more)
 
 ### Community 88 - "dropdown-menu.tsx"
 Cohesion: 0.19
-Nodes (15): UserMenu(), InstallAppMenuItem(), AccountMenu(), AccountMenuProps, DropdownMenu(), DropdownMenuCheckboxItem(), DropdownMenuContent(), DropdownMenuItem() (+7 more)
+Nodes (13): UserMenu(), InstallAppMenuItem(), AccountMenu(), AccountMenuProps, DropdownMenuCheckboxItem(), DropdownMenuContent(), DropdownMenuItem(), DropdownMenuLabel() (+5 more)
 
 ### Community 89 - "conversation.service.ts"
-Cohesion: 0.11
-Nodes (16): Props, Props, Props, Props, conversationService, http, IConversationService, noServer() (+8 more)
+Cohesion: 0.16
+Nodes (7): Props, Props, IConversationService, AssistantMemoryView, InboxDetail, InboxItem, InboxMessage
 
 ### Community 90 - "quotes/jalali.ts"
 Cohesion: 0.30
 Nodes (15): BREAKS, d2g(), d2j(), div(), fromJalali(), g2d(), isJalaliLeap(), j2d() (+7 more)
 
 ### Community 91 - "whatsapp.service.ts"
-Cohesion: 0.11
-Nodes (8): http, IWhatsAppService, offline, resetWhatsAppCache(), WA_STATUS_LABEL, WaGatewayStatus, WaOutboxRow, WaStatus
+Cohesion: 0.13
+Nodes (5): http, IWhatsAppService, offline, WaGatewayStatus, WaStatus
 
 ### Community 92 - "tokens.ts"
 Cohesion: 0.22
@@ -561,10 +555,6 @@ Nodes (8): colors, glass, motion, radii, responsive, shadows, spacing, typograph
 ### Community 93 - "yaprak.sh"
 Cohesion: 0.68
 Nodes (7): backup(), dc(), deploy(), healthy(), latest_tag(), log(), yaprak.sh script
-
-### Community 94 - "IAdminTeamService"
-Cohesion: 0.10
-Nodes (9): Props, Props, http, IAdminTeamService, NewMember, offline, TeamAccount, AuthState (+1 more)
 
 ### Community 95 - ".oxlintrc.json"
 Cohesion: 0.33
@@ -587,52 +577,56 @@ Cohesion: 0.67
 Nodes (3): DEBIAN_FRONTEND, say(), setup.sh script
 
 ### Community 100 - "crm.service.ts"
-Cohesion: 0.10
-Nodes (16): Props, CustomerCardProps, Props, Props, Props, crmCustomers, db, http (+8 more)
+Cohesion: 0.06
+Nodes (33): Props, CustomerCardProps, Props, Props, Props, Props, Props, Props (+25 more)
 
 ### Community 102 - "auth.service.ts"
 Cohesion: 0.09
-Nodes (20): assistantService, IAssistantService, asAuthError(), AuthError, authService, httpAuthService, LoginResult, mockAuthService (+12 more)
+Nodes (20): adminToken, assistantService, IAssistantService, asAuthError(), AuthError, httpAuthService, LoginResult, mockAuthService (+12 more)
 
 ### Community 103 - "AdminLayout.tsx"
-Cohesion: 0.16
-Nodes (22): Key Files to Know, ۳.۱ ورود و دسترسی, AdminLayout(), AppSidebar(), BrandLink(), initials(), NAV, NAV_GROUPS (+14 more)
+Cohesion: 0.19
+Nodes (19): AdminLayout(), AppSidebar(), BrandLink(), initials(), NAV, NAV_GROUPS, QUICK, Topbar() (+11 more)
 
 ### Community 104 - "YAPRAK AI Studio — Project Context for Claude"
 Cohesion: 0.10
 Nodes (20): 1. Service-Based Contracts, 2. Mock-First, Type-Safe, 3. Component Discipline, 4. RTL-First, Not Mirrored, 5. Design System Enforcement, Add a New Feature, Add a New Page, Architecture Principles (+12 more)
 
-### Community 105 - "quote.ts"
-Cohesion: 0.17
-Nodes (25): ۲.۷ پیش‌فاکتور عمومی (`/q/:token`), Notes (append as you go), FitSheet(), printQuote(), QuotePrintCopy(), QuoteSheet(), Fact(), Parties() (+17 more)
+### Community 105 - "toFa"
+Cohesion: 0.10
+Nodes (59): ۲.۷ پیش‌فاکتور عمومی (`/q/:token`), ۳.۵ پیش‌فاکتور و فاکتور (`/admin/quotes`), Notes (append as you go), errorText(), RemindersCard(), ReminderSettingsDialog(), TONE, TONE (+51 more)
 
 ### Community 106 - "recommend.ts"
-Cohesion: 0.20
-Nodes (13): DISLIKE_HEX, distance(), FabricPick, hasTag(), isLShape(), LIGHT_FA, NEIGHBOURS, pickProducts() (+5 more)
+Cohesion: 0.18
+Nodes (14): rankProducts(), DISLIKE_HEX, distance(), FabricPick, hasTag(), isLShape(), LIGHT_FA, NEIGHBOURS (+6 more)
 
-### Community 107 - "یاپراک گالری: فلوی کامل اپ (نسخهٔ فعلی برانچ، بعد از v1.26.4)"
-Cohesion: 0.12
-Nodes (16): سرور (`yaprak-api/src`), مسیر مشتری, مشترک, نقشهٔ مسیرها, پنل مدیر, یاپراک گالری: فلوی کامل اپ (نسخهٔ فعلی برانچ، بعد از v1.26.4), ۱. نقشهٔ کلی, ۴. فلوی هوش مصنوعی (از ساخت تا عکس) (+8 more)
+### Community 107 - "Typography.tsx"
+Cohesion: 0.16
+Nodes (15): Button(), ButtonProps, Size, SIZE, Variant, VARIANT, Body(), BodyLg() (+7 more)
 
 ### Community 108 - "یاپراک استودیو ۲ — ممیزی و نقشهٔ راه بازطراحی (موبایل‌اول، بعد دسکتاپ)"
-Cohesion: 0.12
-Nodes (15): پیوست الف: قدم‌های فوری قبل از شروع V2, پیوست ب: روش بازتولید این ممیزی, یاپراک استودیو ۲ — ممیزی و نقشهٔ راه بازطراحی (موبایل‌اول، بعد دسکتاپ), ۰. خلاصهٔ مدیریتی, ۱۰. ریسک‌ها, ۱۱. تصمیم‌هایی که از شما لازم است, ۳. مخاطب: نسل Z ایرانی (۱۸ تا ۲۸ سال), ۳.۱ تصویر مخاطب (+7 more)
+Cohesion: 0.10
+Nodes (20): پیوست الف: قدم‌های فوری قبل از شروع V2, پیوست ب: روش بازتولید این ممیزی, یاپراک استودیو ۲ — ممیزی و نقشهٔ راه بازطراحی (موبایل‌اول، بعد دسکتاپ), ۰. خلاصهٔ مدیریتی, ۱. آنچه خوب است و باید بماند, ۱۰. ریسک‌ها, ۱۱. تصمیم‌هایی که از شما لازم است, ۳. مخاطب: نسل Z ایرانی (۱۸ تا ۲۸ سال) (+12 more)
 
-### Community 109 - "yaprak-wa/package.json"
+### Community 109 - "یاپراک گالری: فلوی کامل اپ (نسخهٔ فعلی برانچ، بعد از v1.26.4)"
 Cohesion: 0.12
-Nodes (20): @open-wa/wa-automate, dependencies, @open-wa/wa-automate@^4.76.0, devDependencies, tsx@^4.23.15, @types/node@^26.6.4, typescript@^7.0.2, vitest@^5.0.3 (+12 more)
+Nodes (15): مسیر مشتری, مشترک, نقشهٔ مسیرها, پنل مدیر, یاپراک گالری: فلوی کامل اپ (نسخهٔ فعلی برانچ، بعد از v1.26.4), ۱. نقشهٔ کلی, ۴. فلوی هوش مصنوعی (از ساخت تا عکس), ۵. بات‌های پیام‌رسان (+7 more)
+
+### Community 110 - "۳. پنل مدیریت"
+Cohesion: 0.15
+Nodes (13): Key Files to Know, ۳. پنل مدیریت, ۳.۱ ورود و دسترسی, ۳.۱۰ دستیار هوشمند مدیر (`/admin/assistant`), ۳.۱۱ تنظیمات (`/admin/settings`), ۳.۱۲ سلامت، حساب و لاگ, ۳.۲ داشبورد (`/admin`), ۳.۶ رزرو مشاوره (`/admin/bookings`) (+5 more)
 
 ### Community 111 - "studio.service.ts"
-Cohesion: 0.13
-Nodes (16): RenderProps, DEFAULT_CAMERA, GuideMethod, http, MAX_ITEMS, readBg(), readRender(), readScene() (+8 more)
+Cohesion: 0.06
+Nodes (33): RenderProps, isServerFile(), readAdminCategory(), readCollection(), readFabric(), readProduct(), readShopCategory(), showUrl() (+25 more)
 
 ### Community 112 - "YAPRAK AI Studio — Phase 1A Status"
-Cohesion: 0.11
-Nodes (16): IAuthService, Checkpoint 1A-1: Project Init, Checkpoint 1A-2 Cont: Tokens, Checkpoint 1A-2: Font System & Design Tokens (Partial), Checkpoint 1A-3 Cont: Routing + Main Files, Checkpoint 1A-3: Folder Structure, Checkpoint 1A-4 Cont: Service Contracts, ✅ Completed (+8 more)
+Cohesion: 0.09
+Nodes (18): Checkpoint 1A-1: Project Init, Checkpoint 1A-2 Cont: Tokens, Checkpoint 1A-2: Font System & Design Tokens (Partial), Checkpoint 1A-3 Cont: Routing + Main Files, Checkpoint 1A-3: Folder Structure, Checkpoint 1A-4 Cont: Service Contracts, ✅ Completed, 🎯 Definition of Done for Phase 1A (+10 more)
 
 ### Community 113 - "ops.service.ts"
-Cohesion: 0.17
-Nodes (10): http, IOpsService, opsService, sample, CatalogHealth, HealthIssue, OpsInbox, OpsItem (+2 more)
+Cohesion: 0.19
+Nodes (9): http, IOpsService, sample, CatalogHealth, HealthIssue, OpsInbox, OpsItem, OpsKind (+1 more)
 
 ### Community 114 - "Image Generation: Architecture, API, Prompts"
 Cohesion: 0.15
@@ -646,29 +640,29 @@ Nodes (5): 2026-11-06: Manager bot: a menu that needs no AI, and ten fixes (v1.2
 Cohesion: 0.17
 Nodes (11): آنچه فقط از دست شما برمی‌آید, برنامهٔ اصلاح بر پایهٔ ممیزی مسیر کاربر و پنل ادمین (۲۳ مهر ۱۴۰۵), موج ۰ — انجام شد, موج ۱ — تثبیت (۳ تا ۵ روز), موج ۲ — تبدیل‌پذیری (۱ تا ۲ هفته), موج ۳ — تجاری کامل (۲ تا ۴ هفته), ۱. نتیجهٔ راستی‌آزمایی, ۲. ترتیب کار (+3 more)
 
-### Community 117 - ".customerMessage"
+### Community 117 - "react-router-dom"
 Cohesion: 0.22
-Nodes (6): MarkerFilter, collect(), Out, updateMemory(), ChatTurn, AssistantMemory
+Nodes (10): ۲. مسیر مشتری (چهار مرحله), ۲.۲ مرحلهٔ ۲: `/taste` (اندازه و حال‌وهوا), ۲.۵ حساب و ثبت‌نام (در سراسر مسیر), react-router-dom, JourneyGuard(), MISSING, Need, Redirect() (+2 more)
 
-### Community 118 - "assistant.test.ts"
-Cohesion: 0.19
-Nodes (9): matchHandoffKeyword(), normalizeFa(), tehran, WEEKDAY, withinHours(), HANDOFF_MARKER, admin(), App (+1 more)
+### Community 118 - "Build: Yaprak Smart Catalogue (iPhone-first luxury web app)"
+Cohesion: 0.17
+Nodes (11): 10. Process, 1. Goal, 2. Tech, 3. Language, direction, type, 4. Design system: "Yaprak Smart Studio" (use exactly), 5. Content model (from the MD), 6. Screens and flows, 7. Motion and feel ("luxury" checklist) (+3 more)
 
 ### Community 119 - "فهرست کار (به ترتیب اولویت)"
 Cohesion: 0.18
 Nodes (10): الف. سیستم طراحی «برگ» (اول این), ب. موبایل مشتری, بریف فیگما برای عرفان — یاپراک گالری V2, ت. دسکتاپ (بعد از موبایل), ث. دارایی‌های برند و اشتراک, خروجی, فهرست کار (به ترتیب اولویت), قواعد ثابت (برای همهٔ فریم‌ها) (+2 more)
 
-### Community 120 - "adminbot.test.ts"
-Cohesion: 0.22
-Nodes (8): ToolChatMessage, ToolChatResult, fakeTelegram(), linked(), say(), scripted(), Sent, setup()
-
-### Community 121 - "blockDocx"
+### Community 120 - "manifest.json"
 Cohesion: 0.29
-Nodes (10): allB(), blockDocx(), border(), callout(), cell(), gap(), item(), para() (+2 more)
+Nodes (6): api, documentAccess, editorType, id, main, name
+
+### Community 121 - "Quotes (پیش‌فاکتور) — work checkpoint"
+Cohesion: 0.40
+Nodes (4): Decisions (defaults), Quotes (پیش‌فاکتور) — work checkpoint, Rules, Status
 
 ### Community 122 - "۶. سیستم طراحی V2 («برگ»): مشخصات"
-Cohesion: 0.40
-Nodes (5): ۶. سیستم طراحی V2 («برگ»): مشخصات, ۶.۱ معماری توکن (یک منبع حقیقت), ۶.۲ مقیاس‌ها, ۶.۳ رنگ, ۶.۵ ابزار
+Cohesion: 0.50
+Nodes (4): ۶. سیستم طراحی V2 («برگ»): مشخصات, ۶.۱ معماری توکن (یک منبع حقیقت), ۶.۲ مقیاس‌ها, ۶.۵ ابزار
 
 ### Community 123 - "۸. نقشهٔ راه (۱۰ تا ۱۲ هفته)"
 Cohesion: 0.25
@@ -682,9 +676,9 @@ Nodes (5): h2(), 2026-11-06: Old iPads open the site, Yekan Bakh typeface, Old i
 Cohesion: 0.29
 Nodes (7): 2026-10-28: Manager assistant: memory, reminders, morning report, notices, WhatsApp, cheaper models (v1.23.0), Daily report and notices, Memory and reminders, Models, New tools, Panel, Tests
 
-### Community 127 - "RoomSizer.tsx"
-Cohesion: 0.20
-Nodes (14): FloorPlan(), GHOST, planSize(), PRESETS, RoomSizer(), Side(), snap(), hapticTick() (+6 more)
+### Community 127 - "lib/jalali.ts"
+Cohesion: 0.10
+Nodes (35): JalaliDateField(), Place, PlaceFields(), Select(), FloorPlan(), GHOST, planSize(), PRESETS (+27 more)
 
 ### Community 128 - "2026-11-02: Three-step journey, UI audit fixes, invoices, team-started chats (v1.25.0)"
 Cohesion: 0.29
@@ -698,10 +692,6 @@ Nodes (5): 2026-10-28: Manager's AI assistant on Telegram and Bale (v1.22.0), Ho
 Cohesion: 0.33
 Nodes (5): Bale bot (Admin > Settings > Bots), Deploying YAPRAK AI Studio, Option A: one container (Runflare and other Dockerfile-based hosts), Option B: two containers with docker compose, Option C: ArvanCloud Abrak (one Ubuntu server, self-updating)
 
-### Community 132 - "YAPRAK AI Studio — Engineering Roadmap"
-Cohesion: 0.20
-Nodes (9): 📁 Deliverables at End of Phase 1, 🎬 How to Start, 🎯 Mission Statement, 🛋️ NEXT (planned): Accessories & decor (YAPRAK's own differentiator), 🤖 NEXT (planned): Yaprak Bot — an opt-in messenger channel (Telegram, Bale, Rubika), 🚀 PHASE 2 (Future — Backend Integration), 📊 Success Criteria, ⏱️ Timeline Estimate (+1 more)
-
 ### Community 133 - "staffPreview.service.ts"
 Cohesion: 0.22
 Nodes (4): http, IStaffPreviewService, StaffPreviewJob, staffPreviewService
@@ -710,13 +700,13 @@ Nodes (4): http, IStaffPreviewService, StaffPreviewJob, staffPreviewService
 Cohesion: 0.28
 Nodes (7): below1000(), HUNDREDS, numberToWords(), ONES, SCALES, TEENS, TENS
 
-### Community 136 - "Coach.tsx"
-Cohesion: 0.22
-Nodes (14): react-dom, react-dom@^19.2.8, Box, Coach(), CoachProps, CoachStep, findTarget(), measure() (+6 more)
+### Community 136 - "ResultPage.tsx"
+Cohesion: 0.09
+Nodes (47): Quick Facts, 2026-10-22: Customer journey redesign and richer sign-up (v1.18.0), ۲.۳ مرحلهٔ ۳: `/studio` (انتخاب و ساخت), ۲.۴ مرحلهٔ ۴: `/result` (نتیجه), usePreloadJourney(), CatalogBrowser(), useCatalogBrowse(), CompareSlider() (+39 more)
 
-### Community 137 - "botapi.ts"
-Cohesion: 0.20
-Nodes (6): BotApiError, BotMessage, Button, DEFAULT_BASE, Reply, MenuView
+### Community 137 - "adminbot/service.ts"
+Cohesion: 0.10
+Nodes (27): Changes, BotApiOptions, BotMessage, Button, DEFAULT_BASE, Reply, BOT_COMMANDS, MENU_ROWS (+19 more)
 
 ### Community 138 - "fa"
 Cohesion: 0.57
@@ -726,65 +716,37 @@ Nodes (7): blockHtml(), diagramSvg(), esc(), fa(), htmlDoc(), inl(), tokenize()
 Cohesion: 0.40
 Nodes (4): yaprak-wa — درگاه واتس‌اپ, راه‌اندازی, قواعد ارسال (در سرور اعمال می‌شود، نه اینجا), نکته
 
-### Community 140 - "**PHASE 1E: Key Pages — Customer Flow** (Day 2 — 4 hours)"
-Cohesion: 0.29
-Nodes (7): Checkpoint 1E-1: Start Project, Checkpoint 1E-2: Questionnaire (Interactive), Checkpoint 1E-3: Recommendations, Checkpoint 1E-4: Studio (Interactive), Checkpoint 1E-5: Result, Checkpoint 1E-6: Profile, **PHASE 1E: Key Pages — Customer Flow** (Day 2 — 4 hours)
-
 ### Community 141 - "React + TypeScript + Vite"
 Cohesion: 0.50
 Nodes (3): Expanding the Oxlint configuration, React Compiler, React + TypeScript + Vite
-
-### Community 143 - "LegalPage.tsx"
-Cohesion: 0.48
-Nodes (6): PageHeading(), Body(), Legal, LegalPage(), PrivacyPage(), TermsPage()
-
-### Community 144 - "withRetry"
-Cohesion: 0.33
-Nodes (6): 2026-10-30: Unstable AI on the Arvan server: relay, retries, lighter requests, connection test (v1.24.0), Changes, Tests, failureText(), withRetry(), fn()
 
 ### Community 145 - "۲. یافته‌های ممیزی"
 Cohesion: 0.40
 Nodes (5): ۲. یافته‌های ممیزی, ۲.۱ سیستم طراحی: عدد و رقم, ۲.۲ موبایل مشتری (۳۷۵px), ۲.۳ موبایل مدیر (۳۷۵px), ۲.۴ دسکتاپ (۱۴۴۰px)
 
-### Community 146 - "**PHASE 1G: Final Polish & QA** (Day 3 — 2 hours)"
-Cohesion: 0.40
-Nodes (5): Checkpoint 1G-1: Mobile Responsiveness, Checkpoint 1G-2: Accessibility & Polish, Checkpoint 1G-3: Performance, Checkpoint 1G-4: Documentation, **PHASE 1G: Final Polish & QA** (Day 3 — 2 hours)
-
 ### Community 147 - "پیش‌فاکتور یاپراک"
 Cohesion: 0.40
 Nodes (4): برای توسعه‌دهنده, برای تیم فروش, نقش‌ها, پیش‌فاکتور یاپراک
 
-### Community 148 - "hours.ts"
-Cohesion: 0.60
-Nodes (4): dayIndex(), Hours, minuteOf(), workingMinutes()
-
-### Community 150 - "۴. مدیر یاپراک: «هر کاری در ۳۰ ثانیه»"
-Cohesion: 0.50
-Nodes (4): ۴. مدیر یاپراک: «هر کاری در ۳۰ ثانیه», ۴.۱ تصویر کاربر, ۴.۲ کارهای پرتکرار، وضع فعلی و هدف, ۴.۳ آنچه مدیر لازم دارد و نداریم
-
-### Community 151 - "StageTone"
-Cohesion: 0.67
-Nodes (4): Props, CameraProps, StageTone, StudioCamera
-
 ## Knowledge Gaps
 - **2 isolated node(s):** `DEBIAN_FRONTEND`, `RFC-4180`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1273 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **12 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1354 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `cn()` connect `cn` to `types/admin.ts`, `Button`, `Coach.tsx`, `AccountPage.tsx`, `generation.service.ts`, `drawer.tsx`, `Input`, `FabricSheet.tsx`, `Skeleton`, `sidebar.tsx`, `Input`, `pwa.ts`, `CatalogBrowser.tsx`, `AuthSmsSettings.tsx`, `toFa`, `QuoteEditor.tsx`, `ResultPage.tsx`, `ThreadView.tsx`, `FabricsTab.tsx`, `motion.ts`, `chart.tsx`, `dropdown-menu.tsx`, `AdminLayout.tsx`, `YAPRAK AI Studio — Project Context for Claude`, `quote.ts`, `۸. نقشهٔ راه (۱۰ تا ۱۲ هفته)`, `RoomSizer.tsx`?**
-  _High betweenness centrality (0.075) - this node is a cross-community bridge._
+- **Why does `react` connect `cn` to `Button`, `App Routing`, `ResultPage.tsx`, `AccountPage.tsx`, `UploadRoomPage.tsx`, `api.ts`, `types/journey.ts`, `CatalogBrowser.tsx`, `Input`, `Input`, `Skeleton`, `sidebar.tsx`, `Build Tooling`, `Input`, `Frontend Libraries`, `pwa.ts`, `StudioCatalogPanels.tsx`, `ProfileRefine.tsx`, `chat.service.ts`, `command.tsx`, `ResultPage.tsx`, `StudioCanvas.tsx`, `lib/modular.ts`, `FabricsTab.tsx`, `motion.ts`, `CustomerShell.tsx`, `Product`, `Fabric`, `chart.tsx`, `messaging.service.ts`, `dropdown-menu.tsx`, `whatsapp.service.ts`, `AdminLayout.tsx`, `toFa`, `Typography.tsx`, `react-router-dom`, `lib/jalali.ts`?**
+  _High betweenness centrality (0.082) - this node is a cross-community bridge._
 - **What connects `DEBIAN_FRONTEND`, `RFC-4180` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `cn` be split into smaller, more focused modules?**
-  _Cohesion score 0.05172413793103448 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `cn` to `Button`, `App Routing`, `Coach.tsx`, `types/models.ts`, `AccountPage.tsx`, `LegalPage.tsx`, `api.ts`, `generation.service.ts`, `drawer.tsx`, `Input`, `FabricSheet.tsx`, `Skeleton`, `sidebar.tsx`, `Build Tooling`, `Input`, `Frontend Libraries`, `pwa.ts`, `CatalogBrowser.tsx`, `AuthSmsSettings.tsx`, `toFa`, `useVoice.ts`, `QuoteEditor.tsx`, `ResultPage.tsx`, `StudioCanvas.tsx`, `ThreadView.tsx`, `Product`, `FabricsTab.tsx`, `motion.ts`, `chart.tsx`, `messaging.service.ts`, `dropdown-menu.tsx`, `whatsapp.service.ts`, `AdminLayout.tsx`, `quote.ts`, `RoomSizer.tsx`?**
-  _High betweenness centrality (0.069) - this node is a cross-community bridge._
+  _Cohesion score 0.04511707595659623 - nodes in this community are weakly interconnected._
+- **Why does `cn()` connect `cn` to `Button`, `ResultPage.tsx`, `AccountPage.tsx`, `UploadRoomPage.tsx`, `types/journey.ts`, `CatalogBrowser.tsx`, `Input`, `Input`, `Skeleton`, `sidebar.tsx`, `Input`, `StudioCatalogPanels.tsx`, `ProfileRefine.tsx`, `command.tsx`, `ResultPage.tsx`, `lib/modular.ts`, `FabricsTab.tsx`, `motion.ts`, `CustomerShell.tsx`, `Product`, `chart.tsx`, `messaging.service.ts`, `dropdown-menu.tsx`, `crm.service.ts`, `AdminLayout.tsx`, `YAPRAK AI Studio — Project Context for Claude`, `toFa`, `Typography.tsx`, `۸. نقشهٔ راه (۱۰ تا ۱۲ هفته)`, `lib/jalali.ts`?**
+  _High betweenness centrality (0.073) - this node is a cross-community bridge._
 - **Should `API Config & DB` be split into smaller, more focused modules?**
-  _Cohesion score 0.049267399267399266 - nodes in this community are weakly interconnected._
-- **Why does `toFa()` connect `toFa` to `cn`, `lib/jalali.ts`, `Button`, `Coach.tsx`, `AccountPage.tsx`, `api.ts`, `generation.service.ts`, `Input`, `FabricSheet.tsx`, `Skeleton`, `Input`, `CatalogBrowser.tsx`, `AuthSmsSettings.tsx`, `QuoteEditor.tsx`, `ResultPage.tsx`, `ThreadView.tsx`, `FabricsTab.tsx`, `motion.ts`, `AdminLayout.tsx`, `quote.ts`, `RoomSizer.tsx`?**
+  _Cohesion score 0.04687239366138449 - nodes in this community are weakly interconnected._
+- **Why does `toFa()` connect `toFa` to `cn`, `Button`, `ResultPage.tsx`, `AccountPage.tsx`, `UploadRoomPage.tsx`, `types/journey.ts`, `CatalogBrowser.tsx`, `Input`, `Input`, `Skeleton`, `Input`, `StudioCatalogPanels.tsx`, `ProfileRefine.tsx`, `chat.service.ts`, `ResultPage.tsx`, `lib/modular.ts`, `FabricsTab.tsx`, `motion.ts`, `CustomerShell.tsx`, `Product`, `crm.service.ts`, `AdminLayout.tsx`, `lib/jalali.ts`?**
   _High betweenness centrality (0.041) - this node is a cross-community bridge._
-- **Should `types/admin.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06765327695560254 - nodes in this community are weakly interconnected._
+- **Should `step-trial.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.07539118065433854 - nodes in this community are weakly interconnected._

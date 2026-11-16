@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator'
 import { CommercialFields } from '@/components/Admin/catalog/CommercialFields'
 import { DiscardDialog } from '@/components/Admin/catalog/DiscardDialog'
+import { ModularEditor } from '@/components/Admin/catalog/ModularEditor'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
@@ -22,7 +23,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { adminCatalogService, DuplicateSkuError } from '@/services/adminCatalog.service'
 import { autoSku } from '@/lib/catalog'
 import { tagsService } from '@/services/tags.service'
-import type { AdminCategory, Fabric, FabricCollection, Product } from '@/types/models'
+import type { AdminCategory, Fabric, FabricCollection, Modular, Product } from '@/types/models'
 import { parseNumber, toFa } from '@/utils/format'
 
 export const CATEGORY_LABEL: Record<Product['category'], string> = { sofa: 'مبل', chair: 'صندلی', table: 'میز', storage: 'ذخیره‌سازی' }
@@ -82,6 +83,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
   const [images, setImages] = useState<string[]>([])
   const [refs, setRefs] = useState<string[]>([])
   const [model3d, setModel3d] = useState('')
+  const [modular, setModular] = useState<Modular | undefined>()
   const [errors, setErrors] = useState<Errors>({})
   const [pending, setPending] = useState(false)
 
@@ -89,9 +91,9 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
   const [commercial, setCommercial] = useState<NonNullable<Product['commercial']>>({})
   const baseline = useMemo(() => {
     const d = product?.dimensions
-    return JSON.stringify([product?.name ?? '', product?.sku ?? '', product?.category ?? 'sofa', product?.categoryId ?? '', product?.collection ?? '', product?.seats ?? '', product?.description ?? '', product?.aiNotes ?? '', product?.chaiseSide ?? '', d?.width ? toFa(d.width) : '', d?.depth ? toFa(d.depth) : '', d?.height ? toFa(d.height) : '', product?.tags ?? [], product?.status === 'active' ? 'active' : 'draft', !product || product.compatibleFabrics.length === 0, product?.compatibleFabrics ?? [], product?.images ?? [], product?.referenceImages ?? [], product?.commercial ?? {}, product?.model3d?.url ?? ''])
+    return JSON.stringify([product?.name ?? '', product?.sku ?? '', product?.category ?? 'sofa', product?.categoryId ?? '', product?.collection ?? '', product?.seats ?? '', product?.description ?? '', product?.aiNotes ?? '', product?.chaiseSide ?? '', d?.width ? toFa(d.width) : '', d?.depth ? toFa(d.depth) : '', d?.height ? toFa(d.height) : '', product?.tags ?? [], product?.status === 'active' ? 'active' : 'draft', !product || product.compatibleFabrics.length === 0, product?.compatibleFabrics ?? [], product?.images ?? [], product?.referenceImages ?? [], product?.commercial ?? {}, product?.model3d?.url ?? '', product?.modular ?? null])
   }, [product])
-  const dirty = open && JSON.stringify([name, sku, category, categoryId, collection, seats, description, aiNotes, chaiseSide, dims.width, dims.depth, dims.height, tags, published, allFabrics, compatible, images, refs, commercial, model3d]) !== baseline
+  const dirty = open && JSON.stringify([name, sku, category, categoryId, collection, seats, description, aiNotes, chaiseSide, dims.width, dims.depth, dims.height, tags, published, allFabrics, compatible, images, refs, commercial, model3d, modular ?? null]) !== baseline
   const requestOpen = (next: boolean) => { if (!next && dirty && !pending) setAsking(true); else onOpenChange(next) }
 
   useEffect(() => {
@@ -102,7 +104,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
     setDims({ width: d?.width ? toFa(d.width) : '', depth: d?.depth ? toFa(d.depth) : '', height: d?.height ? toFa(d.height) : '' })
     setTags(product?.tags ?? []); setPublished(product?.status === 'active' ? 'active' : 'draft')
     setAllFabrics(!product || product.compatibleFabrics.length === 0); setCompatible(product?.compatibleFabrics ?? [])
-    setImages(product?.images ?? []); setRefs(product?.referenceImages ?? []); setCommercial(product?.commercial ?? {}); setModel3d(product?.model3d?.url ?? ''); setErrors({})
+    setImages(product?.images ?? []); setRefs(product?.referenceImages ?? []); setCommercial(product?.commercial ?? {}); setModel3d(product?.model3d?.url ?? ''); setModular(product?.modular); setErrors({})
   }, [open, product])
 
   const byCollection = useMemo(() => {
@@ -132,6 +134,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
         status: product?.status === 'archived' ? 'archived' : published,
         compatibleFabrics: allFabrics ? [] : compatible, images, referenceImages: refs, commercial: Object.keys(commercial).length ? commercial : undefined,
         model3d: model3d ? { url: model3d } : undefined,
+        modular,
       })
       onSaved(saved)
       onOpenChange(false)
@@ -202,6 +205,10 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
             <ImageUploader label="تصاویر مرجع برای تولید تصویر" value={refs} onChange={setRefs} max={6} cover={false} hint="مبل از روبه‌رو و از یک زاویه‌ی کمی کج، با پس‌زمینه‌ی ساده و نور یکنواخت. هرچه واضح‌تر باشد، مبل در عکس اتاق دقیق‌تر ساخته می‌شود." />
             <ModelField value={model3d} onChange={setModel3d} />
           </section>
+
+          <Separator />
+
+          <ModularEditor value={modular} onChange={setModular} />
 
           <Separator />
 

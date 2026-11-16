@@ -16,6 +16,8 @@ import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { NotesField } from '@/components/Customer/StudioPanels'
 import { CatalogBrowser } from '@/components/Catalog/CatalogBrowser'
 import { StudioFabricPanel, StudioSofaPanel } from '@/components/Catalog/StudioCatalogPanels'
+import { ArrangementPicker } from '@/components/Catalog/ArrangementPicker'
+import { isModular, pickArrangement } from '@/lib/modular'
 import { useCatalogBrowse } from '@/components/Catalog/useCatalogBrowse'
 import type { BrowseTab } from '@/components/Catalog/useCatalogBrowse'
 import { Button } from '@/components/ui/button'
@@ -32,8 +34,7 @@ import { cn } from '@/lib/utils'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
 import type { Fabric, FabricCollection, Product, ShopCategory } from '@/types/models'
 
-type Panel = 'sofa' | 'fabric' | 'details'
-const PANELS: Panel[] = ['sofa', 'fabric', 'details']
+type Panel = 'sofa' | 'layout' | 'fabric' | 'details'
 
 const iconOnPhoto = 'press flex size-11 cursor-pointer items-center justify-center rounded-full text-text-primary hover:bg-surface'
 
@@ -44,8 +45,8 @@ const iconOnPhoto = 'press flex size-11 cursor-pointer items-center justify-cent
  */
 export function StudioPage() {
   const go = useFlowNavigate()
-  const { title, photo, productId, fabricId, notes, keepExisting, mirror } = useProjectStore()
-  const { selectProduct, selectFabric, setNotes, setKeepExisting, setMirror } = useProjectStore.getState()
+  const { title, photo, productId, fabricId, notes, keepExisting, mirror, arrangementId } = useProjectStore()
+  const { selectProduct, selectFabric, setNotes, setKeepExisting, setMirror, setArrangement } = useProjectStore.getState()
   const isDesktop = useIsDesktop()
 
   const [products, setProducts] = useState<Product[] | null>(null)
@@ -69,6 +70,10 @@ export function StudioPage() {
   }, [])
 
   const product = products?.find((p) => p.id === productId)
+  // a modular sofa is built as one of its arrangements, chosen on a panel of its own
+  const modular = isModular(product)
+  const arrangement = pickArrangement(product, arrangementId)
+  const panels: Panel[] = modular ? ['sofa', 'layout', 'fabric', 'details'] : ['sofa', 'fabric', 'details']
   const fabric = fabrics?.find((f) => f.id === fabricId)
 
   const visibleFabrics = useMemo(
@@ -85,7 +90,7 @@ export function StudioPage() {
   const freeQuota = useFreeQuota()
   // the chaise is offered on either side only for a sofa whose photos show which side it is on
   const shownSide = product?.chaiseSide ? (mirror ? (product.chaiseSide === 'left' ? 'right' : 'left') : product.chaiseSide) : undefined
-  const build = () => run({ productId, fabricId, notes, action: 'place', mirror: Boolean(shownSide) && mirror, keepExisting, spot })
+  const build = () => run({ productId, fabricId, notes, action: 'place', mirror: (modular || Boolean(shownSide)) && mirror, arrangementId: arrangement?.id, keepExisting, spot })
 
   const save = async () => {
     hapticTick()
@@ -101,14 +106,21 @@ export function StudioPage() {
     setBrowseCollection(collectionId)
     browse.open(tab)
   }
-  const pickSofa = (id: string) => { hapticTick(); selectProduct(id) }
+  const pickSofa = (id: string) => {
+    hapticTick()
+    selectProduct(id)
+    // a modular sofa asks for its arrangement next
+    if (id !== productId && isModular(products?.find((p) => p.id === id))) setPanel('layout')
+  }
+  const roomCm = Math.max(profile.dimensions.length, profile.dimensions.width) * 100 || undefined
   const pickFabric = (id: string) => { hapticTick(); selectFabric(id) }
 
   const sofaPanel = <div data-coach="studio-sofas"><StudioSofaPanel row products={products} categories={categories} selectedId={productId} profile={profile} onSelect={pickSofa} onBrowse={openBrowser} /></div>
+  const layoutPanel = product && modular ? <ArrangementPicker product={product} selectedId={arrangement?.id ?? ''} mirror={mirror} roomCm={roomCm} onSelect={setArrangement} onMirror={setMirror} /> : null
   const fabricPanel = <div data-coach="studio-fabrics"><StudioFabricPanel row fabrics={fabrics} pool={visibleFabrics} collections={collections} selectedId={fabricId} profile={profile} onSelect={pickFabric} onBrowse={openBrowser} /></div>
   const detailsPanel = (
     <div className="flex flex-col gap-3">
-      {product && shownSide && (
+      {product && shownSide && !modular && (
         <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2">
           <span className="text-label font-bold">سمت شزلون</span>
           <ToggleGroup type="single" value={shownSide} onValueChange={(v) => v && setMirror(v !== product.chaiseSide)} variant="outline" size="sm" spacing={0} aria-label="سمت شزلون در عکس">
@@ -130,9 +142,9 @@ export function StudioPage() {
 
   // what will be built, said right above the button
   const summary = (
-    <span key={`${productId}-${fabricId}`} className="rise-in flex min-w-0 items-center gap-2 text-label">
+    <span key={`${productId}-${arrangement?.id}-${fabricId}`} className="rise-in flex min-w-0 items-center gap-2 text-label">
       <span className="size-5 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: fabric?.hex }} aria-hidden />
-      <span className="truncate"><b className="font-bold">{product?.name ?? '—'}</b> · {fabric?.name ?? '—'}</span>
+      <span className="truncate"><b className="font-bold">{product?.name ?? '—'}{arrangement ? ` · ${arrangement.name}` : ''}</b> · {fabric?.name ?? '—'}</span>
     </span>
   )
   const buildButton = (
@@ -161,7 +173,7 @@ export function StudioPage() {
         image={room}
         spot={spot}
         onChange={setSpot}
-        pieceName={product?.name ?? 'مبل'}
+        pieceName={product ? `${product.name}${arrangement ? ` · ${arrangement.name}` : ''}` : 'مبل'}
         pieceImage={product ? productCover(product) : undefined}
         hint={product ? `«${product.name}» کجا باشد؟ روی عکس بزنید` : undefined}
         hintClassName="max-md:bottom-8 short:bottom-4!"
@@ -217,7 +229,8 @@ export function StudioPage() {
   if (!photo) return <Navigate to="/start" replace />
 
   if (!isDesktop) {
-    const index = PANELS.indexOf(panel)
+    const index = Math.max(0, panels.indexOf(panel))
+    const n = panels.length
     return (
       <CustomerShell step={3} variant="flow">
         <div className="flex h-dvh flex-col side:flex-row-reverse md:h-[calc(100dvh-4.25rem)]">
@@ -226,16 +239,16 @@ export function StudioPage() {
           <div className="room-sheet relative z-10 -mt-5 flex shrink-0 flex-col gap-3 overflow-y-auto rounded-t-[1.75rem] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_32px_rgba(0,0,0,0.12)] side:mt-0 side:w-[23.5rem] side:rounded-none side:shadow-none">
             <SlidingTabs
               label="مبل، پارچه یا جزئیات"
-              value={panel}
+              value={panels[index]}
               onChange={setPanel}
-              options={[{ value: 'sofa', label: 'مبل' }, { value: 'fabric', label: 'پارچه' }, { value: 'details', label: 'جزئیات', done: Boolean(notes.trim()) }]}
+              options={[{ value: 'sofa' as Panel, label: 'مبل' }, ...(modular ? [{ value: 'layout' as Panel, label: 'چیدمان' }] : []), { value: 'fabric' as Panel, label: 'پارچه' }, { value: 'details' as Panel, label: 'جزئیات', done: Boolean(notes.trim()) }]}
             />
             {/* all three stay mounted, so a swiped row keeps its place; a right-to-left track moves right to bring the next one in */}
             <div className="-mx-4 shrink-0 overflow-hidden side:min-h-[200px] side:flex-1">
-              <div className="flex w-[300%] transition-transform duration-500 ease-[var(--ease-spring)] motion-reduce:transition-none" style={{ transform: `translateX(${(index * 100) / 3}%)` }}>
-                {PANELS.map((p) => (
-                  <div key={p} role="tabpanel" inert={p !== panel} className={cn('h-[200px] w-1/3 px-4 side:h-full', p === 'details' ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden')}>
-                    {p === 'sofa' ? sofaPanel : p === 'fabric' ? fabricPanel : detailsPanel}
+              <div className="flex transition-transform duration-500 ease-[var(--ease-spring)] motion-reduce:transition-none" style={{ width: `${n * 100}%`, transform: `translateX(${(index * 100) / n}%)` }}>
+                {panels.map((p) => (
+                  <div key={p} role="tabpanel" inert={p !== panels[index]} style={{ width: `${100 / n}%` }} className={cn('h-[200px] px-4 side:h-full', p === 'details' ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden')}>
+                    {p === 'sofa' ? sofaPanel : p === 'layout' ? layoutPanel : p === 'fabric' ? fabricPanel : detailsPanel}
                   </div>
                 ))}
               </div>
@@ -259,6 +272,12 @@ export function StudioPage() {
                 <header className="flex items-baseline justify-between gap-3"><h2 className="text-body-lg font-bold">مبل</h2><span className="text-caption text-text-muted">پیشنهادها به اندازهٔ اتاق شما</span></header>
                 {sofaPanel}
               </section>
+              {layoutPanel && (
+                <section className="flex flex-col gap-3" aria-label="چیدمان">
+                  <header className="flex items-baseline justify-between gap-3"><h2 className="text-body-lg font-bold">چیدمان</h2><span className="text-caption text-text-muted">از بالا، با اندازهٔ واقعی</span></header>
+                  {layoutPanel}
+                </section>
+              )}
               <section className="flex flex-col gap-3" aria-label="پارچه">
                 <header className="flex items-baseline justify-between gap-3"><h2 className="text-body-lg font-bold">پارچه</h2>{product && <span className="truncate text-caption text-text-muted">پارچه‌های {product.name}</span>}</header>
                 {fabricPanel}

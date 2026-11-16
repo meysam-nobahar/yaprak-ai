@@ -2,7 +2,7 @@ import '@fastify/multipart'
 import { randomUUID } from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
 import { CreateGenerationSchema } from '../contracts'
-import type { Upload } from '../contracts'
+import type { Product, Upload } from '../contracts'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { badRequest, notFound } from '../lib/errors'
@@ -40,7 +40,12 @@ export function registerPublic(app: FastifyInstance, { config, db, storage, jobs
   const allFabrics = () => offered(db.fabrics.list(), isFabricReady, gate())
   // what the team knows about prices and stock stays inside the panel
   const open = <T extends { commercial?: unknown }>(x: T): Omit<T, 'commercial'> => { const { commercial: _c, ...rest } = x; return rest }
-  app.get('/api/catalog/products', async () => activeProducts().map(open))
+  // a modular sofa's module prices stay inside too
+  const openProduct = (p: Product) => {
+    const out = open(p)
+    return p.modular ? { ...out, modular: { ...p.modular, modules: p.modular.modules.map(open) } } : out
+  }
+  app.get('/api/catalog/products', async () => activeProducts().map(openProduct))
   app.get('/api/catalog/fabrics', async () => allFabrics().map(open))
   app.get('/api/catalog/collections', async () => db.collections.list())
 

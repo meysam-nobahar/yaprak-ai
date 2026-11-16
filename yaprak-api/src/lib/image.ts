@@ -83,6 +83,11 @@ export async function mirrorImage(input: Buffer): Promise<Buffer> {
   return sharp(input).flop().jpeg({ quality: 90 }).toBuffer()
 }
 
+/** A drawing (an arrangement's plan) as a JPEG on white, for the image model. */
+export async function svgToJpeg(svg: string): Promise<Buffer> {
+  return sharp(Buffer.from(svg)).flatten({ background: '#ffffff' }).jpeg({ quality: 90 }).toBuffer()
+}
+
 /**
  * The picture with a ring and a dot where the customer tapped (x, y from 0 to 1): it only shows the image model a spot,
  * at a light size, the way a finger would point at it.

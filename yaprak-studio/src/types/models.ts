@@ -41,8 +41,54 @@ export interface Product {
   commercial?: Commercial;
   /** A 3D model (binary glTF) for the layout studio; without one the studio builds a simple volume from the dimensions. */
   model3d?: { url: string };
+  /** A modular sofa: its modules and the arrangements the customer chooses from (each one is built as one sofa). */
+  modular?: Modular;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** Where a module's backrest and arms are: one arm, armless central, chaise, corner (two backrests), ottoman, whole sofa. */
+export type ModuleRole = 'arm' | 'central' | 'chaise' | 'corner' | 'ottoman' | 'sofa' | 'other'
+export type ArrangementForm = 'straight' | 'L' | 'U' | 'island' | 'other'
+
+export interface ProductModule {
+  id: string
+  /** The maker's code, shown in quotes. */
+  code: string
+  name: string
+  role: ModuleRole
+  /** Side of the arm (or of a corner's second backrest) as seen from the front; Minotti's SX = left, DX = right. */
+  hand?: 'left' | 'right' | null
+  shape: 'rect' | 'round'
+  /** cm; width along the backrest, depth from the back to the front of the seat. */
+  dimensions: { width: number; depth: number; height: number }
+  description: string
+  images: string[]
+  /** Price and fabric need; only in the panel. */
+  commercial?: Commercial & { fabricMeters?: number }
+}
+
+/** A module on an arrangement's plan: its centre in cm (x to the right from the front, y from the wall forwards), turned clockwise. */
+export interface ArrangementItem {
+  moduleId: string
+  x: number
+  y: number
+  rotation: number
+}
+
+export interface Arrangement {
+  id: string
+  name: string
+  form: ArrangementForm
+  items: ArrangementItem[]
+  /** Photos of this arrangement: the image model copies them and the customer sees the first one. */
+  images: string[]
+  description: string
+}
+
+export interface Modular {
+  modules: ProductModule[]
+  arrangements: Arrangement[]
 }
 
 // Fabric

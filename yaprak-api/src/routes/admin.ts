@@ -133,7 +133,8 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
 
     const saveProduct = (id: string | undefined, body: unknown): Product => {
       const input = ProductInputSchema.parse(body)
-      for (const u of [...input.images, ...input.referenceImages]) if (!imageUrl(u)) throw badRequest('INVALID_IMAGE_URL', 'آدرس تصویر معتبر نیست.')
+      const modularImages = input.modular ? [...input.modular.modules.flatMap((m) => m.images), ...input.modular.arrangements.flatMap((a) => a.images)] : []
+      for (const u of [...input.images, ...input.referenceImages, ...modularImages]) if (!imageUrl(u)) throw badRequest('INVALID_IMAGE_URL', 'آدرس تصویر معتبر نیست.')
       const existing = id ? db.products.get(id) : undefined
       if (id && !existing) throw notFound('محصول پیدا نشد.')
       if (input.categoryId && !db.categories.get(input.categoryId)) throw badRequest('CATEGORY_NOT_FOUND', 'دسته‌بندی انتخاب‌شده پیدا نشد.')
@@ -144,7 +145,7 @@ export function registerAdmin(app: FastifyInstance, ctx: Ctx) {
         throw badRequest('PRODUCT_INCOMPLETE', 'برای انتشار محصول دست‌کم یک عکس لازم است. می‌توانید آن را به‌عنوان پیش‌نویس ذخیره کنید.')
       }
       const now = new Date().toISOString()
-      return db.products.upsert({ ...(existing ?? { id: `prd-${randomUUID().slice(0, 8)}`, createdAt: now }), ...input, chaiseSide: input.chaiseSide ?? undefined, sku, updatedAt: now } as Product)
+      return db.products.upsert({ ...(existing ?? { id: `prd-${randomUUID().slice(0, 8)}`, createdAt: now }), ...input, chaiseSide: input.chaiseSide ?? undefined, modular: input.modular, sku, updatedAt: now } as Product)
     }
     admin.post('/api/admin/products', async (req, reply) => reply.code(201).send(saveProduct(undefined, req.body)))
     admin.put<{ Params: { id: string } }>('/api/admin/products/:id', async (req) => saveProduct(req.params.id, req.body))
