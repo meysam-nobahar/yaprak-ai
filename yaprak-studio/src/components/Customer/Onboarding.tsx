@@ -69,7 +69,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           ))}
           <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))]">
             <span className="glass rounded-full px-3 py-1.5"><Logo className="h-7" alt="یاپراک گالری" /></span>
-            {!last && <button type="button" onClick={finish} className="glass inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-label font-semibold text-text-primary">رد شدن</button>}
+            {!last && <button type="button" onClick={finish} className="glass inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-label font-semibold text-text-primary">بعداً</button>}
           </div>
         </div>
 

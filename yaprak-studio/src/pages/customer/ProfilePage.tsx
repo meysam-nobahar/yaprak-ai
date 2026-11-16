@@ -34,7 +34,7 @@ const STYLES: { value: StyleKey; label: string; hint: string; image: string }[] 
   { value: 'classic', label: 'کلاسیک', hint: 'پرجزئیات و رسمی', image: '/images/start/hero-3-sm.webp' },
   { value: 'scandinavian', label: 'اسکاندیناوی', hint: 'روشن و گرم', image: '/images/start/hero-2-sm.webp' },
   { value: 'japandi', label: 'ژاپندی', hint: 'طبیعی و کم‌حرف', image: '/images/start/mood-lounger.webp' },
-  { value: 'rustic', label: 'روستیک', hint: 'خودمانی و چوبی', image: '/images/start/statement.webp' },
+  { value: 'rustic', label: 'روستایی', hint: 'خودمانی و چوبی', image: '/images/start/statement.webp' },
 ]
 
 const LIGHT_LEVELS: { value: RoomProfile['naturalLight']; label: string }[] = [
@@ -102,7 +102,6 @@ export function ProfilePage() {
 
           <section data-anim="block" aria-label="ابعاد اتاق" className="flex flex-col gap-3">
             <RoomSizer value={profile.dimensions} onChange={(dimensions) => { setTried(false); patch({ dimensions }) }} />
-            {tried && !sized && <p role="alert" className="rise-in flex items-center gap-2 px-1 text-label font-semibold text-warning-strong"><TriangleAlert className="size-4" aria-hidden /> یکی از اندازه‌ها را بزنید یا طول و عرض را بنویسید.</p>}
           </section>
 
           <button
@@ -120,6 +119,8 @@ export function ProfilePage() {
           </button>
 
           <ActionBar>
+            {/* the message sits right above the button, never hidden under it */}
+            {tried && !sized && <p role="alert" className="rise-in mb-2 flex items-center justify-center gap-2 rounded-full bg-surface px-3 py-2 text-label font-semibold text-warning-strong shadow-raised"><TriangleAlert className="size-4" aria-hidden /> یکی از اندازه‌ها را بزنید یا طول و عرض را بنویسید.</p>}
             <Button data-coach="taste-next" size="lg" className="w-full" onClick={next}>
               دیدن مبل‌های مناسب اتاقم <ArrowLeft aria-hidden />
             </Button>
@@ -209,7 +210,7 @@ export function ProfilePage() {
             </div>
           </div>
 
-          <Button size="lg" onClick={() => setMore(false)}>تأیید</Button>
+          <Button size="lg" onClick={() => setMore(false)}>ذخیره</Button>
         </DialogContent>
       </Dialog>
     </CustomerShell>
