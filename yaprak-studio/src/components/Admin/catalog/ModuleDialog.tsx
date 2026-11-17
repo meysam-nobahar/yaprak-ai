@@ -52,6 +52,8 @@ export function ModuleDialog({ open, module, usedIn, onOpenChange, onSave, onDel
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    // the dialog is portalled out of the product form but React still bubbles its events into it: stop here, or the product is saved too
+    e.stopPropagation()
     const w = parseNumber(dims.width)
     const d = parseNumber(dims.depth)
     const next: Errors = {}

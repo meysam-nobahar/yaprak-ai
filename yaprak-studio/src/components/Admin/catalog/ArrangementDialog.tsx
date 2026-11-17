@@ -45,6 +45,8 @@ export function ArrangementDialog({ open, modular, arrangement, onOpenChange, on
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    // the dialog is portalled out of the product form but React still bubbles its events into it: stop here, or the product is saved too
+    e.stopPropagation()
     if (!name.trim()) return setError('نام چیدمان را بنویسید.')
     if (!items.length) return setError('دست‌کم یک قطعه روی نقشه بگذارید.')
     onSave({ name: name.trim(), form, items, images, description: description.trim() })
