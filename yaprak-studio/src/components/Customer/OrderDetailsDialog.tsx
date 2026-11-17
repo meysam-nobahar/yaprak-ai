@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Headset, Store, Truck } from 'lucide-react'
 import { ChoiceChips, Segmented } from '@/components/Customer/ChoiceChips'
-import { BUDGETS, REPLACES } from '@/components/Customer/ProfileRefine'
+import { REPLACES } from '@/components/Customer/ProfileRefine'
 import { NumberInput } from '@/components/Customer/NumberInput'
 import { SwitchRow } from '@/components/Customer/controls'
 import { Button } from '@/components/ui/button'
@@ -22,8 +22,6 @@ const FULFILMENT = [
 export function orderBrief(p: ProfileDraft, extra: { sofa?: string; fabric?: string }): string {
   const lines: string[] = []
   if (extra.sofa) lines.push(`مبل: ${extra.sofa}${extra.fabric ? ` با پارچهٔ ${extra.fabric}` : ''}`)
-  const budget = BUDGETS.find((b) => b.value === p.budget)?.label
-  if (budget) lines.push(`بودجه: ${budget}`)
   const replaces = REPLACES.find((r) => r.value === p.replacesOld)?.label
   if (replaces) lines.push(`مبل جدید: ${replaces}`)
   const f = FULFILMENT.find((x) => x.value === p.fulfilment)?.label
@@ -56,15 +54,16 @@ export function OrderDetailsDialog({ open, onOpenChange, busy, sofa, fabric, gue
   const [mobileError, setMobileError] = useState(false)
   const profile = useProjectStore((s) => s.profile)
   const patch = useProjectStore((s) => s.patchProfile)
-  const [asked] = useState(() => ({ budget: !profile.budget, replaces: !profile.replacesOld }))
+  const [asked] = useState(() => ({ replaces: !profile.replacesOld }))
+  const [more, setMore] = useState(false)
   const elevator = profile.elevatorDims ?? { width: 0, depth: 0, height: 0 }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent dir="rtl" lang="fa" className="max-h-[92dvh] gap-5 overflow-y-auto sm:max-w-lg">
         <DialogHeader className="text-start">
-          <DialogTitle className="text-h3">چند نکته برای مشاور</DialogTitle>
-          <DialogDescription>{guest ? 'برای تماس کارشناس، شمارهٔ موبایلتان را بنویسید؛ بقیه اختیاری است.' : 'همه‌اش اختیاری است؛ هرچه بیشتر بگویید، مشاور دقیق‌تر جواب می‌دهد و لازم نیست دوباره بپرسد.'}</DialogDescription>
+          <DialogTitle className="text-h3">گفتگو با کارشناس یاپراک</DialogTitle>
+          <DialogDescription>{guest ? 'شمارهٔ موبایلتان را بنویسید تا کارشناس با شما تماس بگیرد.' : 'کارشناس چیدمان شما را می‌بیند و جواب می‌دهد.'}</DialogDescription>
         </DialogHeader>
 
         {guest && (
@@ -75,42 +74,45 @@ export function OrderDetailsDialog({ open, onOpenChange, busy, sofa, fabric, gue
           </Field>
         )}
 
-        <Field>
-          <FieldLabel>چطور می‌خواهید مبل را ببینید؟</FieldLabel>
-          <ChoiceChips mode="single" label="نحوهٔ دریافت" size="default" grid={3} value={profile.fulfilment ?? ('' as never)} onChange={(fulfilment) => patch({ fulfilment })} options={FULFILMENT.map((f) => ({ ...f }))} />
-        </Field>
+        <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="press flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl bg-surface-soft px-4 text-start text-label font-semibold">
+          <span>جزئیات بیشتر <span className="font-normal text-text-muted">(اختیاری)</span></span>
+          <span aria-hidden className="text-text-muted">{more ? '−' : '+'}</span>
+        </button>
+        {more && (
+          <div className="flex flex-col gap-5">
+            <Field>
+              <FieldLabel>چطور می‌خواهید مبل را ببینید؟</FieldLabel>
+              <ChoiceChips mode="single" label="نحوهٔ دریافت" size="default" grid={3} value={profile.fulfilment ?? ('' as never)} onChange={(fulfilment) => patch({ fulfilment })} options={FULFILMENT.map((f) => ({ ...f }))} />
+            </Field>
 
-        <div className="flex flex-col gap-4 rounded-lg border border-border-soft p-4">
-          <Field>
-            <FieldLabel>آسانسور</FieldLabel>
-            <Segmented
-              label="آسانسور"
-              value={profile.hasElevator ? 'yes' : 'no'}
-              options={[{ value: 'yes', label: 'دارد' }, { value: 'no', label: 'ندارد' }]}
-              onChange={(v) => patch({ hasElevator: v === 'yes', elevatorDims: v === 'yes' ? elevator : undefined })}
-            />
-          </Field>
-          {profile.hasElevator && (
-            <div className="grid grid-cols-3 gap-3">
-              <NumberInput label="عرض کابین (cm)" value={elevator.width} onChange={(width) => patch({ elevatorDims: { ...elevator, width } })} />
-              <NumberInput label="عمق کابین (cm)" value={elevator.depth} onChange={(depth) => patch({ elevatorDims: { ...elevator, depth } })} />
-              <NumberInput label="ارتفاع در (cm)" value={elevator.height} onChange={(height) => patch({ elevatorDims: { ...elevator, height } })} />
+            <div className="flex flex-col gap-4 rounded-lg border border-border-soft p-4">
+              <Field>
+                <FieldLabel>آسانسور</FieldLabel>
+                <Segmented
+                  label="آسانسور"
+                  value={profile.hasElevator ? 'yes' : 'no'}
+                  options={[{ value: 'yes', label: 'دارد' }, { value: 'no', label: 'ندارد' }]}
+                  onChange={(v) => patch({ hasElevator: v === 'yes', elevatorDims: v === 'yes' ? elevator : undefined })}
+                />
+              </Field>
+              {profile.hasElevator && (
+                <div className="grid grid-cols-3 gap-3">
+                  <NumberInput label="عرض کابین (سانتی‌متر)" value={elevator.width} onChange={(width) => patch({ elevatorDims: { ...elevator, width } })} />
+                  <NumberInput label="عمق کابین (سانتی‌متر)" value={elevator.depth} onChange={(depth) => patch({ elevatorDims: { ...elevator, depth } })} />
+                  <NumberInput label="ارتفاع در (سانتی‌متر)" value={elevator.height} onChange={(height) => patch({ elevatorDims: { ...elevator, height } })} />
+                </div>
+              )}
+              <SwitchRow label="تحویل فوری لازم است" description="مدل‌های آمادهٔ تحویل را اولویت می‌دهیم." checked={profile.fastDeliveryNeeded} onChange={(fastDeliveryNeeded) => patch({ fastDeliveryNeeded })} />
             </div>
-          )}
-          <SwitchRow label="تحویل فوری لازم است" description="مدل‌های آمادهٔ تحویل را اولویت می‌دهیم." checked={profile.fastDeliveryNeeded} onChange={(fastDeliveryNeeded) => patch({ fastDeliveryNeeded })} />
-        </div>
 
-        {asked.budget && (
-          <Field>
-            <FieldLabel>بودجهٔ تقریبی</FieldLabel>
-            <ChoiceChips mode="single" label="بودجه" size="default" grid={2} value={profile.budget ?? ('' as never)} onChange={(budget) => patch({ budget })} options={BUDGETS} />
-          </Field>
-        )}
-        {asked.replaces && (
-          <Field>
-            <FieldLabel>مبل جدید برای کجاست؟</FieldLabel>
-            <ChoiceChips mode="single" label="جایگزینی" size="default" grid={3} value={profile.replacesOld ?? ('' as never)} onChange={(replacesOld) => patch({ replacesOld })} options={REPLACES} />
-          </Field>
+            {asked.replaces && (
+              <Field>
+                <FieldLabel>مبل جدید برای کجاست؟</FieldLabel>
+                <ChoiceChips mode="single" label="جایگزینی" size="default" grid={3} value={profile.replacesOld ?? ('' as never)} onChange={(replacesOld) => patch({ replacesOld })} options={REPLACES} />
+              </Field>
+            )}
+
+          </div>
         )}
 
         <DialogFooter className="gap-2 sm:justify-start">

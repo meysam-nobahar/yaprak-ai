@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Armchair, Baby, BedDouble, Check, PawPrint, Sofa, Tv, Wallet } from 'lucide-react'
+import { Armchair, Baby, BedDouble, Check, PawPrint, Sofa, Tv } from 'lucide-react'
 import { ChoiceChips } from '@/components/Customer/ChoiceChips'
 import { SwitchRow } from '@/components/Customer/controls'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
@@ -36,14 +36,6 @@ const DISLIKES: { value: string; label: string }[] = [
   { value: 'mustard', label: 'خردلی' },
 ]
 
-export const BUDGETS: { value: NonNullable<RoomProfile['budget']>; label: string }[] = [
-  { value: 'under-30', label: 'تا ۳۰ میلیون' },
-  { value: '30-60', label: '۳۰ تا ۶۰ میلیون' },
-  { value: '60-100', label: '۶۰ تا ۱۰۰ میلیون' },
-  { value: 'over-100', label: 'بیش از ۱۰۰ میلیون' },
-  { value: 'unsure', label: 'هنوز نمی‌دانم' },
-]
-
 export const REPLACES: { value: NonNullable<RoomProfile['replacesOld']>; label: string }[] = [
   { value: 'replace', label: 'جای مبل فعلی' },
   { value: 'keep', label: 'کنار مبل فعلی' },
@@ -51,7 +43,7 @@ export const REPLACES: { value: NonNullable<RoomProfile['replacesOld']>; label: 
 ]
 
 const SECTION_LABEL: Record<RefineKey, string> = {
-  household: 'خانواده', uses: 'کاربرد', colors: 'رنگ', budget: 'بودجه', replaces: 'جایگزینی',
+  household: 'خانواده', uses: 'کاربرد', colors: 'رنگ', replaces: 'جایگزینی',
 }
 
 /** One question block; the tick shows whether the customer has answered it. */
@@ -155,10 +147,6 @@ export function ProfileRefine({ open, onOpenChange }: ProfileRefineProps) {
                 })}
               </div>
             </Field>
-          </Block>
-
-          <Block done={state.budget} title="بودجهٔ تقریبی شما" hint="فقط برای پیشنهاد بهتر؛ با کسی به اشتراک گذاشته نمی‌شود.">
-            <ChoiceChips mode="single" label="بودجه" size="default" grid={2} value={profile.budget ?? ('' as never)} onChange={(budget) => patch({ budget })} options={BUDGETS.map((b) => ({ ...b, icon: Wallet }))} />
           </Block>
 
           <Block done={state.replaces} title="مبل جدید برای کجاست؟">
