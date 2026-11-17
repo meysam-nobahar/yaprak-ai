@@ -116,8 +116,9 @@ export function ResultPage() {
     setActive(result.versionNumber)
     // After an edit the useful picture is "what changed": new version against the one before it.
     setCompareWith('previous')
-    setCompareOn(true)
-    toast.success(`نسخهٔ ${toFa(result.versionNumber)} آماده شد`, { description: 'با کشیدن خط وسط تصویر، با نسخهٔ قبلی مقایسه کنید.' })
+    // the first picture is shown whole; after an edit the useful view is what changed
+    setCompareOn(result.versionNumber > 1)
+    toast.success(`نسخهٔ ${toFa(result.versionNumber)} آماده شد`, { duration: 2500 })
   })
 
   // Match the frame to the picture so nothing is cropped on either side of the comparison.
@@ -252,7 +253,7 @@ ${link}`)}`, '_blank', 'noopener')
   const showCompare = compareOn
   // the saved size gives the frame its final shape at once; older versions without it fall back to measuring
   // a phone keeps the picture tall enough to be the main thing on screen; the whole of a wide picture is one tap away
-  const ratio = Math.min(isDesktop ? 2.2 : 1.05, Math.max(0.8, current.width && current.height ? current.width / current.height : measured))
+  const ratio = Math.min(2.2, Math.max(0.6, current.width && current.height ? current.width / current.height : measured))
   const frameStyle = { aspectRatio: String(ratio) }
 
   return (
@@ -262,9 +263,9 @@ ${link}`)}`, '_blank', 'noopener')
           {/* on a phone the picture stays where it is while everything else slides up over it */}
           <div ref={stage} key={current.versionNumber} className="room-stage sticky top-0 z-0 overflow-hidden bg-ink lg:relative lg:top-auto lg:rounded-2xl lg:shadow-media lg:ring-1 lg:ring-border-soft">
             {showCompare ? (
-              <CompareSlider data-reveal="img" before={beforeUrl} after={current.imageUrl} beforeLabel={beforeLabel} afterLabel={afterLabel} afterAlt="نتیجهٔ ساخته‌شده" labelClassName="top-[calc(4rem+env(safe-area-inset-top))] lg:top-3" className="max-h-[66dvh] short:max-h-[88dvh] lg:max-h-[72dvh]" style={frameStyle} />
+              <CompareSlider data-reveal="img" before={beforeUrl} after={current.imageUrl} beforeLabel={beforeLabel} afterLabel={afterLabel} afterAlt="نتیجهٔ ساخته‌شده" fit="contain" labelClassName="top-[calc(4rem+env(safe-area-inset-top))] lg:top-3" className="max-h-[66dvh] short:max-h-[88dvh] lg:max-h-[72dvh]" style={frameStyle} />
             ) : (
-              <img data-reveal="img" src={current.imageUrl} alt={`${product?.name ?? 'مبل'} در اتاق شما`} onClick={() => setFullscreen(true)} className="max-h-[66dvh] w-full cursor-zoom-in object-cover short:max-h-[88dvh] lg:max-h-[72dvh]" style={frameStyle} />
+              <img data-reveal="img" src={current.imageUrl} alt={`${product?.name ?? 'مبل'} در اتاق شما`} onClick={() => setFullscreen(true)} className="max-h-[66dvh] w-full cursor-zoom-in object-contain short:max-h-[88dvh] lg:max-h-[72dvh]" style={frameStyle} />
             )}
             <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent lg:hidden" />
 
