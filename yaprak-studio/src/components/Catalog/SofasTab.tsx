@@ -66,7 +66,7 @@ interface ListProps extends FiltersProps {
 
 export function SofasList({ products, categories, filter, onFilter, ranked, selectedId, onOpen, bodyRef }: ListProps) {
   const active = Boolean(filter.query.trim() || filter.kindId)
-  const recommendedIds = useMemo(() => new Set(ranked.slice(0, 4).map((r) => r.product.id)), [ranked])
+  const recommendedIds = useMemo(() => new Set(ranked.slice(0, 2).map((r) => r.product.id)), [ranked])
   const results = useMemo(() => {
     if (!products) return []
     const kindIds = filter.kindId ? new Set(productsInCategory(products, categories, filter.kindId).map((p) => p.id)) : undefined
@@ -103,7 +103,7 @@ export function SofasList({ products, categories, filter, onFilter, ranked, sele
     <div className="flex flex-col gap-6 px-4">
       <section aria-label="پیشنهاد ما" className="flex flex-col gap-3">
         <h3 className="text-body-lg font-bold">پیشنهاد ما برای شما</h3>
-        <div className={grid}>{top.map((r) => <SofaTile key={r.product.id} product={r.product} selected={r.product.id === selectedId} recommended onOpen={open(r.product)} />)}</div>
+        <div className={grid}>{top.map((r, i) => <SofaTile key={r.product.id} product={r.product} selected={r.product.id === selectedId} recommended={i < 2} onOpen={open(r.product)} />)}</div>
       </section>
       {rest.length > 0 && (
         <section aria-label="همهٔ مدل‌ها" className="flex flex-col gap-3">

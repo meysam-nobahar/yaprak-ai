@@ -155,8 +155,8 @@ export function StudioPage() {
   )
 
   const clearSpot = spot && (
-    <button type="button" onClick={() => { hapticTick(); setSpot(undefined) }} aria-label="پاک کردن جای انتخاب‌شده" className="glass-dark press rise-in absolute bottom-3 start-3 z-10 flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full pe-4 ps-3 text-caption font-semibold text-white max-md:bottom-8 short:bottom-3!">
-      <X className="size-4" aria-hidden /> جای خودکار
+    <button type="button" onClick={() => { hapticTick(); setSpot(undefined) }} aria-label="برگرداندن به جای پیشنهادی" className="glass-dark press rise-in absolute bottom-3 start-3 z-10 flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full pe-4 ps-3 text-caption font-semibold text-white max-md:bottom-8 short:bottom-3!">
+      <X className="size-4" aria-hidden /> جای پیشنهادی
     </button>
   )
 

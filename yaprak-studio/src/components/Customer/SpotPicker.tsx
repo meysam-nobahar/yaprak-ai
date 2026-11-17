@@ -43,7 +43,7 @@ export function SpotPicker({ open, imageUrl, pieceName, pieceImage, initial, onC
         </div>
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-          <Button variant="ghost" onClick={() => onConfirm(undefined)}><Wand2 aria-hidden /> جای مناسب را خودکار انتخاب کنید</Button>
+          <Button variant="ghost" onClick={() => onConfirm(undefined)}><Wand2 aria-hidden /> جایش را به ما بسپارید</Button>
           <Button size="lg" disabled={!spot} onClick={() => onConfirm(spot)}><MapPin aria-hidden /> همین‌جا بگذارید</Button>
         </div>
       </DialogContent>

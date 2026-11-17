@@ -46,7 +46,7 @@ describe('catalog browser', () => {
     render(<Harness />)
     const panel = await screen.findByRole('tabpanel')
     // 67 cloths: the suggestions repeat a few of them, so count by distinct codes
-    expect(within(panel).getAllByRole('button', { name: /کد \d+/ }).length).toBeGreaterThanOrEqual(67)
+    expect(within(panel).getAllByRole('button', { name: /کد [۰-۹]+/ }).length).toBeGreaterThanOrEqual(67)
     expect(within(panel).getByRole('radiogroup', { name: 'کلکسیون' })).toBeTruthy()
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'جستجوی پارچه' }), { target: { value: '۸۵۴۱' } })
@@ -54,7 +54,7 @@ describe('catalog browser', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'جستجوی پارچه' }), { target: { value: 'چیزی که نیست' } })
     expect(await screen.findByText('پارچه‌ای با این مشخصات پیدا نشد')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'پاک کردن فیلترها' }))
-    await waitFor(() => expect(within(screen.getByRole('tabpanel')).getAllByRole('button', { name: /کد \d+/ }).length).toBeGreaterThanOrEqual(67))
+    await waitFor(() => expect(within(screen.getByRole('tabpanel')).getAllByRole('button', { name: /کد [۰-۹]+/ }).length).toBeGreaterThanOrEqual(67))
 
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'کلکسیون' })).getByRole('radio', { name: /ساکورا/ }))
     await waitFor(() => expect(screen.getByText('۱۹ پارچه پیدا شد')).toBeTruthy())
@@ -64,7 +64,7 @@ describe('catalog browser', () => {
     render(<Harness />)
     fireEvent.click(await screen.findByRole('radio', { name: /مدلین/ }))
     await waitFor(() => expect(screen.getByText(/پارچه پیدا شد/)).toBeTruthy())
-    fireEvent.click(screen.getByRole('button', { name: /مدلین ۵۰۶، کد 8542/ }))
+    fireEvent.click(screen.getByRole('button', { name: /مدلین ۵۰۶، کد ۸۵۴۲/ }))
     const look = await screen.findByRole('region', { name: 'مدلین ۵۰۶' })
     expect(within(look).getByText('پارچه‌های مشابه')).toBeTruthy()
     await act(async () => { fireEvent.click(within(look).getByRole('button', { name: /انتخاب برای کیا/ })) })

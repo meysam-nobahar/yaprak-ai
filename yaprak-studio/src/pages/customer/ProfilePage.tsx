@@ -33,7 +33,7 @@ const STYLES: { value: StyleKey; label: string; hint: string; image: string }[] 
   { value: 'minimal', label: 'مینیمال', hint: 'ساده و آرام', image: '/images/start/hero-4-sm.webp' },
   { value: 'classic', label: 'کلاسیک', hint: 'پرجزئیات و رسمی', image: '/images/start/hero-3-sm.webp' },
   { value: 'scandinavian', label: 'اسکاندیناوی', hint: 'روشن و گرم', image: '/images/start/hero-2-sm.webp' },
-  { value: 'japandi', label: 'ژاپندی', hint: 'طبیعی و کم‌حرف', image: '/images/start/mood-lounger.webp' },
+  { value: 'japandi', label: 'ژاپنی‌مینیمال', hint: 'طبیعی و کم‌حرف', image: '/images/start/mood-lounger.webp' },
   { value: 'rustic', label: 'روستایی', hint: 'خودمانی و چوبی', image: '/images/start/statement.webp' },
 ]
 

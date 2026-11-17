@@ -242,9 +242,9 @@ ${link}`)}`, '_blank', 'noopener')
   const actionTiles = current && (
     <>
       <Button variant="ghost" className={tile} onClick={save} disabled={saving}>{round(<FolderOpen aria-hidden />)} {saving ? 'ذخیره…' : 'ذخیره'}</Button>
-      <Button variant="ghost" className={tile} onClick={share}>{round(<Share2 aria-hidden />)} ارسال</Button>
+      <Button variant="ghost" className={tile} onClick={share}>{round(<Share2 aria-hidden />)} اشتراک</Button>
       <Button variant="ghost" className={tile} asChild><a href={current.imageUrl} download={`yaprak-v${current.versionNumber}.jpg`}>{round(<Download aria-hidden />)} دانلود</a></Button>
-      <Button variant="ghost" className={tile} onClick={() => setOrderOpen(true)} disabled={consulting || consulted}>{round(<Headset aria-hidden />)} {consulted ? 'ثبت شد' : 'مشاوره'}</Button>
+      <Button variant="ghost" className={tile} onClick={() => setOrderOpen(true)} disabled={consulting || consulted}>{round(<Headset aria-hidden />)} {consulted ? 'درخواست ثبت شد' : 'مشاوره'}</Button>
     </>
   )
 
@@ -294,7 +294,7 @@ ${link}`)}`, '_blank', 'noopener')
               <div className="flex min-w-0 flex-col gap-1">
                 <h1 className="text-h1">
                   {scene.length > 1 ? (
-                    <>{pieceName(scene[0])} <span className="font-semibold text-text-secondary">و {toFa(scene.length - 1)} قطعهٔ دیگر</span></>
+                    <>{pieceName(scene[0])} <span className="font-semibold text-text-secondary">{scene.length === 2 ? `و ${pieceName(scene[1])}` : `، ${pieceName(scene[1])} و ${toFa(scene.length - 2)} قطعهٔ دیگر`}</span></>
                   ) : (
                     <>{main ? pieceName(main) : productName(current)} <span className="font-semibold text-text-secondary">با پارچهٔ {(main && pieceFabric(main)) ?? fabricName(current)}</span></>
                   )}
@@ -303,7 +303,7 @@ ${link}`)}`, '_blank', 'noopener')
                 <p className="min-h-[1.6em] text-caption text-text-muted">
                   {/* what the customer can use (seats and size, the fabric code they can ask for in the showroom), not the internal SKU */}
                   {product && [product.seats, formatSize(product, 'wd') && `${formatSize(product, 'wd')} سانتی‌متر`].filter(Boolean).join(' · ')}
-                  {fabric && <>{product && (product.seats || formatSize(product, 'wd')) ? ' · ' : ''}کد پارچه <bdi dir="ltr">{fabric.code}</bdi></>}
+                  {fabric && <>{product && (product.seats || formatSize(product, 'wd')) ? ' · ' : ''}کد پارچه {toFa(fabric.code)}</>}
                 </p>
               </div>
               {ordered.length > 1 && <span className="mt-1 inline-flex h-8 shrink-0 items-center rounded-full bg-black/[0.05] px-3 text-caption font-bold">نسخهٔ {toFa(current.versionNumber)} از {toFa(ordered.length)}</span>}
@@ -356,7 +356,7 @@ ${link}`)}`, '_blank', 'noopener')
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <h2 className="text-body-lg font-bold sm:text-h3">مبل‌های دیگری که به شما می‌آید</h2>
                   <button type="button" onClick={() => setPersonalizeOpen(true)} className="press flex min-h-11 cursor-pointer items-center gap-2 text-caption font-semibold text-brand-green">
-                    <SlidersHorizontal className="size-3.5" aria-hidden /> دقیق‌تر کنید <span className="text-text-muted">{toFa(countRefined(profile))} از {toFa(REFINE_KEYS.length)}</span>
+                    <SlidersHorizontal className="size-3.5" aria-hidden /> پیشنهاد دقیق‌تر <span className="text-text-muted">{toFa(REFINE_KEYS.length - countRefined(profile))} پرسش کوتاه</span>
                   </button>
                 </div>
                 <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 scrollbar-none sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
@@ -366,7 +366,7 @@ ${link}`)}`, '_blank', 'noopener')
                       <div className="flex flex-1 flex-col gap-2.5 p-2.5">
                         <div className="flex flex-col gap-0.5">
                           <p className="text-body font-bold">{a.name}</p>
-                          <p className="line-clamp-2 text-caption leading-relaxed text-text-muted">{reasons[0] ?? 'از انتخاب‌های گالری یاپراک'}</p>
+                          <p className="line-clamp-2 text-caption leading-relaxed text-text-muted">{reasons.length > 0 ? 'هم‌سبک انتخاب شما' : 'از انتخاب‌های گالری یاپراک'}</p>
                         </div>
                         <Button variant="secondary" size="sm" className="mt-auto" disabled={building || !fabricId} onClick={() => fabricId && refine({ productId: a.id, fabricId, notes: current.notes })}>
                           <Wand2 data-icon="inline-start" aria-hidden /> امتحان کنید
@@ -387,7 +387,7 @@ ${link}`)}`, '_blank', 'noopener')
             <div className="flex items-center gap-3">
               <span className="size-12 shrink-0 rounded-xl shadow-[0_0_0_1px_var(--color-border-soft)]" style={fabric ? fabricSwatchStyle(fabric) : { backgroundColor: current.fabricHex }} aria-hidden />
               <div className="flex min-w-0 flex-col">
-                <h2 className="truncate text-body-lg font-bold">{main ? pieceName(main) : productName(current)}{scene.length > 1 && <span className="font-semibold text-text-secondary"> و {toFa(scene.length - 1)} قطعهٔ دیگر</span>}</h2>
+                <h2 className="truncate text-body-lg font-bold">{main ? pieceName(main) : productName(current)}{scene.length > 1 && <span className="font-semibold text-text-secondary">{scene.length === 2 ? ` و ${pieceName(scene[1])}` : `، ${pieceName(scene[1])} و ${toFa(scene.length - 2)} قطعهٔ دیگر`}</span>}</h2>
                 <p className="truncate text-label text-text-secondary">پارچهٔ {(main && pieceFabric(main)) ?? fabricName(current)}</p>
               </div>
             </div>
