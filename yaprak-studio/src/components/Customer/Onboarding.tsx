@@ -11,7 +11,7 @@ import { rememberOnboarding } from '@/lib/onboarding'
 const SLIDES = [
   { image: '/images/brand/onboarding-home.webp', eyebrow: 'گالری مبل یاپراک', title: 'پیش از خرید، در خانهٔ خودتان ببینید', text: 'مبل را با پارچهٔ دلخواهتان، در نور و اندازهٔ واقعی اتاق خودتان ببینید؛ بعد با خیال راحت تصمیم بگیرید.', icon: null },
   { image: '/images/room-studio.jpg', eyebrow: 'یک عکس کافی است', title: 'از اتاقتان یک عکس بگیرید', text: 'مبل و پارچه را از مدل‌های واقعی گالری انتخاب کنید؛ همان مبل، در کمتر از یک دقیقه در عکس اتاق شما نشسته است.', icon: Camera },
-  { image: '/images/brand/onboarding-room.webp', eyebrow: 'قدم‌به‌قدم', title: 'خانه‌تان را کامل بچینید', text: 'مبل تک، پاف یا جلومبلی را اضافه کنید، جایش را روی عکس نشان دهید و پارچهٔ هر کدام را جدا عوض کنید.', icon: Layers },
+  { image: '/images/brand/onboarding-room.webp', eyebrow: 'قدم‌به‌قدم', title: 'خانه‌تان را کامل بچینید', text: 'مبل دیگری را اضافه کنید، جایش را روی عکس نشان دهید و پارچهٔ هر کدام را جدا عوض کنید.', icon: Layers },
 ] as const
 
 /**

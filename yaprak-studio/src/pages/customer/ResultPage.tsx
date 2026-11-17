@@ -23,6 +23,7 @@ import { Card } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { chatService } from '@/services/chat.service'
 import { useChatDock } from '@/store/chatDock.store'
+import { useCustomerStore } from '@/store/customer.store'
 import { API_ENABLED } from '@/lib/api'
 import { useGenerate } from '@/hooks/useGenerate'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
@@ -60,6 +61,7 @@ export function ResultPage() {
   const [compareWith, setCompareWith] = useState<CompareWith>('previous')
   const [fullscreen, setFullscreen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const guestToken = useCustomerStore((s) => s.token)
   const [consulting, setConsulting] = useState(false)
   const [consulted, setConsulted] = useState(false)
   const [orderOpen, setOrderOpen] = useState(false)
@@ -209,7 +211,7 @@ export function ResultPage() {
     setConsulting(false)
     setOrderOpen(false)
     setConsulted(true)
-    toast.success('درخواست مشاوره ثبت شد', { description: API_ENABLED ? 'پاسخ کارشناس را در گفتگو می‌بینید.' : 'مشاور یاپراک به‌زودی با شما تماس می‌گیرد.' })
+    toast.success('درخواست مشاوره ثبت شد', { description: !useCustomerStore.getState().token ? 'کارشناس یاپراک با شمارهٔ شما تماس می‌گیرد.' : API_ENABLED ? 'پاسخ کارشناس را در گفتگو می‌بینید.' : 'مشاور یاپراک به‌زودی با شما تماس می‌گیرد.' })
     if (API_ENABLED) useChatDock.getState().setOpen(true)
   }
 
@@ -427,11 +429,11 @@ ${link}`)}`, '_blank', 'noopener')
         steps={[
           { target: 'result-compare', title: 'قبل و بعد را ببینید', text: 'این دکمه را بزنید، بعد خط وسط تصویر را با انگشت بکشید.', gesture: 'tap', interactive: true, done: compareOn },
           { target: 'result-actions', title: 'نگه دارید و بفرستید', text: 'تصویر را ذخیره کنید، برای خانواده بفرستید یا از کارشناس یاپراک مشاوره بگیرید.' },
-          { target: 'result-add', title: 'خانه‌تان را کامل کنید', text: 'مبل تک، پاف یا جلومبلی را اضافه کنید و جایش را روی عکس نشان بدهید.', gesture: 'tap', interactive: true, advanceOnClick: true },
+          { target: 'result-add', title: 'خانه‌تان را کامل کنید', text: 'مبل دیگری را اضافه کنید و جایش را روی عکس نشان بدهید.', gesture: 'tap', interactive: true, advanceOnClick: true },
         ]}
       />
       <BookingDialog open={bookingOpen} onOpenChange={setBookingOpen} />
-      <OrderDetailsDialog open={orderOpen} onOpenChange={setOrderOpen} busy={consulting} sofa={scene.length > 1 ? scene.map(pieceName).join('، ') : product?.name} fabric={scene.length > 1 ? scene.map((p) => pieceFabric(p)).filter(Boolean).join('، ') : fabric?.name} onSubmit={(brief) => void requestConsult(brief)} />
+      <OrderDetailsDialog guest={!guestToken} open={orderOpen} onOpenChange={setOrderOpen} busy={consulting} sofa={scene.length > 1 ? scene.map(pieceName).join('، ') : product?.name} fabric={scene.length > 1 ? scene.map((p) => pieceFabric(p)).filter(Boolean).join('، ') : fabric?.name} onSubmit={(brief) => void requestConsult(brief)} />
       <ProfileRefine open={personalizeOpen} onOpenChange={setPersonalizeOpen} />
       <GenerationOverlay open={building} progress={progress} roomUrl={current.imageUrl} product={products?.find((p) => p.id === (stepProductId ?? useProjectStore.getState().productId))} fabric={fabrics?.find((f) => f.id === (picker ? draft.fabricId : useProjectStore.getState().fabricId))} label={`نسخهٔ ${toFa(versionCount + 1)}`} />
       {placing && (
@@ -464,7 +466,8 @@ ${link}`)}`, '_blank', 'noopener')
           fabricId={draft.fabricId}
           onSelectProduct={pickProduct}
           onSelectFabric={(fabricId) => setDraft((d) => ({ ...d, fabricId }))}
-          primaryLabel={picker.mode === 'add' ? 'بعدی: جایش روی عکس' : picker.mode === 'fabric' ? 'تغییر پارچه' : draft.productId !== current.productId || draft.fabricId !== current.fabricId ? 'ساخت تصویر تازه' : 'بستن'}
+          primaryDisabled={picker.mode === 'fabric' && draft.fabricId === scene[picker.piece]?.fabricId}
+          primaryLabel={picker.mode === 'add' ? 'بعدی: جایش روی عکس' : picker.mode === 'fabric' ? (draft.fabricId === scene[picker.piece]?.fabricId ? 'پارچهٔ دیگری انتخاب کنید' : 'تغییر پارچه') : draft.productId !== current.productId || draft.fabricId !== current.fabricId ? 'ساخت تصویر تازه' : 'بستن'}
           onPrimary={confirmPicker}
         />
       )}

@@ -25,7 +25,7 @@ import type { SampleRoom } from '@/types/journey'
 const STEPS = [
   { icon: Camera, title: 'از اتاقتان عکس بگیرید', text: 'از همان گوشه‌ای که بیشتر می‌نشینید؛ با نور روز، بهتر هم می‌شود.' },
   { icon: Sofa, title: 'مبل و پارچه را انتخاب کنید', text: 'از مدل‌ها و پارچه‌های واقعی گالری، به اندازهٔ اتاق شما.' },
-  { icon: Layers, title: 'خانه‌تان را بچینید', text: 'مبل تک، پاف یا جلومبلی را اضافه کنید و جایش را روی عکس نشان دهید.' },
+  { icon: Layers, title: 'خانه‌تان را بچینید', text: 'مبل دیگری را اضافه کنید و جایش را روی عکس نشان دهید.' },
 ]
 
 function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {

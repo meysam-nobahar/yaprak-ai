@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react'
 import { Textarea } from '@/components/ui/textarea'
 
-const NOTE_SUGGESTIONS = ['جای مبل فعلی', 'کنار پنجره', 'رو به تلویزیون', 'گوشهٔ اتاق', 'مبل قبلی برداشته شود', 'فرش و میز بمانند']
+const NOTE_SUGGESTIONS = ['جای مبل فعلی', 'کنار پنجره', 'رو به تلویزیون', 'گوشهٔ اتاق']
 
 interface NotesFieldProps {
   /** For a link elsewhere on the page that jumps here. */

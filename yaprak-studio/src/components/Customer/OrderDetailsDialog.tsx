@@ -6,10 +6,11 @@ import { NumberInput } from '@/components/Customer/NumberInput'
 import { SwitchRow } from '@/components/Customer/controls'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldLabel } from '@/components/ui/field'
+import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { useProjectStore } from '@/store/project.store'
 import type { ProfileDraft } from '@/types/journey'
-import { toFa } from '@/utils/format'
+import { toEn, toFa } from '@/utils/format'
 
 const FULFILMENT = [
   { value: 'branch', label: 'از شعبه می‌بینم', icon: Store },
@@ -41,6 +42,8 @@ interface OrderDetailsDialogProps {
   busy: boolean
   sofa?: string
   fabric?: string
+  /** Not signed in: nobody can write back, so a mobile number is asked for. */
+  guest?: boolean
   onSubmit: (brief: string) => void
 }
 
@@ -48,7 +51,9 @@ interface OrderDetailsDialogProps {
  * Shown when the customer asks for a designer: the delivery questions (lift, door, urgency, branch) are
  * asked here, once the customer is close to buying, instead of at the start of the journey.
  */
-export function OrderDetailsDialog({ open, onOpenChange, busy, sofa, fabric, onSubmit }: OrderDetailsDialogProps) {
+export function OrderDetailsDialog({ open, onOpenChange, busy, sofa, fabric, guest, onSubmit }: OrderDetailsDialogProps) {
+  const [mobile, setMobile] = useState('')
+  const [mobileError, setMobileError] = useState(false)
   const profile = useProjectStore((s) => s.profile)
   const patch = useProjectStore((s) => s.patchProfile)
   const [asked] = useState(() => ({ budget: !profile.budget, replaces: !profile.replacesOld }))
@@ -59,8 +64,16 @@ export function OrderDetailsDialog({ open, onOpenChange, busy, sofa, fabric, onS
       <DialogContent dir="rtl" lang="fa" className="max-h-[92dvh] gap-5 overflow-y-auto sm:max-w-lg">
         <DialogHeader className="text-start">
           <DialogTitle className="text-h3">چند نکته برای مشاور</DialogTitle>
-          <DialogDescription>همه‌اش اختیاری است؛ هرچه بیشتر بگویید، مشاور دقیق‌تر جواب می‌دهد و لازم نیست دوباره بپرسد.</DialogDescription>
+          <DialogDescription>{guest ? 'برای تماس کارشناس، شمارهٔ موبایلتان را بنویسید؛ بقیه اختیاری است.' : 'همه‌اش اختیاری است؛ هرچه بیشتر بگویید، مشاور دقیق‌تر جواب می‌دهد و لازم نیست دوباره بپرسد.'}</DialogDescription>
         </DialogHeader>
+
+        {guest && (
+          <Field data-invalid={mobileError}>
+            <FieldLabel htmlFor="consult-mobile">شمارهٔ موبایل</FieldLabel>
+            <Input id="consult-mobile" dir="ltr" inputMode="tel" autoComplete="tel" placeholder="۰۹۱۲۱۲۳۴۵۶۷" value={mobile} onChange={(e) => { setMobile(e.target.value); setMobileError(false) }} aria-invalid={mobileError} className="h-12 text-start" />
+            {mobileError && <FieldError>شمارهٔ موبایل را درست بنویسید؛ مثلاً ۰۹۱۲۱۲۳۴۵۶۷.</FieldError>}
+          </Field>
+        )}
 
         <Field>
           <FieldLabel>چطور می‌خواهید مبل را ببینید؟</FieldLabel>
@@ -101,7 +114,12 @@ export function OrderDetailsDialog({ open, onOpenChange, busy, sofa, fabric, onS
         )}
 
         <DialogFooter className="gap-2 sm:justify-start">
-          <Button size="lg" disabled={busy} onClick={() => onSubmit(orderBrief(profile, { sofa, fabric }))}>
+          <Button size="lg" disabled={busy} onClick={() => {
+            const digits = toEn(mobile).replace(/\D/g, '')
+            if (guest && !/^09\d{9}$/.test(digits)) return setMobileError(true)
+            const brief = orderBrief(profile, { sofa, fabric })
+            onSubmit(guest ? `شمارهٔ تماس: ${digits}\n${brief}`.trim() : brief)
+          }}>
             <Headset aria-hidden /> {busy ? 'در حال ثبت…' : 'درخواست مشاوره'}
           </Button>
           <Button variant="ghost" size="lg" disabled={busy} onClick={() => onOpenChange(false)}>بعداً</Button>

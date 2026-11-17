@@ -37,6 +37,8 @@ export interface CatalogBrowserProps {
   /** The action the person came for, e.g. «ببین در اتاق من»; it sits in the bar at the bottom. */
   primaryLabel: string
   onPrimary: () => void
+  /** The action would change nothing (e.g. the same cloth again): the button waits for a real choice. */
+  primaryDisabled?: boolean
   /** Start on one collection (when it was chosen outside the sheet). */
   initialCollectionId?: string
   /** Show only this tab (a new cloth for a piece already chosen); the switch between the tabs is hidden. */
@@ -130,7 +132,7 @@ function Body(props: CatalogBrowserProps) {
             <span className="truncate text-caption text-text-muted">{fabric?.name ?? 'پارچه را انتخاب کنید'}</span>
           </span>
         </div>
-        <Button type="button" size="lg" onClick={onPrimary} disabled={!product || !fabric} className="shrink-0">
+        <Button type="button" size="lg" onClick={onPrimary} disabled={!product || !fabric || props.primaryDisabled} className="shrink-0">
           {primaryLabel}
         </Button>
       </div>
