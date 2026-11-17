@@ -19,13 +19,13 @@ export function CommercialFields({ value, onChange, priceLabel, priceHint }: { v
     <section className="flex flex-col gap-4 rounded-lg border border-border-soft bg-surface-soft p-4" aria-label="اطلاعات تجاری">
       <div className="flex flex-col gap-1">
         <h3 className="text-body font-bold">اطلاعات تجاری <span className="text-caption font-normal text-text-muted">(فقط تیم می‌بیند)</span></h3>
-        <p className="text-caption text-text-muted">در ساخت پیش‌فاکتور خودکار پر می‌شود؛ به مشتری نشان داده نمی‌شود.</p>
+        <p className="text-caption text-text-muted max-sm:hidden">در ساخت پیش‌فاکتور خودکار پر می‌شود؛ به مشتری نشان داده نمی‌شود.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor="cm-price">{priceLabel} (تومان)</FieldLabel>
           <Input id="cm-price" dir="ltr" inputMode="numeric" value={value.price ? moneyText(toToman(value.price)) : ''} onChange={(e) => set({ price: readMoney(e.target.value) > 0 ? toRial(readMoney(e.target.value)) : undefined })} className="h-11 text-start" placeholder="0" />
-          <FieldDescription>{priceHint}</FieldDescription>
+          <FieldDescription className="max-sm:hidden">{priceHint}</FieldDescription>
         </Field>
         <Field>
           <FieldLabel>موجودی</FieldLabel>

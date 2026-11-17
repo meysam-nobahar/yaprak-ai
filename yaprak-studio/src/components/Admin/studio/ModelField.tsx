@@ -40,7 +40,7 @@ export function ModelField({ value, onChange }: { value: string; onChange: (url:
         </Button>
         {value && <Button type="button" size="icon" variant="ghost" onClick={() => onChange('')} aria-label="برداشتن مدل" className="text-error"><Trash2 aria-hidden /></Button>}
       </div>
-      <p className="text-caption leading-relaxed text-text-muted">فایل GLB تا ۱۰ مگابایت، رو به جلو (محور +Z)، بدون فشرده‌سازی Draco. اندازه‌اش خودکار با ابعاد محصول تنظیم می‌شود؛ مدل را می‌توانید با ابزارهایی مثل Meshy یا Tripo از عکس محصول بسازید.</p>
+      <p className="text-caption leading-relaxed text-text-muted max-sm:hidden">فایل GLB تا ۱۰ مگابایت، رو به جلو (محور +Z)، بدون فشرده‌سازی Draco. اندازه‌اش خودکار با ابعاد محصول تنظیم می‌شود؛ مدل را می‌توانید با ابزارهایی مثل Meshy یا Tripo از عکس محصول بسازید.</p>
     </div>
   )
 }

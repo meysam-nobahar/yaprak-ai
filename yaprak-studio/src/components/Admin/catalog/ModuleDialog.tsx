@@ -78,7 +78,7 @@ export function ModuleDialog({ open, module, usedIn, onOpenChange, onSave, onDel
       <DialogContent dir="rtl" className="max-h-[90dvh] max-w-2xl gap-5 overflow-y-auto sm:max-w-2xl">
         <DialogHeader className="text-start">
           <DialogTitle>{module ? `ویرایش «${module.name}»` : 'قطعهٔ تازه'}</DialogTitle>
-          <DialogDescription>ابعاد واقعی قطعه، از دید کسی که روبه‌روی مبل ایستاده است.</DialogDescription>
+          <DialogDescription className="max-sm:hidden">ابعاد واقعی قطعه، از دید کسی که روبه‌روی مبل ایستاده است.</DialogDescription>
         </DialogHeader>
         <form id="module-form" onSubmit={submit} noValidate className="flex flex-col gap-5">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -101,13 +101,13 @@ export function ModuleDialog({ open, module, usedIn, onOpenChange, onSave, onDel
                   {(Object.keys(ROLE_LABEL) as ModuleRole[]).map((r) => <SelectItem key={r} value={r}>{ROLE_LABEL[r]}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <FieldDescription>جای پشتی و دسته روی نقشه از همین می‌آید.</FieldDescription>
+              <FieldDescription className="max-sm:hidden">جای پشتی و دسته روی نقشه از همین می‌آید.</FieldDescription>
             </Field>
             {HANDED.includes(role) ? (
               <Field>
                 <FieldLabel>{role === 'corner' ? 'پشتی دوم کدام طرف است؟' : 'دسته کدام طرف است؟'}</FieldLabel>
                 <Segmented label="سمت دسته" value={hand} onChange={setHand} options={[{ value: 'left', label: 'چپ (SX)' }, { value: 'right', label: 'راست (DX)' }, { value: 'none', label: 'ندارد' }]} />
-                <FieldDescription>از روبه‌روی مبل.</FieldDescription>
+                <FieldDescription className="max-sm:hidden">از روبه‌روی مبل.</FieldDescription>
               </Field>
             ) : (
               <Field>
@@ -129,7 +129,7 @@ export function ModuleDialog({ open, module, usedIn, onOpenChange, onSave, onDel
             <Field>
               <FieldLabel htmlFor="m-price">قیمت قطعه (تومان)</FieldLabel>
               <Input id="m-price" dir="ltr" inputMode="numeric" value={price} onChange={(e) => setPrice(readMoney(e.target.value) ? moneyText(readMoney(e.target.value)) : '')} className="h-11 text-start" placeholder="0" />
-              <FieldDescription>فقط تیم می‌بیند؛ قیمت چیدمان جمع قطعه‌هاست.</FieldDescription>
+              <FieldDescription className="max-sm:hidden">فقط تیم می‌بیند؛ قیمت چیدمان جمع قطعه‌هاست.</FieldDescription>
             </Field>
             <Field>
               <FieldLabel htmlFor="m-meters">پارچهٔ لازم (متر)</FieldLabel>

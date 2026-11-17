@@ -61,7 +61,7 @@ export function ImageUploader({ label, value, onChange, max = 8, hint, cover = t
         <span className="text-label font-semibold">{label}</span>
         <span className="text-caption text-text-muted">{toFa(value.length)} از {toFa(max)}</span>
       </div>
-      {hint && <p className="text-caption leading-relaxed text-text-muted">{hint}</p>}
+      {hint && <p className="text-caption leading-relaxed text-text-muted max-sm:hidden">{hint}</p>}
 
       <ul
         onDragOver={(e) => { e.preventDefault(); setDragging(true) }}

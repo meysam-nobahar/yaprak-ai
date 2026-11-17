@@ -44,7 +44,7 @@ interface SofaProps {
  * The suggestions as a tidy grid, one under the other (no sideways swiping), with «see all» always in view under it.
  * Inside a panel of fixed height the grid scrolls and the button stays; the chosen one is brought into view.
  */
-function GridList({ children, more, onMore, selectedKey, cols }: { children: React.ReactNode; more: string; onMore: () => void; selectedKey?: string; cols: string }) {
+function GridList({ children, more, onMore, selectedKey, cols, maxH }: { children: React.ReactNode; more: string; onMore: () => void; selectedKey?: string; cols: string; maxH: string }) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = box.current
@@ -53,7 +53,7 @@ function GridList({ children, more, onMore, selectedKey, cols }: { children: Rea
   }, [selectedKey])
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
-      <div ref={box} className={cn('grid min-h-0 flex-1 content-start gap-x-3 gap-y-4 overflow-y-auto overscroll-contain pb-1 scrollbar-none lg:max-h-[26rem] lg:flex-none', cols)}>
+      <div ref={box} className={cn('grid min-h-0 flex-1 content-start gap-x-3 gap-y-4 overflow-y-auto overscroll-contain pb-1 scrollbar-none', cols, maxH)}>
         {children}
       </div>
       <Button type="button" variant="outline" size="lg" className="w-full shrink-0" onClick={onMore}>
@@ -88,7 +88,7 @@ export function StudioSofaPanel({ products, categories = [], selectedId, profile
             })}
           </div>
         )}
-        <GridList cols="grid-cols-2" more={`همهٔ مبل‌ها (${toFa(products.length)})`} onMore={() => onBrowse('sofas')} selectedKey={selectedId}>
+        <GridList cols="grid-cols-2" maxH="" more={`همهٔ مبل‌ها (${toFa(products.length)})`} onMore={() => onBrowse('sofas')} selectedKey={selectedId}>
           {list.map((p) => (
             <div key={p.id} data-selected={p.id === selectedId}>
               <SofaTile product={p} selected={p.id === selectedId} onOpen={() => onSelect(p.id)} />
@@ -142,7 +142,7 @@ export function StudioFabricPanel({ fabrics, pool, collections, selectedId, prof
   if (row) {
     const list = selected && !top.some((f) => f.id === selected.id) ? [selected, ...top] : top
     return (
-      <GridList cols="grid-cols-3" more={`همهٔ پارچه‌ها (${toFa(pool.length)})`} onMore={() => onBrowse('fabrics')} selectedKey={selectedId}>
+      <GridList cols="grid-cols-3" maxH="" more={`همهٔ پارچه‌ها (${toFa(pool.length)})`} onMore={() => onBrowse('fabrics')} selectedKey={selectedId}>
         {list.map((f) => (
           <div key={f.id} data-selected={f.id === selectedId}>
             <FabricTile fabric={f} selected={f.id === selectedId} onOpen={() => onSelect(f.id)} />

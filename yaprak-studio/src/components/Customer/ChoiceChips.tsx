@@ -75,7 +75,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, c
       spacing={1}
       value={value}
       onValueChange={(v) => v && onChange(v as T)}
-      className={cn('w-full rounded-sm border border-border bg-card p-1', className)}
+      className={cn('w-full rounded-sm border border-input bg-card p-1', className)}
     >
       {options.map((o) => (
         <ToggleGroupItem key={o.value} value={o.value} variant="segment" size="default" className="h-10 flex-1">
