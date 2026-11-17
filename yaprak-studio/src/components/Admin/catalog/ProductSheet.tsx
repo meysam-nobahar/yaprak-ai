@@ -22,6 +22,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { adminCatalogService, DuplicateSkuError } from '@/services/adminCatalog.service'
 import { arrangementSize } from '@/lib/modular'
+import { cn } from '@/lib/utils'
 import { autoSku } from '@/lib/catalog'
 import { tagsService } from '@/services/tags.service'
 import type { AdminCategory, Fabric, FabricCollection, Modular, Product } from '@/types/models'
@@ -47,6 +48,14 @@ const pathOf = (all: AdminCategory[], c: AdminCategory): string => {
   const parent = c.parentId ? all.find((x) => x.id === c.parentId) : undefined
   return parent ? `${pathOf(all, parent)} › ${c.name}` : c.name
 }
+
+type TabId = 'info' | 'photos' | 'modular' | 'fabric'
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'info', label: 'مشخصات' },
+  { id: 'photos', label: 'عکس‌ها' },
+  { id: 'modular', label: 'ماژولار' },
+  { id: 'fabric', label: 'پارچه و قیمت' },
+]
 
 type Errors = Partial<Record<'name' | 'sku' | 'width' | 'depth' | 'height' | 'fabrics', string>>
 
@@ -86,6 +95,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
   const [model3d, setModel3d] = useState('')
   const [modular, setModular] = useState<Modular | undefined>()
   const [errors, setErrors] = useState<Errors>({})
+  const [tab, setTab] = useState<TabId>('info')
   const [pending, setPending] = useState(false)
 
   const [asking, setAsking] = useState(false)
@@ -105,7 +115,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
     setDims({ width: d?.width ? toFa(d.width) : '', depth: d?.depth ? toFa(d.depth) : '', height: d?.height ? toFa(d.height) : '' })
     setTags(product?.tags ?? []); setPublished(product?.status === 'active' ? 'active' : 'draft')
     setAllFabrics(!product || product.compatibleFabrics.length === 0); setCompatible(product?.compatibleFabrics ?? [])
-    setImages(product?.images ?? []); setRefs(product?.referenceImages ?? []); setCommercial(product?.commercial ?? {}); setModel3d(product?.model3d?.url ?? ''); setModular(product?.modular); setErrors({})
+    setImages(product?.images ?? []); setRefs(product?.referenceImages ?? []); setCommercial(product?.commercial ?? {}); setModel3d(product?.model3d?.url ?? ''); setModular(product?.modular); setErrors({}); setTab('info')
   }, [open, product])
 
   const byCollection = useMemo(() => {
@@ -123,7 +133,11 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
       Object.assign(next, { name: f.name?.[0], sku: f.sku?.[0], width: f.width?.[0], depth: f.depth?.[0], height: f.height?.[0] })
     }
     if (!allFabrics && compatible.length === 0) next.fabrics = 'دست‌کم یک پارچه انتخاب کنید یا «همه‌ی پارچه‌ها» را روشن بگذارید.'
-    if (Object.values(next).some(Boolean)) return setErrors(next)
+    if (Object.values(next).some(Boolean)) {
+      // show the tab that holds the first problem
+      setTab(next.name || next.sku || next.width || next.depth || next.height ? 'info' : 'fabric')
+      return setErrors(next)
+    }
 
     let w = parseNumber(dims.width)
     let depth = parseNumber(dims.depth)
@@ -179,7 +193,21 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
           <SheetDescription>{product ? 'تغییرات بعد از ذخیره در اپ مشتری دیده می‌شود.' : 'فقط نام لازم است؛ بقیه را می‌توانید بعداً کامل کنید.'}</SheetDescription>
         </SheetHeader>
 
-        <form id="product-form" onSubmit={submit} noValidate className="flex flex-1 flex-col gap-8 overflow-y-auto p-5">
+        <form id="product-form" onSubmit={submit} noValidate className="flex flex-1 flex-col gap-6 overflow-y-auto p-5">
+          <nav aria-label="بخش‌های فرم محصول" className="sticky top-0 z-10 -mx-5 -mt-5 flex gap-2 overflow-x-auto border-b border-border-soft bg-background px-5 py-3 scrollbar-none">
+            {TABS.map((t) => {
+              const on = tab === t.id
+              const bad = (t.id === 'info' && (errors.name || errors.sku || errors.width || errors.depth || errors.height)) || (t.id === 'fabric' && errors.fabrics)
+              const count = t.id === 'modular' && modular ? modular.modules.length : 0
+              return (
+                <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.id)} className={cn('press relative inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-4 text-label font-semibold', on ? 'bg-brand-green text-white' : 'bg-black/[0.05] text-text-secondary hover:text-text-primary')}>
+                  {t.label}{count > 0 && <span className="text-caption opacity-80">· {toFa(count)}</span>}
+                  {bad && <span aria-label="خطا" className="absolute -end-0.5 -top-0.5 size-3 rounded-full bg-error" />}
+                </button>
+              )
+            })}
+          </nav>
+          <div hidden={tab !== 'info'} className="flex flex-col gap-8">
           <FieldGroup className="gap-5">
             <Field data-invalid={Boolean(errors.name)}>
               <FieldLabel htmlFor="p-name">نام محصول</FieldLabel>
@@ -213,18 +241,6 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
 
           <Separator />
 
-          <section className="flex flex-col gap-6" aria-label="تصاویر">
-            <ImageUploader label="گالری محصول" value={images} onChange={setImages} max={10} hint="عکس اول در کارت محصول نمایش داده می‌شود. عکس‌ها را می‌کشید و رها می‌کنید یا انتخاب می‌کنید." />
-            <ImageUploader label="تصاویر مرجع برای تولید تصویر" value={refs} onChange={setRefs} max={6} cover={false} hint="مبل از روبه‌رو و از یک زاویه‌ی کمی کج، با پس‌زمینه‌ی ساده و نور یکنواخت. هرچه واضح‌تر باشد، مبل در عکس اتاق دقیق‌تر ساخته می‌شود." />
-            <ModelField value={model3d} onChange={setModel3d} />
-          </section>
-
-          <Separator />
-
-          <ModularEditor value={modular} onChange={setModular} />
-
-          <Separator />
-
           <TagInput label="برچسب‌ها" value={tags} onChange={setTags} suggestions={suggestions} hint="برای فیلتر سبک و جستجو در اپ مشتری استفاده می‌شود؛ هر برچسبی که بخواهید اضافه کنید." />
 
           <Separator />
@@ -243,41 +259,6 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
                 </Field>
               ))}
             </div>
-          </section>
-
-          <Separator />
-
-          <section className="flex flex-col gap-4" aria-label="پارچه‌های سازگار">
-            <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-sm border border-border-soft bg-surface-soft px-4">
-              <span className="flex flex-col"><span className="text-label font-semibold">همه‌ی پارچه‌ها</span><span className="text-caption text-text-muted">مشتری می‌تواند هر پارچه‌ای را روی این مبل ببیند. پارچه‌ی جدید خودکار اضافه می‌شود.</span></span>
-              <Switch checked={allFabrics} onCheckedChange={setAllFabrics} />
-            </label>
-            {!allFabrics && (
-              <div className="flex flex-col gap-4">
-                {byCollection.map((g) => {
-                  const ids = g.items.map((f) => f.id)
-                  const all = ids.every((id) => compatible.includes(id))
-                  return (
-                    <div key={g.id || 'none'} className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-label font-semibold">{g.name}</span>
-                        <Button type="button" variant="ghost" size="xs" onClick={() => setCompatible(all ? compatible.filter((c) => !ids.includes(c)) : [...new Set([...compatible, ...ids])])}>{all ? 'برداشتن همه' : 'انتخاب همه'}</Button>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        {g.items.map((f) => (
-                          <label key={f.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-sm border border-border-soft px-3 text-label hover:bg-surface-soft">
-                            <Checkbox checked={compatible.includes(f.id)} onCheckedChange={(c) => toggleFabric(f.id, Boolean(c))} />
-                            <span className="size-5 shrink-0 rounded-full border border-border" style={{ backgroundColor: f.hex }} aria-hidden />
-                            <span className="truncate">{f.name}</span>
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                  )
-                })}
-                {errors.fabrics && <p role="alert" className="text-caption text-error">{errors.fabrics}</p>}
-              </div>
-            )}
           </section>
 
           <Separator />
@@ -319,16 +300,64 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
               </Field>
             </div>
           </FieldGroup>
+          </div>
+          <div hidden={tab !== 'photos'} className="flex flex-col gap-8">
+          <section className="flex flex-col gap-6" aria-label="تصاویر">
+            <ImageUploader label="گالری محصول" value={images} onChange={setImages} max={10} hint="عکس اول در کارت محصول نمایش داده می‌شود. عکس‌ها را می‌کشید و رها می‌کنید یا انتخاب می‌کنید." />
+            <ImageUploader label="تصاویر مرجع برای تولید تصویر" value={refs} onChange={setRefs} max={6} cover={false} hint="مبل از روبه‌رو و از یک زاویه‌ی کمی کج، با پس‌زمینه‌ی ساده و نور یکنواخت. هرچه واضح‌تر باشد، مبل در عکس اتاق دقیق‌تر ساخته می‌شود." />
+            <ModelField value={model3d} onChange={setModel3d} />
+          </section>
+          </div>
+          <div hidden={tab !== 'modular'} className="flex flex-col gap-8">
+          <ModularEditor value={modular} onChange={setModular} />
+          </div>
+          <div hidden={tab !== 'fabric'} className="flex flex-col gap-8">
+          <section className="flex flex-col gap-4" aria-label="پارچه‌های سازگار">
+            <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-sm border border-border-soft bg-surface-soft px-4">
+              <span className="flex flex-col"><span className="text-label font-semibold">همه‌ی پارچه‌ها</span><span className="text-caption text-text-muted">مشتری می‌تواند هر پارچه‌ای را روی این مبل ببیند. پارچه‌ی جدید خودکار اضافه می‌شود.</span></span>
+              <Switch checked={allFabrics} onCheckedChange={setAllFabrics} />
+            </label>
+            {!allFabrics && (
+              <div className="flex flex-col gap-4">
+                {byCollection.map((g) => {
+                  const ids = g.items.map((f) => f.id)
+                  const all = ids.every((id) => compatible.includes(id))
+                  return (
+                    <div key={g.id || 'none'} className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-label font-semibold">{g.name}</span>
+                        <Button type="button" variant="ghost" size="xs" onClick={() => setCompatible(all ? compatible.filter((c) => !ids.includes(c)) : [...new Set([...compatible, ...ids])])}>{all ? 'برداشتن همه' : 'انتخاب همه'}</Button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {g.items.map((f) => (
+                          <label key={f.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-sm border border-border-soft px-3 text-label hover:bg-surface-soft">
+                            <Checkbox checked={compatible.includes(f.id)} onCheckedChange={(c) => toggleFabric(f.id, Boolean(c))} />
+                            <span className="size-5 shrink-0 rounded-full border border-border" style={{ backgroundColor: f.hex }} aria-hidden />
+                            <span className="truncate">{f.name}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })}
+                {errors.fabrics && <p role="alert" className="text-caption text-error">{errors.fabrics}</p>}
+              </div>
+            )}
+          </section>
+
+          <Separator />
+
           <CommercialFields value={commercial} onChange={setCommercial} priceLabel="قیمت پایه‌ی مبل" priceHint="بدون پارچه؛ در پیش‌فاکتور به‌عنوان قیمت واحد پر می‌شود." />
+          </div>
         </form>
 
-        <SheetFooter className="flex-row items-center gap-3 border-t border-border-soft p-4">
+        <SheetFooter className="flex-row flex-wrap items-center gap-3 border-t border-border-soft p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {product && (
-            <Button type="button" variant="ghost" onClick={archive} className="text-text-secondary"><Archive aria-hidden /> {product.status === 'archived' ? 'بازگرداندن' : 'بایگانی'}</Button>
+            <Button type="button" variant="ghost" onClick={archive} className="order-3 h-11 w-full text-text-secondary sm:order-none sm:w-auto"><Archive aria-hidden /> {product.status === 'archived' ? 'بازگرداندن' : 'بایگانی'}</Button>
           )}
-          <span className="flex-1" />
-          <Button type="button" variant="outline" size="lg" onClick={() => requestOpen(false)}>انصراف</Button>
-          <Button type="submit" form="product-form" size="lg" disabled={pending}>{pending && <Spinner data-icon="inline-start" />} {product ? 'ذخیره‌ی تغییرات' : 'افزودن محصول'}</Button>
+          <span className="hidden flex-1 sm:block" />
+          <Button type="button" variant="outline" size="lg" className="flex-1 sm:flex-none" onClick={() => requestOpen(false)}>انصراف</Button>
+          <Button type="submit" form="product-form" size="lg" className="flex-1 sm:flex-none" disabled={pending}>{pending && <Spinner data-icon="inline-start" />} {product ? 'ذخیره‌ی تغییرات' : 'افزودن محصول'}</Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>

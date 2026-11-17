@@ -30,7 +30,7 @@ export function ArrangementPicker({ product, selectedId, mirror, roomCm, onSelec
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between gap-3">
-        <span className="min-w-0 truncate text-caption text-text-muted" aria-live="polite">
+        <span className="line-clamp-2 min-w-0 text-caption text-text-muted" aria-live="polite">
           {tooBig ? <span className="text-warning">این چیدمان {toFa(size.width)} سانت است؛ برای اتاق شما بزرگ است.</span> : `چیدمان‌های ${product.name}`}
         </span>
         <button

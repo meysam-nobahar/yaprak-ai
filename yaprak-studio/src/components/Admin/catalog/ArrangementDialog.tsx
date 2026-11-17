@@ -9,7 +9,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { arrangementTotals, FORM_LABEL } from '@/lib/modular'
+import { arrangementTotals, FORM_LABEL, planPieces } from '@/lib/modular'
 import { formatToman } from '@/lib/quote'
 import type { Arrangement, ArrangementForm, ArrangementItem, Modular } from '@/types/models'
 import { toFa } from '@/utils/format'
@@ -31,20 +31,32 @@ export function ArrangementDialog({ open, modular, arrangement, onOpenChange, on
   const [images, setImages] = useState<string[]>([])
   const [description, setDescription] = useState('')
   const [error, setError] = useState<string>()
+  // the outline is guessed from the plan until the person chooses one
+  const [formChosen, setFormChosen] = useState(false)
   // the editor keeps its own view; a fresh one for each arrangement
   const [session, setSession] = useState(0)
 
   useEffect(() => {
     if (!open) return
-    setName(arrangement?.name ?? ''); setForm(arrangement?.form ?? 'straight'); setItems(arrangement?.items ?? [])
+    setName(arrangement?.name ?? ''); setForm(arrangement?.form ?? 'straight'); setFormChosen(Boolean(arrangement)); setItems(arrangement?.items ?? [])
     setImages(arrangement?.images ?? []); setDescription(arrangement?.description ?? ''); setError(undefined)
     setSession((s) => s + 1)
   }, [open, arrangement])
 
   const totals = arrangementTotals(modular, { items })
+  const changeItems = (next: typeof items) => {
+    setItems(next)
+    if (!formChosen) {
+      const joined = planPieces(modular, { items: next }).filter((p) => p.module.role !== 'ottoman')
+      const depths = joined.map((p) => p.module.dimensions.depth)
+      setForm(joined.length > 1 && Math.max(...depths) - Math.min(...depths) > 20 ? 'L' : 'straight')
+    }
+  }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    // the dialog is portalled out of the product form but React still bubbles its events into it: stop here, or the product is saved too
+    e.stopPropagation()
     if (!name.trim()) return setError('نام چیدمان را بنویسید.')
     if (!items.length) return setError('دست‌کم یک قطعه روی نقشه بگذارید.')
     onSave({ name: name.trim(), form, items, images, description: description.trim() })
@@ -66,7 +78,7 @@ export function ArrangementDialog({ open, modular, arrangement, onOpenChange, on
             </Field>
             <Field>
               <FieldLabel>شکل کلی</FieldLabel>
-              <Select value={form} onValueChange={(v) => setForm(v as ArrangementForm)} dir="rtl">
+              <Select value={form} onValueChange={(v) => { setFormChosen(true); setForm(v as ArrangementForm) }} dir="rtl">
                 <SelectTrigger className="h-12 w-full"><SelectValue /></SelectTrigger>
                 <SelectContent dir="rtl">
                   {(Object.keys(FORM_LABEL) as ArrangementForm[]).map((f) => <SelectItem key={f} value={f}>{FORM_LABEL[f]}</SelectItem>)}
@@ -75,7 +87,7 @@ export function ArrangementDialog({ open, modular, arrangement, onOpenChange, on
             </Field>
           </div>
 
-          <PlanEditor key={session} modular={modular} items={items} onChange={setItems} />
+          <PlanEditor key={session} modular={modular} items={items} onChange={changeItems} />
 
           <div className="flex flex-wrap gap-x-6 gap-y-1 rounded-lg bg-surface-soft px-4 py-3 text-caption">
             <span>قیمت چیدمان: <b className="font-bold">{totals.price !== undefined && totals.count ? `${formatToman(totals.price)} تومان` : 'قیمت بعضی قطعه‌ها وارد نشده'}</b></span>
