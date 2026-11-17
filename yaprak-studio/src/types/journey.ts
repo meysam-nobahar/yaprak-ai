@@ -70,6 +70,8 @@ export interface StepOptions {
   /** fabric / remove: which piece of that version, 0 = the first one placed. */
   piece?: number
   mirror?: boolean
+  /** place / add of a modular sofa: the arrangement to build. */
+  arrangementId?: string
   /** place: keep the furniture already in the room. */
   keepExisting?: boolean
   /** edit: the change in the customer's words. */

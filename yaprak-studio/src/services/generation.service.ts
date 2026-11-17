@@ -138,7 +138,7 @@ export const httpGenerationService: IGenerationService = {
         headers: { 'Idempotency-Key': idempotencyKey },
         json: {
           roomPhotoId, productId: request.productId, fabricId: request.fabricId || undefined, notes: request.notes || undefined, profile: profileHint(request.profile),
-          action: request.action ?? 'place', parentJobId: request.parentJobId, piece: request.piece, mirror: request.mirror || undefined, keepExisting: request.keepExisting, instruction: request.instruction || undefined, spot: request.spot,
+          action: request.action ?? 'place', parentJobId: request.parentJobId, piece: request.piece, mirror: request.mirror || undefined, arrangementId: request.arrangementId || undefined, keepExisting: request.keepExisting, instruction: request.instruction || undefined, spot: request.spot,
         },
       })
 

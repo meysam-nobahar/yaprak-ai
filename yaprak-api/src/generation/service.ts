@@ -3,7 +3,8 @@ import type { Config } from '../config'
 import type { CreateGeneration, Fabric, GenerationJob, GenerationSnapshot, GenerationStage, Product } from '../contracts'
 import type { Db } from '../db/store'
 import { badRequest, notFound, signupRequired, tooMany } from '../lib/errors'
-import { finalizeResult, markSpot, mirrorImage, prepareReference } from '../lib/image'
+import { finalizeResult, markSpot, mirrorImage, prepareReference, svgToJpeg } from '../lib/image'
+import { arrangementBlock, formKind, mirrorPieces, pickArrangement, planSvg, snapshotArrangement, sofaBounds } from '../catalog/modular'
 import { loadImageByUrl } from '../storage'
 import type { Storage } from '../storage'
 import { failureMessage } from './messages'
@@ -31,9 +32,35 @@ const SCENE_CACHE_MAX = 300
 const MAX_PRODUCT_REFS = 4
 const MAX_FABRIC_REFS = 2
 
-/** What a job keeps of a product: frozen at creation, so a later catalog edit never changes an old result. */
-function productSnapshot(p: Product): GenerationSnapshot['product'] {
-  return { id: p.id, name: p.name, category: p.category, seats: p.seats, aiNotes: p.aiNotes || undefined, dimensions: p.dimensions, images: [...new Set([...p.referenceImages, ...p.images])] }
+/**
+ * What a job keeps of a product: frozen at creation, so a later catalog edit never changes an old result. A modular sofa
+ * is kept as the chosen arrangement: its name, its overall size, its own photos first, and its plan.
+ */
+function productSnapshot(p: Product, arrangementId?: string): GenerationSnapshot['product'] {
+  const base = { id: p.id, name: p.name, category: p.category, seats: p.seats, aiNotes: p.aiNotes || undefined, dimensions: p.dimensions, images: [...new Set([...p.referenceImages, ...p.images])] }
+  const chosen = p.modular ? pickArrangement(p, arrangementId) : undefined
+  if (!p.modular || !chosen) return base
+  const arrangement = snapshotArrangement(p.modular, chosen)
+  // the sofa's true size leaves out a loose ottoman; the plan shows where that one stands
+  const size = sofaBounds(arrangement.pieces)
+  return {
+    ...base,
+    name: `${p.name} · ${chosen.name}`,
+    dimensions: size.width > 0 ? { width: size.width, depth: size.depth, height: size.height || p.dimensions?.height || 0 } : p.dimensions,
+    // photos of this arrangement only: a general photo of another arrangement would argue with the plan
+    images: chosen.images.length ? [...new Set(chosen.images)] : base.images,
+    arrangement,
+  }
+}
+
+/** The plan of the piece's arrangement (mirrored with its photos) and the prompt block that names it as image `n`. */
+async function arrangementGuide(product: GenerationSnapshot['product'], mirror: boolean, n: number): Promise<{ image: ProviderImage | null; text: string } | null> {
+  const a = product.arrangement
+  if (!a || !a.pieces.length) return null
+  const pieces = mirror ? mirrorPieces(a.pieces) : a.pieces
+  const data = await svgToJpeg(planSvg(pieces)).catch(() => null)
+  // without the drawing the block still gives the true size and the modules in order
+  return { image: data ? { role: 'guide', mime: 'image/jpeg', data } : null, text: arrangementBlock(a, pieces, data ? n : 0) }
 }
 
 /** Stands in for the fabric of a piece without upholstery, where a job's snapshot needs one. */
@@ -128,19 +155,23 @@ export class JobService {
   }
 
   /** One piece as a job keeps it, checked against the catalog; a fabric must be one this product can be made in. */
-  private pieceOf(productId: string, fabricId: string | null | undefined, mirror: boolean): ScenePiece {
+  private pieceOf(productId: string, fabricId: string | null | undefined, mirror: boolean, arrangementId?: string): ScenePiece {
     const { db } = this.deps
     const product = db.products.get(productId)
     if (!product || product.status !== 'active') throw badRequest('PRODUCT_NOT_FOUND', 'این مبل در دسترس نیست.')
     const fabric = fabricId ? db.fabrics.get(fabricId) : undefined
     if (fabricId && !fabric) throw badRequest('FABRIC_NOT_FOUND', 'این پارچه در دسترس نیست.')
     if (fabric && product.compatibleFabrics.length > 0 && !product.compatibleFabrics.includes(fabric.id)) throw badRequest('FABRIC_NOT_COMPATIBLE', 'این پارچه برای این مبل در دسترس نیست.')
+    if (arrangementId && product.modular && !product.modular.arrangements.some((a) => a.id === arrangementId)) throw badRequest('ARRANGEMENT_NOT_FOUND', 'این چیدمان در دسترس نیست.')
+    const snapshot = productSnapshot(product, arrangementId)
+    const guidance = resolveGuidance(db.categories.list(), product.categoryId)
     return {
-      product: productSnapshot(product),
-      guidance: resolveGuidance(db.categories.list(), product.categoryId),
+      product: snapshot,
+      // an arrangement names its own outline: a straight one is never called an L-shaped sectional because of its category
+      guidance: guidance && snapshot.arrangement ? { ...guidance, kind: formKind(snapshot.arrangement.form), typicalSize: undefined } : guidance,
       ...(fabric ? { fabric: fabricSnapshot(fabric) } : {}),
-      // only a piece whose chaise side is known can be turned the other way
-      mirror: mirror && Boolean(product.chaiseSide),
+      // only a piece whose chaise side is known (or a modular arrangement, mirrored with its plan) can be turned the other way
+      mirror: mirror && (Boolean(product.chaiseSide) || Boolean(snapshot.arrangement)),
     }
   }
 
@@ -152,7 +183,7 @@ export class JobService {
     const { db } = this.deps
     if (input.action === 'place') {
       if (!input.fabricId) throw badRequest('FABRIC_NOT_FOUND', 'پارچهٔ مبل را انتخاب کنید.')
-      const piece = this.pieceOf(input.productId, input.fabricId, Boolean(input.mirror))
+      const piece = this.pieceOf(input.productId, input.fabricId, Boolean(input.mirror), input.arrangementId)
       return { action: 'place', pieces: [piece], target: piece, ...(input.keepExisting !== undefined ? { keepExisting: input.keepExisting } : {}), ...(input.spot ? { spot: input.spot } : {}) }
     }
 
@@ -168,13 +199,15 @@ export class JobService {
 
     if (input.action === 'add') {
       if (before.length >= MAX_SCENE_PIECES) throw badRequest('SCENE_FULL', `در هر تصویر حداکثر ${MAX_SCENE_PIECES.toLocaleString('fa-IR')} قطعه جا می‌شود.`)
-      const piece = this.pieceOf(input.productId, input.fabricId, Boolean(input.mirror))
+      const piece = this.pieceOf(input.productId, input.fabricId, Boolean(input.mirror), input.arrangementId)
       return { action: 'add', pieces: [...before, piece], target: piece, ...base, ...(input.spot ? { spot: input.spot } : {}) }
     }
     if (input.action === 'fabric') {
       const old = which()
       if (!input.fabricId) throw badRequest('FABRIC_NOT_FOUND', 'پارچهٔ تازه را انتخاب کنید.')
-      const piece = { ...this.pieceOf(old.product.id, input.fabricId, false), mirror: old.mirror }
+      const fresh = this.pieceOf(old.product.id, input.fabricId, false)
+      // an arrangement stays the one in the picture (as it was frozen then): only the cloth changes
+      const piece = old.product.arrangement ? { ...fresh, product: old.product, guidance: old.guidance, mirror: old.mirror } : { ...fresh, mirror: old.mirror }
       return { action: 'fabric', pieces: before.map((p, i) => (i === at ? piece : p)), target: piece, ...base }
     }
     if (input.action === 'remove') {
@@ -301,6 +334,16 @@ export class JobService {
           product: job.snapshot.product, guidance: job.snapshot.guidance, fabric: job.snapshot.fabric, productImageCount: productCount, fabricImageCount: fabricCount,
           notes: job.input.notes, profile: job.input.profile, roomAnalysis, keepExisting: job.scene?.keepExisting,
         }, template)
+      }
+
+      // a modular sofa: the plan of its arrangement after the photos, and the block that explains it (also for an add)
+      const built = !job.studio && (!step || step.action === 'add') ? (job.scene?.target?.product ?? job.snapshot.product) : undefined
+      if (built?.arrangement) {
+        const guide = await arrangementGuide(built, Boolean(job.scene?.target?.mirror), images.length + 1)
+        if (guide) {
+          if (guide.image) images.push(guide.image)
+          prompt = { ...prompt, text: `${prompt.text}\n\n${guide.text}` }
+        }
       }
 
       // the customer tapped where the piece goes: a copy of the base picture with a ring on that spot, and one line naming it

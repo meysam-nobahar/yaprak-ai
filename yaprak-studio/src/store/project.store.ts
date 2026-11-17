@@ -35,6 +35,8 @@ interface ProjectState {
   keepExisting: boolean
   /** The chosen sofa is shown with its chaise on the other side. */
   mirror: boolean
+  /** A modular sofa: the arrangement chosen (empty = its first one). */
+  arrangementId: string
   versionCount: number
   results: GenerationResult[]
   addResult: (result: GenerationResult) => void
@@ -46,6 +48,7 @@ interface ProjectState {
   setNotes: (notes: string) => void
   setKeepExisting: (keep: boolean) => void
   setMirror: (mirror: boolean) => void
+  setArrangement: (id: string) => void
   addVersion: () => number
 }
 
@@ -60,6 +63,7 @@ export const useProjectStore = create<ProjectState>()(persist((set, get) => ({
   notes: DEFAULT_NOTES,
   keepExisting: false,
   mirror: false,
+  arrangementId: '',
   versionCount: 0,
   results: [],
   addResult: (result) => set({ results: [...get().results.filter((r) => r.versionNumber !== result.versionNumber), result] }),
@@ -70,11 +74,12 @@ export const useProjectStore = create<ProjectState>()(persist((set, get) => ({
   setPhoto: (photo, title) => set({ photo, title: title ?? get().title, results: [], versionCount: 0 }),
   patchProfile: (patch) => set({ profile: { ...get().profile, ...patch } }),
   // another sofa starts with its chaise where its photos show it
-  selectProduct: (productId) => set({ productId, mirror: productId === get().productId ? get().mirror : false }),
+  selectProduct: (productId) => set(productId === get().productId ? { productId } : { productId, mirror: false, arrangementId: '' }),
   selectFabric: (fabricId) => set({ fabricId }),
   setNotes: (notes) => set({ notes }),
   setKeepExisting: (keepExisting) => set({ keepExisting }),
   setMirror: (mirror) => set({ mirror }),
+  setArrangement: (arrangementId) => set({ arrangementId }),
   addVersion: () => {
     const next = get().versionCount + 1
     set({ versionCount: next })
@@ -84,7 +89,7 @@ export const useProjectStore = create<ProjectState>()(persist((set, get) => ({
   name: 'yaprak-project',
   version: 1,
   // A refresh mid-journey keeps the answers. Uploaded photos are blob: URLs that die with the page, so only sample rooms persist.
-  partialize: (s) => ({ title: s.title, profile: s.profile, productId: s.productId, fabricId: s.fabricId, notes: s.notes, keepExisting: s.keepExisting, mirror: s.mirror, versionCount: s.versionCount, results: s.results, photo: s.photo?.isSample ? s.photo : null }),
+  partialize: (s) => ({ title: s.title, profile: s.profile, productId: s.productId, fabricId: s.fabricId, notes: s.notes, keepExisting: s.keepExisting, mirror: s.mirror, arrangementId: s.arrangementId, versionCount: s.versionCount, results: s.results, photo: s.photo?.isSample ? s.photo : null }),
 }))
 
 /** The optional questions asked after the first preview; each one makes the suggestions more personal. */

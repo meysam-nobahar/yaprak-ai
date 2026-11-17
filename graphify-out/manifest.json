@@ -210,9 +210,9 @@
     "semantic_hash": "9688277b53b25c0252d07dfaa5f23dd7"
   },
   "yaprak-api/src/contracts.ts": {
-    "mtime": 1793791360.1552043,
-    "seen": 1793792219.1633906,
-    "ast_hash": "ff0e808d06670facc1c2a18ebc46fdb1",
+    "mtime": 1794836772.300815,
+    "seen": 1794838527.2116973,
+    "ast_hash": "b5056257c0f707b9326794fc1b0d49df",
     "semantic_hash": ""
   },
   "yaprak-api/src/db/catalog.json": {
@@ -276,9 +276,9 @@
     "semantic_hash": "af88fb56eea5e87c0520833fc5e00fa7"
   },
   "yaprak-api/src/generation/service.ts": {
-    "mtime": 1794070943.6837828,
-    "seen": 1794071255.9125693,
-    "ast_hash": "b1f7f48fb76b4d285f8f1267baf7ea04",
+    "mtime": 1794838095.879668,
+    "seen": 1794838527.211738,
+    "ast_hash": "bfbf44c6a52ffac374a43184cdc5ceee",
     "semantic_hash": ""
   },
   "yaprak-api/src/index.ts": {
@@ -306,9 +306,9 @@
     "semantic_hash": "5769dbb321498187217430ee44fdeeb0"
   },
   "yaprak-api/src/lib/image.ts": {
-    "mtime": 1793791360.1562119,
-    "seen": 1793792219.163456,
-    "ast_hash": "497e687f781f565c4c83596b6bbac283",
+    "mtime": 1794836819.2803175,
+    "seen": 1794838527.2117589,
+    "ast_hash": "9389be9781d4c5046e4f94b335231a18",
     "semantic_hash": ""
   },
   "yaprak-api/src/lib/sanitize.ts": {
@@ -486,9 +486,9 @@
     "semantic_hash": "b0b6ac12a9db2003825c708ed0a0f448"
   },
   "yaprak-api/src/routes/admin.ts": {
-    "mtime": 1793788920.7851183,
-    "seen": 1793790442.6690907,
-    "ast_hash": "fd0d21c37bcb7ccc88922f5bb4736955",
+    "mtime": 1794837191.511581,
+    "seen": 1794838527.2118626,
+    "ast_hash": "af2926a832249ba0fd7657d00c0af41b",
     "semantic_hash": ""
   },
   "yaprak-api/src/routes/auth-guard.ts": {
@@ -558,9 +558,9 @@
     "semantic_hash": "5447c5c182dae60166a8805ae3cfa9d1"
   },
   "yaprak-api/src/routes/public.ts": {
-    "mtime": 1793788714.8754604,
-    "seen": 1793790442.669139,
-    "ast_hash": "c02159ae3785da7be6bf7f533617331b",
+    "mtime": 1794836888.6216564,
+    "seen": 1794838527.2119026,
+    "ast_hash": "de214902bc43cde58be4ddfd260f8d53",
     "semantic_hash": ""
   },
   "yaprak-api/src/routes/quotes.ts": {
@@ -911,12 +911,6 @@
     "ast_hash": "1248f22c0eba893b5074b0895fabb199",
     "semantic_hash": "1248f22c0eba893b5074b0895fabb199"
   },
-  "yaprak-studio/skills-lock.json": {
-    "mtime": 1793712467.4525511,
-    "seen": 1793712868.5179157,
-    "ast_hash": "e03171871d309146b1de41e23485c500",
-    "semantic_hash": "e03171871d309146b1de41e23485c500"
-  },
   "yaprak-studio/src/App.tsx": {
     "mtime": 1793887278.2565563,
     "seen": 1793889135.7706494,
@@ -1104,9 +1098,9 @@
     "semantic_hash": "278d2df5c3bcb96332528da53f3d66bd"
   },
   "yaprak-studio/src/components/Admin/catalog/ProductSheet.tsx": {
-    "mtime": 1793789490.7769961,
-    "seen": 1793790442.669503,
-    "ast_hash": "5cade33c917cdab103a9205f7ceae33a",
+    "mtime": 1794837183.3718462,
+    "seen": 1794838527.2122273,
+    "ast_hash": "4ad9657a0c795b00d027a95a367b8623",
     "semantic_hash": ""
   },
   "yaprak-studio/src/components/Admin/catalog/TagsPanel.tsx": {
@@ -2232,9 +2226,9 @@
     "semantic_hash": ""
   },
   "yaprak-studio/src/pages/customer/StudioPage.tsx": {
-    "mtime": 1793968511.3217754,
-    "seen": 1794071255.914039,
-    "ast_hash": "a529e2fa0a8f8f8d684e614271903449",
+    "mtime": 1794837568.0447118,
+    "seen": 1794838527.2129657,
+    "ast_hash": "8cd20d8f023931bb5bbe2084c786b48d",
     "semantic_hash": ""
   },
   "yaprak-studio/src/pages/customer/UploadRoomPage.tsx": {
@@ -2352,9 +2346,9 @@
     "semantic_hash": "9e74f9f9f40d7b6c6290fee5ab671adf"
   },
   "yaprak-studio/src/services/generation.service.ts": {
-    "mtime": 1793791498.319076,
-    "seen": 1793792219.1644387,
-    "ast_hash": "c4c4a9bdc59ec07e81f48ae3949862aa",
+    "mtime": 1794837507.3722868,
+    "seen": 1794838527.2130349,
+    "ast_hash": "2eb6cc17a64d30a8421323c2c8b3f2d8",
     "semantic_hash": ""
   },
   "yaprak-studio/src/services/messaging.service.ts": {
@@ -2442,9 +2436,9 @@
     "semantic_hash": "765c788b165bbeb4686c783d90c32ea7"
   },
   "yaprak-studio/src/store/project.store.ts": {
-    "mtime": 1793789333.4674664,
-    "seen": 1793790442.6704226,
-    "ast_hash": "d472d8e5c8c9f0914d302064ed9cb5c7",
+    "mtime": 1794837507.3702447,
+    "seen": 1794838527.2130857,
+    "ast_hash": "560c7068a5d1ac11f354356e3df2c3d8",
     "semantic_hash": ""
   },
   "yaprak-studio/src/styles/tokens.ts": {
@@ -2526,15 +2520,15 @@
     "semantic_hash": "e40ca500594bc87b4dc0209c55535f97"
   },
   "yaprak-studio/src/types/journey.ts": {
-    "mtime": 1793791498.318062,
-    "seen": 1793792219.1645207,
-    "ast_hash": "611a9542268edb634342f485fe4a9071",
+    "mtime": 1794837507.3722868,
+    "seen": 1794838527.2131467,
+    "ast_hash": "517efe00945733715791132ab7bf7a4e",
     "semantic_hash": ""
   },
   "yaprak-studio/src/types/models.ts": {
-    "mtime": 1793789273.0270324,
-    "seen": 1793790442.6704867,
-    "ast_hash": "2978a8912fb6e8f2b3dacd674d5c8601",
+    "mtime": 1794836968.1726694,
+    "seen": 1794838527.21315,
+    "ast_hash": "c8d22558c022c911c27fe0203900d651",
     "semantic_hash": ""
   },
   "yaprak-studio/src/types/ops.ts": {
@@ -2651,22 +2645,10 @@
     "ast_hash": "59556c76cdaf42d6961f424ca1326a75",
     "semantic_hash": ""
   },
-  "docs/APP_FLOW.md": {
-    "mtime": 1793712464.2265441,
-    "seen": 1793714691.391254,
-    "ast_hash": "b3748fb92ad10d7f1d0ccbd392767e10",
-    "semantic_hash": ""
-  },
   "docs/AUDIT_PLAN.md": {
     "mtime": 1793712464.24069,
     "seen": 1793714691.3912573,
     "ast_hash": "58ebe019568f852c7f86f269721192b7",
-    "semantic_hash": ""
-  },
-  "docs/FIGMA_BRIEF.md": {
-    "mtime": 1793968293.171639,
-    "seen": 1793968383.029094,
-    "ast_hash": "7232f42e40dbac082dcc86569ee5f748",
     "semantic_hash": ""
   },
   "docs/IMAGE-GENERATION.md": {
@@ -2691,12 +2673,6 @@
     "mtime": 1793712464.2821147,
     "seen": 1793714691.3912735,
     "ast_hash": "15117ca0da6f9aa67682ea327f32dec9",
-    "semantic_hash": ""
-  },
-  "docs/QUOTES_CHECKPOINT.md": {
-    "mtime": 1793712464.2894235,
-    "seen": 1793714691.3912764,
-    "ast_hash": "998dea1f4ec48d8b1a8149d657fa7c3c",
     "semantic_hash": ""
   },
   "docs/ROADMAP_V2.md": {
@@ -2733,12 +2709,6 @@
     "mtime": 1793712467.3881192,
     "seen": 1793714691.3912952,
     "ast_hash": "10495bfcc6c568eca4dab6dd5df795d3",
-    "semantic_hash": ""
-  },
-  "yaprak-studio/STATUS.md": {
-    "mtime": 1793712467.395321,
-    "seen": 1793714691.391298,
-    "ast_hash": "18fb2de25fb3ba2024e9d176e10bdc7a",
     "semantic_hash": ""
   },
   "yaprak-studio/index.html": {
@@ -2823,60 +2793,6 @@
     "mtime": 1793712464.3212712,
     "seen": 1793714691.3913426,
     "ast_hash": "1ef14a496f9363d96200e7a08f173561",
-    "semantic_hash": ""
-  },
-  "lahzeh/Lahzeh-Black.svg": {
-    "mtime": 1793712464.6957006,
-    "seen": 1793714691.391346,
-    "ast_hash": "d407908477b87036a280398a2d7bf733",
-    "semantic_hash": ""
-  },
-  "lahzeh/Lahzeh-Bold.svg": {
-    "mtime": 1793712464.7729173,
-    "seen": 1793714691.3913488,
-    "ast_hash": "c4b0580a03de54e1eecc232e3ac62282",
-    "semantic_hash": ""
-  },
-  "lahzeh/Lahzeh-ExtraBold.svg": {
-    "mtime": 1793712464.8491976,
-    "seen": 1793714691.3913517,
-    "ast_hash": "34437a9b9cb59928e832a5a2d27bb513",
-    "semantic_hash": ""
-  },
-  "lahzeh/Lahzeh-ExtraLight.svg": {
-    "mtime": 1793712464.9127772,
-    "seen": 1793714691.3913548,
-    "ast_hash": "df8c35f01aa3b83e960131f36bf0b10a",
-    "semantic_hash": ""
-  },
-  "lahzeh/Lahzeh-Light.svg": {
-    "mtime": 1793712464.9801867,
-    "seen": 1793714691.3913581,
-    "ast_hash": "c44284c8c8687c8f3f13325b54070b0e",
-    "semantic_hash": ""
-  },
-  "lahzeh/Lahzeh-Medium.svg": {
-    "mtime": 1793712465.0493681,
-    "seen": 1793714691.3913612,
-    "ast_hash": "dec59129814147ab33f4b085707f322d",
-    "semantic_hash": ""
-  },
-  "lahzeh/Lahzeh-Regular.svg": {
-    "mtime": 1793712465.1130335,
-    "seen": 1793714691.3913643,
-    "ast_hash": "20f695f967c6908130000698e82e216a",
-    "semantic_hash": ""
-  },
-  "lahzeh/Lahzeh-SemiBold.svg": {
-    "mtime": 1793712465.1923113,
-    "seen": 1793714691.3913674,
-    "ast_hash": "f834cf47f7b51a6950843714ec988cde",
-    "semantic_hash": ""
-  },
-  "lahzeh/Lahzeh-Thin.svg": {
-    "mtime": 1793712465.2712111,
-    "seen": 1793714691.3913705,
-    "ast_hash": "9543d9cb23b6a1f38d343cf4ab1d5748",
     "semantic_hash": ""
   },
   "yaprak-studio/public/icons/apple-touch-icon.png": {
@@ -4307,28 +4223,10 @@
     "ast_hash": "54e56400290176d328169cc6fba4322c",
     "semantic_hash": ""
   },
-  "yaprak-studio/public/images/sofa-arco.jpg": {
-    "mtime": 1793712467.8153,
-    "seen": 1793714691.3921967,
-    "ast_hash": "e7d0cc878f3be2d36cbaa9ce33e688f0",
-    "semantic_hash": ""
-  },
-  "yaprak-studio/public/images/sofa-loma.jpg": {
-    "mtime": 1793712467.8353057,
-    "seen": 1793714691.3921998,
-    "ast_hash": "22c1c292233ad8113af1530aca9c0eb0",
-    "semantic_hash": ""
-  },
   "yaprak-studio/public/images/sofa-milano.jpg": {
     "mtime": 1793712467.8513832,
     "seen": 1793714691.392203,
     "ast_hash": "3d397f1b35b3d1ca8f283dfd31ec1547",
-    "semantic_hash": ""
-  },
-  "yaprak-studio/public/images/sofa-nova.jpg": {
-    "mtime": 1793712467.8672378,
-    "seen": 1793714691.3922062,
-    "ast_hash": "628a25456a7198570a0cc17326e0a6b2",
     "semantic_hash": ""
   },
   "yaprak-studio/public/images/start/admin-login.webp": {
@@ -4397,22 +4295,10 @@
     "ast_hash": "ef33073d8e92c6a455cb79dc415fd5ad",
     "semantic_hash": ""
   },
-  "yaprak-studio/public/images/start/mood-daybed.webp": {
-    "mtime": 1793712471.674021,
-    "seen": 1793714691.3922439,
-    "ast_hash": "f6f19a490f1f3844fe822dd0a746b222",
-    "semantic_hash": ""
-  },
   "yaprak-studio/public/images/start/mood-dining.webp": {
     "mtime": 1793712471.674021,
     "seen": 1793714691.3922472,
     "ast_hash": "f0067c6fd84d121c34d3569298ec3002",
-    "semantic_hash": ""
-  },
-  "yaprak-studio/public/images/start/mood-lobby.webp": {
-    "mtime": 1793712471.6961112,
-    "seen": 1793714691.3922513,
-    "ast_hash": "67a3b4e857354f7a3ae94af770e0453e",
     "semantic_hash": ""
   },
   "yaprak-studio/public/images/start/mood-lounge.webp": {
@@ -4425,12 +4311,6 @@
     "mtime": 1793712471.711752,
     "seen": 1793714691.3922577,
     "ast_hash": "259bc438618a9af496afe8a434943a09",
-    "semantic_hash": ""
-  },
-  "yaprak-studio/public/images/start/mood-sideboard.webp": {
-    "mtime": 1793712471.7269864,
-    "seen": 1793714691.3922608,
-    "ast_hash": "4f420633e0f780aa1d679421a7d411ad",
     "semantic_hash": ""
   },
   "yaprak-studio/public/images/start/room-light.jpg": {
@@ -4494,9 +4374,9 @@
     "semantic_hash": ""
   },
   ".claude/launch.json": {
-    "mtime": 1793968334.8055391,
-    "seen": 1793968383.0248113,
-    "ast_hash": "35fe58ee80255f8191c9f92bb54080f7",
+    "mtime": 1794837707.3345861,
+    "seen": 1794838527.2115226,
+    "ast_hash": "e930ba6a8015d2f163af2b1dec88a9d2",
     "semantic_hash": ""
   },
   "yaprak-api/scripts/step-trial.ts": {
@@ -4569,348 +4449,6 @@
     "mtime": 1793793520.9614546,
     "seen": 1793793894.9705865,
     "ast_hash": "1186b1090ab22483ad36246501b0713e",
-    "semantic_hash": ""
-  },
-  "Images/photo_10_2026-11-05_15-32-14.jpg": {
-    "mtime": 1793781297.0,
-    "seen": 1793885619.5523636,
-    "ast_hash": "09f54d370e429e8cb84dfddae463a848",
-    "semantic_hash": ""
-  },
-  "Images/photo_10_2026-11-05_15-32-21.jpg": {
-    "mtime": 1793781295.0,
-    "seen": 1793885619.5523672,
-    "ast_hash": "a770ec610398497e1c0462359f7808d7",
-    "semantic_hash": ""
-  },
-  "Images/photo_10_2026-11-05_15-32-36.jpg": {
-    "mtime": 1793781099.0,
-    "seen": 1793885619.55237,
-    "ast_hash": "ea51b1ab20e8baf48d8ceb7b957d8e80",
-    "semantic_hash": ""
-  },
-  "Images/photo_10_2026-11-05_15-32-39.jpg": {
-    "mtime": 1793781096.0,
-    "seen": 1793885619.5523736,
-    "ast_hash": "73dbe178c8bb6e6439701392315f9463",
-    "semantic_hash": ""
-  },
-  "Images/photo_10_2026-11-05_15-32-44.jpg": {
-    "mtime": 1793781094.0,
-    "seen": 1793885619.5523777,
-    "ast_hash": "9acf9edebdcec8d3f6f1dc9aa1f66559",
-    "semantic_hash": ""
-  },
-  "Images/photo_1_2026-11-05_15-32-14.jpg": {
-    "mtime": 1793781295.0,
-    "seen": 1793885619.552381,
-    "ast_hash": "8bb3c33b36da7093027e7218b74898df",
-    "semantic_hash": ""
-  },
-  "Images/photo_1_2026-11-05_15-32-25.jpg": {
-    "mtime": 1793781297.0,
-    "seen": 1793885619.552384,
-    "ast_hash": "f05e70fbb06ec0d59025c3fcd1094e92",
-    "semantic_hash": ""
-  },
-  "Images/photo_1_2026-11-05_15-32-32.jpg": {
-    "mtime": 1793781289.0,
-    "seen": 1793885619.552395,
-    "ast_hash": "29aa59c7e037660db2e53eb4b3bda81b",
-    "semantic_hash": ""
-  },
-  "Images/photo_1_2026-11-05_15-32-35.jpg": {
-    "mtime": 1793781097.0,
-    "seen": 1793885619.5524068,
-    "ast_hash": "9a0298895a83dfd02147fd858af2777e",
-    "semantic_hash": ""
-  },
-  "Images/photo_1_2026-11-05_15-32-39.jpg": {
-    "mtime": 1793781094.0,
-    "seen": 1793885619.5524173,
-    "ast_hash": "4450baf3a65e77d4aeddadfa01acc832",
-    "semantic_hash": ""
-  },
-  "Images/photo_1_2026-11-05_15-32-44.jpg": {
-    "mtime": 1793781092.0,
-    "seen": 1793885619.5524266,
-    "ast_hash": "d8c589cc2ca326b56775d6986a88fb6f",
-    "semantic_hash": ""
-  },
-  "Images/photo_2_2026-11-05_15-32-21.jpg": {
-    "mtime": 1793781300.0,
-    "seen": 1793885619.5524359,
-    "ast_hash": "c446f4b6a18216d36a3ce23b297e3960",
-    "semantic_hash": ""
-  },
-  "Images/photo_2_2026-11-05_15-32-25.jpg": {
-    "mtime": 1793781298.0,
-    "seen": 1793885619.5524452,
-    "ast_hash": "6609428588709c729af0b3ce9bfa4b4a",
-    "semantic_hash": ""
-  },
-  "Images/photo_2_2026-11-05_15-32-32.jpg": {
-    "mtime": 1793781289.0,
-    "seen": 1793885619.552454,
-    "ast_hash": "c1aad111f08de18af3d5211758ff02ca",
-    "semantic_hash": ""
-  },
-  "Images/photo_2_2026-11-05_15-32-35.jpg": {
-    "mtime": 1793781097.0,
-    "seen": 1793885619.5524633,
-    "ast_hash": "037bd9e5d83a003a6143f5229833b521",
-    "semantic_hash": ""
-  },
-  "Images/photo_2_2026-11-05_15-32-39.jpg": {
-    "mtime": 1793781095.0,
-    "seen": 1793885619.5524726,
-    "ast_hash": "e2c57f0e873e36612137e07832c27bb1",
-    "semantic_hash": ""
-  },
-  "Images/photo_2_2026-11-05_15-32-44.jpg": {
-    "mtime": 1793781092.0,
-    "seen": 1793885619.552481,
-    "ast_hash": "24faccb786d05b27bbfe6ab87020fdc9",
-    "semantic_hash": ""
-  },
-  "Images/photo_3_2026-11-05_15-32-14.jpg": {
-    "mtime": 1793781296.0,
-    "seen": 1793885619.5524912,
-    "ast_hash": "de986e42b42d62da14b35933cbdace3d",
-    "semantic_hash": ""
-  },
-  "Images/photo_3_2026-11-05_15-32-21.jpg": {
-    "mtime": 1793781293.0,
-    "seen": 1793885619.552501,
-    "ast_hash": "45052d349d530eacf30ea4dd04b24c4b",
-    "semantic_hash": ""
-  },
-  "Images/photo_3_2026-11-05_15-32-25.jpg": {
-    "mtime": 1793781298.0,
-    "seen": 1793885619.5525103,
-    "ast_hash": "03f678203a10e6937b339a8ca26311da",
-    "semantic_hash": ""
-  },
-  "Images/photo_3_2026-11-05_15-32-32.jpg": {
-    "mtime": 1793781290.0,
-    "seen": 1793885619.552515,
-    "ast_hash": "51887d9b0596ddf4f8ad674f795a4e17",
-    "semantic_hash": ""
-  },
-  "Images/photo_3_2026-11-05_15-32-35.jpg": {
-    "mtime": 1793781097.0,
-    "seen": 1793885619.5525193,
-    "ast_hash": "4548826d048ecdb97e3ad308b5e1e24a",
-    "semantic_hash": ""
-  },
-  "Images/photo_3_2026-11-05_15-32-39.jpg": {
-    "mtime": 1793781095.0,
-    "seen": 1793885619.5525322,
-    "ast_hash": "d0a22269397fd38c7a835125a5333096",
-    "semantic_hash": ""
-  },
-  "Images/photo_3_2026-11-05_15-32-44.jpg": {
-    "mtime": 1793781092.0,
-    "seen": 1793885619.5525403,
-    "ast_hash": "a3b54ce52000d18a2bcc793d556e0c47",
-    "semantic_hash": ""
-  },
-  "Images/photo_4_2026-11-05_15-32-14.jpg": {
-    "mtime": 1793781301.0,
-    "seen": 1793885619.552544,
-    "ast_hash": "847de758b21ff3337cfad3ab7889f683",
-    "semantic_hash": ""
-  },
-  "Images/photo_4_2026-11-05_15-32-21.jpg": {
-    "mtime": 1793781293.0,
-    "seen": 1793885619.5525472,
-    "ast_hash": "57a2ad4f04ff1476aeb3eeab792b9f8d",
-    "semantic_hash": ""
-  },
-  "Images/photo_4_2026-11-05_15-32-25.jpg": {
-    "mtime": 1793781299.0,
-    "seen": 1793885619.552551,
-    "ast_hash": "2a117d1e8287988cb0afaab1ad84e019",
-    "semantic_hash": ""
-  },
-  "Images/photo_4_2026-11-05_15-32-32.jpg": {
-    "mtime": 1793781290.0,
-    "seen": 1793885619.552554,
-    "ast_hash": "1938e00ef9b6d3d0ed22a0c08137e0e7",
-    "semantic_hash": ""
-  },
-  "Images/photo_4_2026-11-05_15-32-35.jpg": {
-    "mtime": 1793781097.0,
-    "seen": 1793885619.5525577,
-    "ast_hash": "20fb4baa62eb3d5682a2010fe0aee1e6",
-    "semantic_hash": ""
-  },
-  "Images/photo_4_2026-11-05_15-32-39.jpg": {
-    "mtime": 1793781095.0,
-    "seen": 1793885619.5525606,
-    "ast_hash": "984cb0508118eb09db1a290fb7b17748",
-    "semantic_hash": ""
-  },
-  "Images/photo_4_2026-11-05_15-32-44.jpg": {
-    "mtime": 1793781092.0,
-    "seen": 1793885619.5525715,
-    "ast_hash": "f9a2d5bc4a1c0a8a93a493418810bb90",
-    "semantic_hash": ""
-  },
-  "Images/photo_5_2026-11-05_15-32-25.jpg": {
-    "mtime": 1793781300.0,
-    "seen": 1793885619.5525746,
-    "ast_hash": "03eda36c38a1dd84189a94911906d873",
-    "semantic_hash": ""
-  },
-  "Images/photo_5_2026-11-05_15-32-32.jpg": {
-    "mtime": 1793781291.0,
-    "seen": 1793885619.5525777,
-    "ast_hash": "f0ca60b57ba5dc53d5206c8535cf078b",
-    "semantic_hash": ""
-  },
-  "Images/photo_5_2026-11-05_15-32-35.jpg": {
-    "mtime": 1793781097.0,
-    "seen": 1793885619.552581,
-    "ast_hash": "96a173121d1de20584758663dec3835b",
-    "semantic_hash": ""
-  },
-  "Images/photo_5_2026-11-05_15-32-39.jpg": {
-    "mtime": 1793781095.0,
-    "seen": 1793885619.5525842,
-    "ast_hash": "e4e6fdd208c87c2c6c59b8037ae76f37",
-    "semantic_hash": ""
-  },
-  "Images/photo_5_2026-11-05_15-32-44.jpg": {
-    "mtime": 1793781093.0,
-    "seen": 1793885619.5525873,
-    "ast_hash": "781184831d5a45270f3dea300c105f8e",
-    "semantic_hash": ""
-  },
-  "Images/photo_6_2026-11-05_15-32-14.jpg": {
-    "mtime": 1793781296.0,
-    "seen": 1793885619.5525904,
-    "ast_hash": "2d100761d6de6cd76d2b587e948bc370",
-    "semantic_hash": ""
-  },
-  "Images/photo_6_2026-11-05_15-32-21.jpg": {
-    "mtime": 1793781293.0,
-    "seen": 1793885619.5525932,
-    "ast_hash": "99b0478471b87350ad99966a2996b083",
-    "semantic_hash": ""
-  },
-  "Images/photo_6_2026-11-05_15-32-32.jpg": {
-    "mtime": 1793781291.0,
-    "seen": 1793885619.5525963,
-    "ast_hash": "1048ab70e09a7e20ae6770a325e83b8d",
-    "semantic_hash": ""
-  },
-  "Images/photo_6_2026-11-05_15-32-35.jpg": {
-    "mtime": 1793781097.0,
-    "seen": 1793885619.5525992,
-    "ast_hash": "22f61632e2e7317be506d27d98444156",
-    "semantic_hash": ""
-  },
-  "Images/photo_6_2026-11-05_15-32-39.jpg": {
-    "mtime": 1793781096.0,
-    "seen": 1793885619.5526025,
-    "ast_hash": "37355f0f92ee7f529840ac9392ddeadd",
-    "semantic_hash": ""
-  },
-  "Images/photo_6_2026-11-05_15-32-44.jpg": {
-    "mtime": 1793781093.0,
-    "seen": 1793885619.5526056,
-    "ast_hash": "d5159051bbe9fcc5c71bc70d530b42e2",
-    "semantic_hash": ""
-  },
-  "Images/photo_7_2026-11-05_15-32-14.jpg": {
-    "mtime": 1793781302.0,
-    "seen": 1793885619.5526087,
-    "ast_hash": "afda67f98a9fa6bb2a0ad5cccd61b645",
-    "semantic_hash": ""
-  },
-  "Images/photo_7_2026-11-05_15-32-21.jpg": {
-    "mtime": 1793781294.0,
-    "seen": 1793885619.5526116,
-    "ast_hash": "6025704da96278b7d088f4dc81c9a820",
-    "semantic_hash": ""
-  },
-  "Images/photo_7_2026-11-05_15-32-32.jpg": {
-    "mtime": 1793781291.0,
-    "seen": 1793885619.552615,
-    "ast_hash": "405c70763d6ad0ef5d9ecc34420dfdfd",
-    "semantic_hash": ""
-  },
-  "Images/photo_7_2026-11-05_15-32-35.jpg": {
-    "mtime": 1793781098.0,
-    "seen": 1793885619.552618,
-    "ast_hash": "3bbf8273054916e5ed87438d93476384",
-    "semantic_hash": ""
-  },
-  "Images/photo_7_2026-11-05_15-32-39.jpg": {
-    "mtime": 1793781096.0,
-    "seen": 1793885619.552621,
-    "ast_hash": "2546d8e8c69a9924f18292e54b55e0b1",
-    "semantic_hash": ""
-  },
-  "Images/photo_7_2026-11-05_15-32-44.jpg": {
-    "mtime": 1793781093.0,
-    "seen": 1793885619.5526242,
-    "ast_hash": "ace3bf49cf3de47c92bd130bdf9dd4dc",
-    "semantic_hash": ""
-  },
-  "Images/photo_8_2026-11-05_15-32-21.jpg": {
-    "mtime": 1793781294.0,
-    "seen": 1793885619.5526268,
-    "ast_hash": "294a5467e26e76c485e64c1e342295ee",
-    "semantic_hash": ""
-  },
-  "Images/photo_8_2026-11-05_15-32-35.jpg": {
-    "mtime": 1793781098.0,
-    "seen": 1793885619.55263,
-    "ast_hash": "c626c67d77f1683809cb8116740f743d",
-    "semantic_hash": ""
-  },
-  "Images/photo_8_2026-11-05_15-32-39.jpg": {
-    "mtime": 1793781096.0,
-    "seen": 1793885619.5526333,
-    "ast_hash": "df767f9d721d785069b81f79553fd394",
-    "semantic_hash": ""
-  },
-  "Images/photo_8_2026-11-05_15-32-44.jpg": {
-    "mtime": 1793781094.0,
-    "seen": 1793885619.5526366,
-    "ast_hash": "394dff7d740e21d5c9dea7a827408b42",
-    "semantic_hash": ""
-  },
-  "Images/photo_9_2026-11-05_15-32-14.jpg": {
-    "mtime": 1793781303.0,
-    "seen": 1793885619.5526397,
-    "ast_hash": "5a95ee85e9386df06df9e1c9cbb135c3",
-    "semantic_hash": ""
-  },
-  "Images/photo_9_2026-11-05_15-32-21.jpg": {
-    "mtime": 1793781301.0,
-    "seen": 1793885619.5526428,
-    "ast_hash": "fba6a869f884a2d50fd4ee929234acbf",
-    "semantic_hash": ""
-  },
-  "Images/photo_9_2026-11-05_15-32-36.jpg": {
-    "mtime": 1793781098.0,
-    "seen": 1793885619.5526457,
-    "ast_hash": "894addfa1bfaf5b4b8c7c95c5c5109b1",
-    "semantic_hash": ""
-  },
-  "Images/photo_9_2026-11-05_15-32-39.jpg": {
-    "mtime": 1793781096.0,
-    "seen": 1793885619.5526488,
-    "ast_hash": "b1e7662454601a2fa0717179a5cec34c",
-    "semantic_hash": ""
-  },
-  "Images/photo_9_2026-11-05_15-32-44.jpg": {
-    "mtime": 1793781094.0,
-    "seen": 1793885619.552652,
-    "ast_hash": "58a04233b36130051380f8245c39c0ac",
     "semantic_hash": ""
   },
   "yaprak-studio/public/images/brand/admin-login.webp": {
@@ -5079,6 +4617,642 @@
     "mtime": 1794067193.160391,
     "seen": 1794071255.9143786,
     "ast_hash": "96d9d6b29ededb16a4a578726ba26435",
+    "semantic_hash": ""
+  },
+  "OLD/video/yaprak-catalogue-kit/yaprak-figma-plugin/code.js": {
+    "mtime": 1794350414.1353965,
+    "seen": 1794838527.2115543,
+    "ast_hash": "91d59064d5eb7a8b7bdb924bf97f0171",
+    "semantic_hash": ""
+  },
+  "OLD/video/yaprak-catalogue-kit/yaprak-figma-plugin/manifest.json": {
+    "mtime": 1794350413.13019,
+    "seen": 1794838527.211558,
+    "ast_hash": "43e9a17c29620d88de496805c052f2b7",
+    "semantic_hash": ""
+  },
+  "OLD/yaprak-studio/skills-lock.json": {
+    "mtime": 1793712467.4525511,
+    "seen": 1794838527.2115626,
+    "ast_hash": "e03171871d309146b1de41e23485c500",
+    "semantic_hash": ""
+  },
+  "yaprak-api/src/catalog/modular.ts": {
+    "mtime": 1794838093.9007716,
+    "seen": 1794838527.2116802,
+    "ast_hash": "3d50e013cb445daa50d872fd77ace96d",
+    "semantic_hash": ""
+  },
+  "yaprak-api/test/modular.test.ts": {
+    "mtime": 1794838108.079009,
+    "seen": 1794838527.2120242,
+    "ast_hash": "6a2a2f1d635c1d89b446a2114cc8b0d3",
+    "semantic_hash": ""
+  },
+  "yaprak-studio/src/components/Admin/catalog/ArrangementDialog.tsx": {
+    "mtime": 1794837102.1374037,
+    "seen": 1794838527.2121942,
+    "ast_hash": "2b428ff5e3c21c0110ff6eff0f2bfde8",
+    "semantic_hash": ""
+  },
+  "yaprak-studio/src/components/Admin/catalog/ModularEditor.tsx": {
+    "mtime": 1794837172.125229,
+    "seen": 1794838527.2122147,
+    "ast_hash": "a4e840c49390239959ef18095ddf5a6d",
+    "semantic_hash": ""
+  },
+  "yaprak-studio/src/components/Admin/catalog/ModuleDialog.tsx": {
+    "mtime": 1794837035.5560892,
+    "seen": 1794838527.2122178,
+    "ast_hash": "3e58eb8b8603ee4f9a4bc6ead55096d2",
+    "semantic_hash": ""
+  },
+  "yaprak-studio/src/components/Admin/catalog/PlanEditor.tsx": {
+    "mtime": 1794838406.419136,
+    "seen": 1794838527.212221,
+    "ast_hash": "5c12ac48a36512ae0823717b593e48f9",
+    "semantic_hash": ""
+  },
+  "yaprak-studio/src/components/Catalog/ArrangementPicker.tsx": {
+    "mtime": 1794837529.9091263,
+    "seen": 1794838527.2123144,
+    "ast_hash": "88ab0c25952d92335b7b7c6ca53de5ad",
+    "semantic_hash": ""
+  },
+  "yaprak-studio/src/components/Catalog/ArrangementPlan.tsx": {
+    "mtime": 1794836984.7576504,
+    "seen": 1794838527.2123172,
+    "ast_hash": "317c5eeb4dc70985af552e6c32c223fb",
+    "semantic_hash": ""
+  },
+  "yaprak-studio/src/lib/modular.ts": {
+    "mtime": 1794838105.8108082,
+    "seen": 1794838527.2128181,
+    "ast_hash": "4009b9658965f7f6d3ea5b895b49e00f",
+    "semantic_hash": ""
+  },
+  "yaprak-studio/src/lib/moduleImport.ts": {
+    "mtime": 1794837128.3320117,
+    "seen": 1794838527.2128212,
+    "ast_hash": "10be0389b6579bdc0a6b7d4bb98cb104",
+    "semantic_hash": ""
+  },
+  "yaprak-studio/src/test/modular.test.ts": {
+    "mtime": 1794838108.08012,
+    "seen": 1794838527.2131124,
+    "ast_hash": "8b51e8dd0c61af172a947529c4ec5458",
+    "semantic_hash": ""
+  },
+  "yaprak-studio/src/test/planEditor.test.tsx": {
+    "mtime": 1794838438.3528204,
+    "seen": 1794838527.213119,
+    "ast_hash": "6b7a5420e174fc4c9a624ac54b80fc95",
+    "semantic_hash": ""
+  },
+  "OLD/README.md": {
+    "mtime": 1794130571.3835773,
+    "seen": 1794838527.2132149,
+    "ast_hash": "559cbaf1e46b3bbb01e00dc3067686dc",
+    "semantic_hash": ""
+  },
+  "OLD/docs/APP_FLOW.md": {
+    "mtime": 1793712464.2265441,
+    "seen": 1794838527.2132182,
+    "ast_hash": "b3748fb92ad10d7f1d0ccbd392767e10",
+    "semantic_hash": ""
+  },
+  "OLD/docs/FIGMA_BRIEF.md": {
+    "mtime": 1793968293.171639,
+    "seen": 1794838527.2132213,
+    "ast_hash": "7232f42e40dbac082dcc86569ee5f748",
+    "semantic_hash": ""
+  },
+  "OLD/docs/QUOTES_CHECKPOINT.md": {
+    "mtime": 1793712464.2894235,
+    "seen": 1794838527.2132242,
+    "ast_hash": "998dea1f4ec48d8b1a8149d657fa7c3c",
+    "semantic_hash": ""
+  },
+  "OLD/video/yaprak-catalogue-kit/PROMPT-claude-code.md": {
+    "mtime": 1794351336.9030542,
+    "seen": 1794838527.2132275,
+    "ast_hash": "4d8ec098e1d08efc8aa80395fb74435e",
+    "semantic_hash": ""
+  },
+  "OLD/video/yaprak-catalogue-kit/yaprak-catalog-tolica-products.md": {
+    "mtime": 1794350419.654428,
+    "seen": 1794838527.2132304,
+    "ast_hash": "db79f7c250aeb1472a3ca8bae854cca1",
+    "semantic_hash": ""
+  },
+  "OLD/yaprak-studio/STATUS.md": {
+    "mtime": 1793712467.395321,
+    "seen": 1794838527.2132332,
+    "ast_hash": "18fb2de25fb3ba2024e9d176e10bdc7a",
+    "semantic_hash": ""
+  },
+  "docs/RELEASE_NOTES_v2.0.1.md": {
+    "mtime": 1794071366.8695412,
+    "seen": 1794838527.2132614,
+    "ast_hash": "dde924f7fea4dc6b8e1deda0c92c96e2",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_10_2026-11-05_15-32-14.jpg": {
+    "mtime": 1793781297.0,
+    "seen": 1794838527.213297,
+    "ast_hash": "09f54d370e429e8cb84dfddae463a848",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_10_2026-11-05_15-32-21.jpg": {
+    "mtime": 1793781295.0,
+    "seen": 1794838527.2132998,
+    "ast_hash": "a770ec610398497e1c0462359f7808d7",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_10_2026-11-05_15-32-36.jpg": {
+    "mtime": 1793781099.0,
+    "seen": 1794838527.2133026,
+    "ast_hash": "ea51b1ab20e8baf48d8ceb7b957d8e80",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_10_2026-11-05_15-32-39.jpg": {
+    "mtime": 1793781096.0,
+    "seen": 1794838527.2133057,
+    "ast_hash": "73dbe178c8bb6e6439701392315f9463",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_10_2026-11-05_15-32-44.jpg": {
+    "mtime": 1793781094.0,
+    "seen": 1794838527.213308,
+    "ast_hash": "9acf9edebdcec8d3f6f1dc9aa1f66559",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_1_2026-11-05_15-32-14.jpg": {
+    "mtime": 1793781295.0,
+    "seen": 1794838527.2133107,
+    "ast_hash": "8bb3c33b36da7093027e7218b74898df",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_1_2026-11-05_15-32-25.jpg": {
+    "mtime": 1793781297.0,
+    "seen": 1794838527.2133136,
+    "ast_hash": "f05e70fbb06ec0d59025c3fcd1094e92",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_1_2026-11-05_15-32-32.jpg": {
+    "mtime": 1793781289.0,
+    "seen": 1794838527.2133164,
+    "ast_hash": "29aa59c7e037660db2e53eb4b3bda81b",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_1_2026-11-05_15-32-35.jpg": {
+    "mtime": 1793781097.0,
+    "seen": 1794838527.213319,
+    "ast_hash": "9a0298895a83dfd02147fd858af2777e",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_1_2026-11-05_15-32-39.jpg": {
+    "mtime": 1793781094.0,
+    "seen": 1794838527.2133222,
+    "ast_hash": "4450baf3a65e77d4aeddadfa01acc832",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_1_2026-11-05_15-32-44.jpg": {
+    "mtime": 1793781092.0,
+    "seen": 1794838527.213325,
+    "ast_hash": "d8c589cc2ca326b56775d6986a88fb6f",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_2_2026-11-05_15-32-21.jpg": {
+    "mtime": 1793781300.0,
+    "seen": 1794838527.2133276,
+    "ast_hash": "c446f4b6a18216d36a3ce23b297e3960",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_2_2026-11-05_15-32-25.jpg": {
+    "mtime": 1793781298.0,
+    "seen": 1794838527.2133305,
+    "ast_hash": "6609428588709c729af0b3ce9bfa4b4a",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_2_2026-11-05_15-32-32.jpg": {
+    "mtime": 1793781289.0,
+    "seen": 1794838527.2133336,
+    "ast_hash": "c1aad111f08de18af3d5211758ff02ca",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_2_2026-11-05_15-32-35.jpg": {
+    "mtime": 1793781097.0,
+    "seen": 1794838527.2133365,
+    "ast_hash": "037bd9e5d83a003a6143f5229833b521",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_2_2026-11-05_15-32-39.jpg": {
+    "mtime": 1793781095.0,
+    "seen": 1794838527.2133393,
+    "ast_hash": "e2c57f0e873e36612137e07832c27bb1",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_2_2026-11-05_15-32-44.jpg": {
+    "mtime": 1793781092.0,
+    "seen": 1794838527.2133422,
+    "ast_hash": "24faccb786d05b27bbfe6ab87020fdc9",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_3_2026-11-05_15-32-14.jpg": {
+    "mtime": 1793781296.0,
+    "seen": 1794838527.2133448,
+    "ast_hash": "de986e42b42d62da14b35933cbdace3d",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_3_2026-11-05_15-32-21.jpg": {
+    "mtime": 1793781293.0,
+    "seen": 1794838527.2133477,
+    "ast_hash": "45052d349d530eacf30ea4dd04b24c4b",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_3_2026-11-05_15-32-25.jpg": {
+    "mtime": 1793781298.0,
+    "seen": 1794838527.21335,
+    "ast_hash": "03f678203a10e6937b339a8ca26311da",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_3_2026-11-05_15-32-32.jpg": {
+    "mtime": 1793781290.0,
+    "seen": 1794838527.213353,
+    "ast_hash": "51887d9b0596ddf4f8ad674f795a4e17",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_3_2026-11-05_15-32-35.jpg": {
+    "mtime": 1793781097.0,
+    "seen": 1794838527.2133555,
+    "ast_hash": "4548826d048ecdb97e3ad308b5e1e24a",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_3_2026-11-05_15-32-39.jpg": {
+    "mtime": 1793781095.0,
+    "seen": 1794838527.2133584,
+    "ast_hash": "d0a22269397fd38c7a835125a5333096",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_3_2026-11-05_15-32-44.jpg": {
+    "mtime": 1793781092.0,
+    "seen": 1794838527.2133608,
+    "ast_hash": "a3b54ce52000d18a2bcc793d556e0c47",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_4_2026-11-05_15-32-14.jpg": {
+    "mtime": 1793781301.0,
+    "seen": 1794838527.2133636,
+    "ast_hash": "847de758b21ff3337cfad3ab7889f683",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_4_2026-11-05_15-32-21.jpg": {
+    "mtime": 1793781293.0,
+    "seen": 1794838527.2133663,
+    "ast_hash": "57a2ad4f04ff1476aeb3eeab792b9f8d",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_4_2026-11-05_15-32-25.jpg": {
+    "mtime": 1793781299.0,
+    "seen": 1794838527.2133691,
+    "ast_hash": "2a117d1e8287988cb0afaab1ad84e019",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_4_2026-11-05_15-32-32.jpg": {
+    "mtime": 1793781290.0,
+    "seen": 1794838527.2133718,
+    "ast_hash": "1938e00ef9b6d3d0ed22a0c08137e0e7",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_4_2026-11-05_15-32-35.jpg": {
+    "mtime": 1793781097.0,
+    "seen": 1794838527.2133741,
+    "ast_hash": "20fb4baa62eb3d5682a2010fe0aee1e6",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_4_2026-11-05_15-32-39.jpg": {
+    "mtime": 1793781095.0,
+    "seen": 1794838527.213377,
+    "ast_hash": "984cb0508118eb09db1a290fb7b17748",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_4_2026-11-05_15-32-44.jpg": {
+    "mtime": 1793781092.0,
+    "seen": 1794838527.2133796,
+    "ast_hash": "f9a2d5bc4a1c0a8a93a493418810bb90",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_5_2026-11-05_15-32-25.jpg": {
+    "mtime": 1793781300.0,
+    "seen": 1794838527.2133822,
+    "ast_hash": "03eda36c38a1dd84189a94911906d873",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_5_2026-11-05_15-32-32.jpg": {
+    "mtime": 1793781291.0,
+    "seen": 1794838527.2133846,
+    "ast_hash": "f0ca60b57ba5dc53d5206c8535cf078b",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_5_2026-11-05_15-32-35.jpg": {
+    "mtime": 1793781097.0,
+    "seen": 1794838527.2133875,
+    "ast_hash": "96a173121d1de20584758663dec3835b",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_5_2026-11-05_15-32-39.jpg": {
+    "mtime": 1793781095.0,
+    "seen": 1794838527.21339,
+    "ast_hash": "e4e6fdd208c87c2c6c59b8037ae76f37",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_5_2026-11-05_15-32-44.jpg": {
+    "mtime": 1793781093.0,
+    "seen": 1794838527.213393,
+    "ast_hash": "781184831d5a45270f3dea300c105f8e",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_6_2026-11-05_15-32-14.jpg": {
+    "mtime": 1793781296.0,
+    "seen": 1794838527.2133956,
+    "ast_hash": "2d100761d6de6cd76d2b587e948bc370",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_6_2026-11-05_15-32-21.jpg": {
+    "mtime": 1793781293.0,
+    "seen": 1794838527.213399,
+    "ast_hash": "99b0478471b87350ad99966a2996b083",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_6_2026-11-05_15-32-32.jpg": {
+    "mtime": 1793781291.0,
+    "seen": 1794838527.2134018,
+    "ast_hash": "1048ab70e09a7e20ae6770a325e83b8d",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_6_2026-11-05_15-32-35.jpg": {
+    "mtime": 1793781097.0,
+    "seen": 1794838527.2134047,
+    "ast_hash": "22f61632e2e7317be506d27d98444156",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_6_2026-11-05_15-32-39.jpg": {
+    "mtime": 1793781096.0,
+    "seen": 1794838527.2134075,
+    "ast_hash": "37355f0f92ee7f529840ac9392ddeadd",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_6_2026-11-05_15-32-44.jpg": {
+    "mtime": 1793781093.0,
+    "seen": 1794838527.2134104,
+    "ast_hash": "d5159051bbe9fcc5c71bc70d530b42e2",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_7_2026-11-05_15-32-14.jpg": {
+    "mtime": 1793781302.0,
+    "seen": 1794838527.2134132,
+    "ast_hash": "afda67f98a9fa6bb2a0ad5cccd61b645",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_7_2026-11-05_15-32-21.jpg": {
+    "mtime": 1793781294.0,
+    "seen": 1794838527.2134156,
+    "ast_hash": "6025704da96278b7d088f4dc81c9a820",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_7_2026-11-05_15-32-32.jpg": {
+    "mtime": 1793781291.0,
+    "seen": 1794838527.2134185,
+    "ast_hash": "405c70763d6ad0ef5d9ecc34420dfdfd",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_7_2026-11-05_15-32-35.jpg": {
+    "mtime": 1793781098.0,
+    "seen": 1794838527.213421,
+    "ast_hash": "3bbf8273054916e5ed87438d93476384",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_7_2026-11-05_15-32-39.jpg": {
+    "mtime": 1793781096.0,
+    "seen": 1794838527.213424,
+    "ast_hash": "2546d8e8c69a9924f18292e54b55e0b1",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_7_2026-11-05_15-32-44.jpg": {
+    "mtime": 1793781093.0,
+    "seen": 1794838527.2134264,
+    "ast_hash": "ace3bf49cf3de47c92bd130bdf9dd4dc",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_8_2026-11-05_15-32-21.jpg": {
+    "mtime": 1793781294.0,
+    "seen": 1794838527.2134295,
+    "ast_hash": "294a5467e26e76c485e64c1e342295ee",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_8_2026-11-05_15-32-35.jpg": {
+    "mtime": 1793781098.0,
+    "seen": 1794838527.213432,
+    "ast_hash": "c626c67d77f1683809cb8116740f743d",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_8_2026-11-05_15-32-39.jpg": {
+    "mtime": 1793781096.0,
+    "seen": 1794838527.213435,
+    "ast_hash": "df767f9d721d785069b81f79553fd394",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_8_2026-11-05_15-32-44.jpg": {
+    "mtime": 1793781094.0,
+    "seen": 1794838527.2134378,
+    "ast_hash": "394dff7d740e21d5c9dea7a827408b42",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_9_2026-11-05_15-32-14.jpg": {
+    "mtime": 1793781303.0,
+    "seen": 1794838527.2134407,
+    "ast_hash": "5a95ee85e9386df06df9e1c9cbb135c3",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_9_2026-11-05_15-32-21.jpg": {
+    "mtime": 1793781301.0,
+    "seen": 1794838527.2134435,
+    "ast_hash": "fba6a869f884a2d50fd4ee929234acbf",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_9_2026-11-05_15-32-36.jpg": {
+    "mtime": 1793781098.0,
+    "seen": 1794838527.2134464,
+    "ast_hash": "894addfa1bfaf5b4b8c7c95c5c5109b1",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_9_2026-11-05_15-32-39.jpg": {
+    "mtime": 1793781096.0,
+    "seen": 1794838527.2134492,
+    "ast_hash": "b1e7662454601a2fa0717179a5cec34c",
+    "semantic_hash": ""
+  },
+  "OLD/Images/photo_9_2026-11-05_15-32-44.jpg": {
+    "mtime": 1793781094.0,
+    "seen": 1794838527.213452,
+    "ast_hash": "58a04233b36130051380f8245c39c0ac",
+    "semantic_hash": ""
+  },
+  "OLD/lahzeh/Lahzeh-Black.svg": {
+    "mtime": 1793712464.6957006,
+    "seen": 1794838527.2134552,
+    "ast_hash": "d407908477b87036a280398a2d7bf733",
+    "semantic_hash": ""
+  },
+  "OLD/lahzeh/Lahzeh-Bold.svg": {
+    "mtime": 1793712464.7729173,
+    "seen": 1794838527.2134576,
+    "ast_hash": "c4b0580a03de54e1eecc232e3ac62282",
+    "semantic_hash": ""
+  },
+  "OLD/lahzeh/Lahzeh-ExtraBold.svg": {
+    "mtime": 1793712464.8491976,
+    "seen": 1794838527.2134604,
+    "ast_hash": "34437a9b9cb59928e832a5a2d27bb513",
+    "semantic_hash": ""
+  },
+  "OLD/lahzeh/Lahzeh-ExtraLight.svg": {
+    "mtime": 1793712464.9127772,
+    "seen": 1794838527.213463,
+    "ast_hash": "df8c35f01aa3b83e960131f36bf0b10a",
+    "semantic_hash": ""
+  },
+  "OLD/lahzeh/Lahzeh-Light.svg": {
+    "mtime": 1793712464.9801867,
+    "seen": 1794838527.213466,
+    "ast_hash": "c44284c8c8687c8f3f13325b54070b0e",
+    "semantic_hash": ""
+  },
+  "OLD/lahzeh/Lahzeh-Medium.svg": {
+    "mtime": 1793712465.0493681,
+    "seen": 1794838527.2134683,
+    "ast_hash": "dec59129814147ab33f4b085707f322d",
+    "semantic_hash": ""
+  },
+  "OLD/lahzeh/Lahzeh-Regular.svg": {
+    "mtime": 1793712465.1130335,
+    "seen": 1794838527.2134714,
+    "ast_hash": "20f695f967c6908130000698e82e216a",
+    "semantic_hash": ""
+  },
+  "OLD/lahzeh/Lahzeh-SemiBold.svg": {
+    "mtime": 1793712465.1923113,
+    "seen": 1794838527.213474,
+    "ast_hash": "f834cf47f7b51a6950843714ec988cde",
+    "semantic_hash": ""
+  },
+  "OLD/lahzeh/Lahzeh-Thin.svg": {
+    "mtime": 1793712465.2712111,
+    "seen": 1794838527.213477,
+    "ast_hash": "9543d9cb23b6a1f38d343cf4ab1d5748",
+    "semantic_hash": ""
+  },
+  "OLD/video/yaprak-catalogue-kit/video-frames/canary-fabric.jpg": {
+    "mtime": 1794350416.8859003,
+    "seen": 1794838527.2134798,
+    "ast_hash": "fb93e5f6fdfe818656cb9c2c70b11c28",
+    "semantic_hash": ""
+  },
+  "OLD/video/yaprak-catalogue-kit/video-frames/canary-room.jpg": {
+    "mtime": 1794350415.5060818,
+    "seen": 1794838527.2134824,
+    "ast_hash": "d2f5c85af8385d78a19f8f716c1011fd",
+    "semantic_hash": ""
+  },
+  "OLD/video/yaprak-catalogue-kit/video-frames/canary-side-table.jpg": {
+    "mtime": 1794350416.1727183,
+    "seen": 1794838527.213485,
+    "ast_hash": "574f9444980ef154e911465ac3953fad",
+    "semantic_hash": ""
+  },
+  "OLD/video/yaprak-catalogue-kit/video-frames/lana-chair-detail.jpg": {
+    "mtime": 1794350418.4911754,
+    "seen": 1794838527.2134879,
+    "ast_hash": "bea55bcd59063d2f5339f0330ef3234d",
+    "semantic_hash": ""
+  },
+  "OLD/video/yaprak-catalogue-kit/video-frames/lana-chair-hero.jpg": {
+    "mtime": 1794350417.6333282,
+    "seen": 1794838527.2134905,
+    "ast_hash": "4bb92c39f2603dc8e8f39771c0bf292b",
+    "semantic_hash": ""
+  },
+  "OLD/video/yaprak-catalogue-kit/video-frames/sprit-room.jpg": {
+    "mtime": 1794350419.086258,
+    "seen": 1794838527.213493,
+    "ast_hash": "4d130ca7d41c53ae682bce90eff9eac0",
+    "semantic_hash": ""
+  },
+  "OLD/yaprak-studio/public/images/sofa-arco.jpg": {
+    "mtime": 1793712467.8153,
+    "seen": 1794838527.213496,
+    "ast_hash": "e7d0cc878f3be2d36cbaa9ce33e688f0",
+    "semantic_hash": ""
+  },
+  "OLD/yaprak-studio/public/images/sofa-loma.jpg": {
+    "mtime": 1793712467.8353057,
+    "seen": 1794838527.2134986,
+    "ast_hash": "22c1c292233ad8113af1530aca9c0eb0",
+    "semantic_hash": ""
+  },
+  "OLD/yaprak-studio/public/images/sofa-nova.jpg": {
+    "mtime": 1793712467.8672378,
+    "seen": 1794838527.2135015,
+    "ast_hash": "628a25456a7198570a0cc17326e0a6b2",
+    "semantic_hash": ""
+  },
+  "OLD/yaprak-studio/public/images/start/mood-daybed.webp": {
+    "mtime": 1793712471.674021,
+    "seen": 1794838527.2135046,
+    "ast_hash": "f6f19a490f1f3844fe822dd0a746b222",
+    "semantic_hash": ""
+  },
+  "OLD/yaprak-studio/public/images/start/mood-lobby.webp": {
+    "mtime": 1793712471.6961112,
+    "seen": 1794838527.2135074,
+    "ast_hash": "67a3b4e857354f7a3ae94af770e0453e",
+    "semantic_hash": ""
+  },
+  "OLD/yaprak-studio/public/images/start/mood-sideboard.webp": {
+    "mtime": 1793712471.7269864,
+    "seen": 1794838527.2135098,
+    "ast_hash": "4f420633e0f780aa1d679421a7d411ad",
+    "semantic_hash": ""
+  },
+  "OLD/video/SPRIT ARMCHAIR.MP4": {
+    "mtime": 1794344001.2609181,
+    "seen": 1794838527.2142804,
+    "ast_hash": "ef0be2ba8f0706ff4609f8e3d3e279e8",
+    "semantic_hash": ""
+  },
+  "OLD/video/canery.mp4": {
+    "mtime": 1794342128.213909,
+    "seen": 1794838527.214282,
+    "ast_hash": "4327d36b5dc1ac14ebcf6c4b46a5fe3a",
+    "semantic_hash": ""
+  },
+  "OLD/video/sandali.mp4": {
+    "mtime": 1794343611.0884295,
+    "seen": 1794838527.2142837,
+    "ast_hash": "b52f44323ac482a50bb39e28774a7557",
+    "semantic_hash": ""
+  },
+  "OLD/video/\u0641\u06cc\u0644\u0645 \u0635\u0646\u062f\u0644\u06cc \u0644\u0627\u0646\u0627.MOV": {
+    "mtime": 1794344669.2093592,
+    "seen": 1794838527.214286,
+    "ast_hash": "947a5e8e57e6b34bc5fbd63eac0361aa",
+    "semantic_hash": ""
+  },
+  "OLD/video/\u0641\u06cc\u0644\u0645 \u0644\u0627\u0646\u0627.MOV": {
+    "mtime": 1794345125.8751423,
+    "seen": 1794838527.2142875,
+    "ast_hash": "8b48a1df35fc238897017b39608a3506",
     "semantic_hash": ""
   },
   "yaprak-api/package-lock.json": {
