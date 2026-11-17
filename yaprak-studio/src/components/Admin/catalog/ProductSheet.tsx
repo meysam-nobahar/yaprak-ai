@@ -21,6 +21,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { adminCatalogService, DuplicateSkuError } from '@/services/adminCatalog.service'
+import { arrangementSize } from '@/lib/modular'
 import { autoSku } from '@/lib/catalog'
 import { tagsService } from '@/services/tags.service'
 import type { AdminCategory, Fabric, FabricCollection, Modular, Product } from '@/types/models'
@@ -124,15 +125,27 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
     if (!allFabrics && compatible.length === 0) next.fabrics = 'دست‌کم یک پارچه انتخاب کنید یا «همه‌ی پارچه‌ها» را روشن بگذارید.'
     if (Object.values(next).some(Boolean)) return setErrors(next)
 
-    const w = parseNumber(dims.width)
+    let w = parseNumber(dims.width)
+    let depth = parseNumber(dims.depth)
+    let height = parseNumber(dims.height)
+    // a modular sofa without its own size takes the one of its first arrangement (cards, fit and the studio use it)
+    const first = modular?.arrangements[0]
+    if (modular && first && !(w > 0)) {
+      const size = arrangementSize(modular, first)
+      if (size.width > 0) { w = size.width; depth = size.depth; height = size.height }
+    }
+    // the cover and the quality gate look at the product's own photos: an arrangement photo stands in when there is none
+    const cover = modular?.arrangements.flatMap((a) => a.images)[0]
+    const shownImages = images.length === 0 && cover ? [cover] : images
+    const shownRefs = refs.length === 0 && cover ? [cover] : refs
     setPending(true)
     try {
       const saved = await adminCatalogService.saveProduct({
         id: product?.id, name: name.trim(), sku: sku.trim() || undefined, category, categoryId: categoryId || null, collection: collection.trim() || 'بدون مجموعه',
         seats: seats.trim(), description: description.trim(), aiNotes: aiNotes.trim(), chaiseSide: chaiseSide || undefined, tags,
-        dimensions: w > 0 ? { width: w, depth: parseNumber(dims.depth), height: parseNumber(dims.height) } : undefined,
+        dimensions: w > 0 ? { width: w, depth, height } : undefined,
         status: product?.status === 'archived' ? 'archived' : published,
-        compatibleFabrics: allFabrics ? [] : compatible, images, referenceImages: refs, commercial: Object.keys(commercial).length ? commercial : undefined,
+        compatibleFabrics: allFabrics ? [] : compatible, images: shownImages, referenceImages: shownRefs, commercial: Object.keys(commercial).length ? commercial : undefined,
         model3d: model3d ? { url: model3d } : undefined,
         modular,
       })
