@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
-import { Download, FolderOpen, Headset, Layers, MessageCircle, Maximize2, Plus, Share2, SlidersHorizontal, Wand2 } from 'lucide-react'
+import { CalendarCheck, Download, FolderOpen, Headset, Layers, MessageCircle, Maximize2, Plus, Share2, SlidersHorizontal, Wand2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { ActionBar } from '@/components/Layout/ActionBar'
@@ -66,6 +66,9 @@ export function ResultPage() {
   const [consulted, setConsulted] = useState(false)
   const [orderOpen, setOrderOpen] = useState(false)
   const [bookingOpen, setBookingOpen] = useState(false)
+  // the next step towards buying, offered once on a phone after the first picture
+  const [nextHidden, setNextHidden] = useState(() => { try { return localStorage.getItem('yaprak-next-card') === '1' } catch { return false } })
+  const hideNext = () => { setNextHidden(true); try { localStorage.setItem('yaprak-next-card', '1') } catch { /* private mode */ } }
   const [personalizeOpen, setPersonalizeOpen] = useState(false)
   const [measured, setMeasured] = useState(16 / 10)
   const [categories, setCategories] = useState<ShopCategory[]>([])
@@ -319,6 +322,22 @@ export function ResultPage() {
             <div data-anim="block" data-coach="result-actions" className="grid grid-cols-4 gap-2 lg:hidden">
               {actionTiles}
             </div>
+
+            {!nextHidden && !consulted && (
+              <section data-anim="block" aria-label="قدم بعدی" className="rise-in flex flex-col gap-3 rounded-2xl bg-surface p-4 shadow-raised lg:hidden">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-col gap-0.5">
+                    <h2 className="text-body-lg font-bold">این چیدمان را پسندیدید؟</h2>
+                    <p className="text-caption text-text-muted">کارشناس یاپراک کمک می‌کند تصمیم بگیرید.</p>
+                  </div>
+                  <button type="button" onClick={hideNext} aria-label="بستن" className="press flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-muted hover:bg-black/[0.05]"><X className="size-4" aria-hidden /></button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="lg" className="flex-1" onClick={() => setOrderOpen(true)}><Headset aria-hidden /> هماهنگی با کارشناس</Button>
+                  {API_ENABLED && <Button size="lg" variant="outline" className="flex-1" onClick={() => setBookingOpen(true)}><CalendarCheck aria-hidden /> رزرو بازدید از شوروم</Button>}
+                </div>
+              </section>
+            )}
 
             {canStep && (
               <ScenePanel pieces={scene} products={products} fabrics={fabrics} busy={building} onFabric={openFabric} onRemove={(piece) => step({ action: 'remove', piece, productId: scene[piece].productId })} onEdit={(instruction) => step({ action: 'edit', instruction })} />
