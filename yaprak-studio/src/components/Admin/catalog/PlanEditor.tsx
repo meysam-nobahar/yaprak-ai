@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
-import { Plus, RotateCcw, RotateCw, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Plus, RotateCcw, RotateCw, Trash2 } from 'lucide-react'
 import { PlanShape } from '@/components/Catalog/ArrangementPlan'
 import { Button } from '@/components/ui/button'
 import { arrangementSize, corners, nextSlot, planBounds, planPieces } from '@/lib/modular'
@@ -101,6 +101,12 @@ export function PlanEditor({ modular, items, onChange }: Props) {
     const rotation = (((it.rotation + by) % 360) + 540) % 360 - 180
     onChange(items.map((x, i) => (i === selected ? snapped(i, { ...x, rotation }) : x)))
   }
+  const nudge = (dx: number, dy: number) => {
+    if (selected === null) return
+    const next = items.map((it, i) => (i === selected ? snapped(i, { ...it, x: it.x + dx, y: it.y + dy }) : it))
+    onChange(next)
+    refit(planPieces(modular, { items: next }))
+  }
   const remove = () => {
     if (selected === null) return
     const next = items.filter((_x, i) => i !== selected)
@@ -164,11 +170,21 @@ export function PlanEditor({ modular, items, onChange }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-caption text-text-muted">{pieces.length ? `مبل ${toFa(size.width)} × ${toFa(size.depth)} سانت، ${toFa(pieces.length)} قطعه` : 'هنوز قطعه‌ای نگذاشته‌اید.'}</span>
         <span className="flex-1" />
-        <Button type="button" size="sm" variant="outline" disabled={selected === null} onClick={() => turn(-90)} aria-label="۹۰ درجه به چپ"><RotateCcw aria-hidden /> ۹۰°</Button>
-        <Button type="button" size="sm" variant="outline" disabled={selected === null} onClick={() => turn(-15)} aria-label="۱۵ درجه به چپ"><RotateCcw aria-hidden /> ۱۵°</Button>
-        <Button type="button" size="sm" variant="outline" disabled={selected === null} onClick={() => turn(15)} aria-label="۱۵ درجه به راست"><RotateCw aria-hidden /> ۱۵°</Button>
-        <Button type="button" size="sm" variant="outline" disabled={selected === null} onClick={() => turn(90)} aria-label="۹۰ درجه به راست"><RotateCw aria-hidden /> ۹۰°</Button>
-        <Button type="button" size="sm" variant="ghost" disabled={selected === null} onClick={remove} className="text-error"><Trash2 aria-hidden /> برداشتن</Button>
+        <Button type="button" size="sm" variant="outline" className="h-11" disabled={selected === null} onClick={() => turn(-90)} aria-label="۹۰ درجه به چپ"><RotateCcw aria-hidden /> ۹۰°</Button>
+        <Button type="button" size="sm" variant="outline" className="h-11" disabled={selected === null} onClick={() => turn(-15)} aria-label="۱۵ درجه به چپ"><RotateCcw aria-hidden /> ۱۵°</Button>
+        <Button type="button" size="sm" variant="outline" className="h-11" disabled={selected === null} onClick={() => turn(15)} aria-label="۱۵ درجه به راست"><RotateCw aria-hidden /> ۱۵°</Button>
+        <Button type="button" size="sm" variant="outline" className="h-11" disabled={selected === null} onClick={() => turn(90)} aria-label="۹۰ درجه به راست"><RotateCw aria-hidden /> ۹۰°</Button>
+        <Button type="button" size="sm" variant="ghost" disabled={selected === null} onClick={remove} className="h-11 text-error"><Trash2 aria-hidden /> برداشتن</Button>
+      </div>
+
+      <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-soft p-2" dir="ltr">
+        <div className="flex gap-1.5">
+          <Button type="button" size="icon" variant="outline" className="size-11" disabled={selected === null} onClick={() => nudge(-10, 0)} aria-label="۱۰ سانت به چپ"><ArrowLeft aria-hidden /></Button>
+          <Button type="button" size="icon" variant="outline" className="size-11" disabled={selected === null} onClick={() => nudge(0, -10)} aria-label="۱۰ سانت به عقب"><ArrowUp aria-hidden /></Button>
+          <Button type="button" size="icon" variant="outline" className="size-11" disabled={selected === null} onClick={() => nudge(0, 10)} aria-label="۱۰ سانت به جلو"><ArrowDown aria-hidden /></Button>
+          <Button type="button" size="icon" variant="outline" className="size-11" disabled={selected === null} onClick={() => nudge(10, 0)} aria-label="۱۰ سانت به راست"><ArrowRight aria-hidden /></Button>
+        </div>
+        <span className="text-caption text-text-muted" dir="rtl">قطعه را انتخاب کنید و با فلش‌ها ۱۰ سانت جابه‌جا کنید</span>
       </div>
 
       <div className="flex flex-col gap-2">

@@ -34,6 +34,7 @@ export function ModularEditor({ value, onChange }: Props) {
   const saveModule = (data: Omit<ProductModule, 'id'>) => {
     if (moduleOpen && moduleOpen !== 'new') onChange({ ...modular, modules: modular.modules.map((m) => (m.id === moduleOpen.id ? { ...data, id: m.id } : m)) })
     else onChange({ ...modular, modules: [...modular.modules, { ...data, id: newId('m', modular.modules.map((m) => m.id)) }] })
+    toast.success('قطعه در فهرست ماند', { description: 'برای ثبت نهایی، پایین صفحه «ذخیره‌ی تغییرات» را بزنید.' })
   }
   const deleteModule = (id: string) => onChange({
     modules: modular.modules.filter((m) => m.id !== id),
@@ -43,6 +44,7 @@ export function ModularEditor({ value, onChange }: Props) {
   const saveArrangement = (data: Omit<Arrangement, 'id'>) => {
     if (arrangementOpen && arrangementOpen !== 'new') onChange({ ...modular, arrangements: modular.arrangements.map((a) => (a.id === arrangementOpen.id ? { ...data, id: a.id } : a)) })
     else onChange({ ...modular, arrangements: [...modular.arrangements, { ...data, id: newId('a', modular.arrangements.map((a) => a.id)) }] })
+    toast.success('چیدمان در فهرست ماند', { description: 'برای ثبت نهایی، پایین صفحه «ذخیره‌ی تغییرات» را بزنید.' })
   }
 
   const usedIn = (id: string) => modular.arrangements.filter((a) => a.items.some((i) => i.moduleId === id)).length
@@ -63,12 +65,14 @@ export function ModularEditor({ value, onChange }: Props) {
         <Switch checked onCheckedChange={(on) => !on && onChange(undefined)} aria-label="مبل ماژولار" />
       </label>
 
+      <p className="rounded-xl bg-surface-soft px-4 py-3 text-caption leading-relaxed text-text-secondary">اول قطعه‌ها را بسازید (یکی‌یکی یا از اکسل)، بعد با آن‌ها چیدمان بسازید. همه‌چیز وقتی ثبت می‌شود که پایین صفحه «ذخیره‌ی تغییرات» را بزنید.</p>
+
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-label font-semibold">قطعه‌ها <span className="font-normal text-text-muted">({toFa(modular.modules.length)})</span></h3>
           <div className="flex gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => setImporting(true)}><FileSpreadsheet aria-hidden /> ورود از اکسل</Button>
-            <Button type="button" size="sm" variant="secondary" onClick={() => setModuleOpen('new')}><Plus aria-hidden /> قطعه</Button>
+            <Button type="button" variant="outline" className="h-11" onClick={() => setImporting(true)}><FileSpreadsheet aria-hidden /> ورود از اکسل</Button>
+            <Button type="button" variant="secondary" className="h-11" onClick={() => setModuleOpen('new')}><Plus aria-hidden /> قطعه</Button>
           </div>
         </div>
         {modular.modules.length ? (
@@ -99,7 +103,7 @@ export function ModularEditor({ value, onChange }: Props) {
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-label font-semibold">چیدمان‌ها <span className="font-normal text-text-muted">({toFa(modular.arrangements.length)})</span></h3>
-          <Button type="button" size="sm" variant="secondary" disabled={!modular.modules.length} onClick={() => setArrangementOpen('new')}><Plus aria-hidden /> چیدمان</Button>
+          <Button type="button" variant="secondary" className="h-11" disabled={!modular.modules.length} onClick={() => setArrangementOpen('new')}><Plus aria-hidden /> چیدمان</Button>
         </div>
         {modular.arrangements.length ? (
           <div className="grid gap-3 sm:grid-cols-2">
