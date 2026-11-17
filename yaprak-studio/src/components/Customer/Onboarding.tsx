@@ -1,22 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { PointerEvent } from 'react'
-import { ArrowLeft, Camera, Layers, MapPin } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { Logo } from '@/components/Common/Logo'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { toFa } from '@/utils/format'
 import { rememberOnboarding } from '@/lib/onboarding'
 
 const SLIDES = [
-  { image: '/images/brand/onboarding-home.webp', eyebrow: 'گالری مبل یاپراک', title: 'پیش از خرید، در خانهٔ خودتان ببینید', text: 'مبل را با پارچهٔ دلخواهتان، در نور و اندازهٔ واقعی اتاق خودتان ببینید؛ بعد با خیال راحت تصمیم بگیرید.', icon: null },
-  { image: '/images/room-studio.jpg', eyebrow: 'یک عکس کافی است', title: 'از اتاقتان یک عکس بگیرید', text: 'مبل و پارچه را از مدل‌های واقعی گالری انتخاب کنید؛ همان مبل، در کمتر از یک دقیقه در عکس اتاق شما نشسته است.', icon: Camera },
-  { image: '/images/brand/onboarding-room.webp', eyebrow: 'قدم‌به‌قدم', title: 'خانه‌تان را کامل بچینید', text: 'مبل دیگری را اضافه کنید، جایش را روی عکس نشان دهید و پارچهٔ هر کدام را جدا عوض کنید.', icon: Layers },
+  { image: '/images/brand/onboarding-home.webp', eyebrow: 'گالری مبل یاپراک', title: 'پیش از خرید، در خانهٔ خودتان ببینید', text: 'مبل را با پارچهٔ دلخواهتان، در نور و اندازهٔ واقعی اتاق خودتان ببینید؛ بعد با خیال راحت تصمیم بگیرید.' },
 ] as const
 
 /**
- * The first-run introduction: three full-screen slides (photo, a line of what the app does, the dots), swiped or stepped
- * with «بعدی», skipped at any time. It ends on the one thing to do next.
+ * The first-run introduction: one full-screen slide (photo and a line of what the app does) and one button.
  */
 export function Onboarding({ onDone }: { onDone: () => void }) {
   const [i, setI] = useState(0)
@@ -75,22 +71,14 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
 
         <div className="relative z-10 -mt-10 flex flex-1 flex-col gap-3 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]" aria-live="polite">
           <span key={`e${i}`} className="rise-in flex items-center gap-2 text-label font-semibold text-brass-ink">
-            {s.icon && <s.icon className="size-4" aria-hidden />} {s.eyebrow}
+            {s.eyebrow}
           </span>
           <h2 key={`t${i}`} className="rise-in text-h1 font-bold leading-snug">{s.title}</h2>
           <p key={`p${i}`} className="rise-in text-body leading-relaxed text-text-secondary">{s.text}</p>
-          {i === 2 && <p className="flex items-center gap-2 text-caption text-text-muted"><MapPin className="size-4 text-brass" aria-hidden /> روی عکس بزنید تا هر قطعه همان‌جا بنشیند.</p>}
 
-          <div className="mt-auto flex items-center justify-between gap-4 pt-6">
-            <div className="flex items-center gap-1.5" role="tablist" aria-label={`صفحهٔ ${toFa(i + 1)} از ${toFa(SLIDES.length)}`}>
-              {SLIDES.map((sl, k) => (
-                <button key={sl.image} type="button" role="tab" aria-selected={k === i} aria-label={`صفحهٔ ${toFa(k + 1)}`} onClick={() => go(k)} className="flex size-6 cursor-pointer items-center justify-center">
-                  <span className={cn('h-2 rounded-full transition-all duration-500 ease-[var(--ease-spring)]', k === i ? 'w-6 bg-brand-green' : 'w-2 bg-olive-200')} />
-                </button>
-              ))}
-            </div>
+          <div className="mt-auto flex items-center justify-end gap-4 pt-6">
             <Button ref={next} size="lg" className="min-w-40" onClick={() => (last ? finish() : go(i + 1))}>
-              {last ? 'شروع کنید' : 'بعدی'} <ArrowLeft aria-hidden />
+              شروع کنید <ArrowLeft aria-hidden />
             </Button>
           </div>
         </div>

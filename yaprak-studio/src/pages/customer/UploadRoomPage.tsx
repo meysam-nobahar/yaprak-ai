@@ -198,6 +198,7 @@ export function UploadRoomPage() {
       {intro && <Onboarding onDone={() => setIntro(false)} />}
       <Coach
         id="home"
+        auto={false}
         enabled={!intro}
         steps={photo ? [
           { target: 'home-continue', title: 'ادامه بدهید', text: 'عکس اتاقتان آماده است. این دکمه شما را به قدم بعدی می‌برد.', gesture: 'tap', interactive: true, advanceOnClick: true },
