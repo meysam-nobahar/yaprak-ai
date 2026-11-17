@@ -115,9 +115,9 @@ export function StudioPage() {
   const roomCm = Math.max(profile.dimensions.length, profile.dimensions.width) * 100 || undefined
   const pickFabric = (id: string) => { hapticTick(); selectFabric(id) }
 
-  const sofaPanel = <div data-coach="studio-sofas"><StudioSofaPanel row products={products} categories={categories} selectedId={productId} profile={profile} onSelect={pickSofa} onBrowse={openBrowser} /></div>
+  const sofaPanel = <div data-coach="studio-sofas" className="h-full"><StudioSofaPanel row products={products} categories={categories} selectedId={productId} profile={profile} onSelect={pickSofa} onBrowse={openBrowser} /></div>
   const layoutPanel = product && modular ? <ArrangementPicker product={product} selectedId={arrangement?.id ?? ''} mirror={mirror} roomCm={roomCm} onSelect={setArrangement} onMirror={setMirror} /> : null
-  const fabricPanel = <div data-coach="studio-fabrics"><StudioFabricPanel row fabrics={fabrics} pool={visibleFabrics} collections={collections} selectedId={fabricId} profile={profile} onSelect={pickFabric} onBrowse={openBrowser} /></div>
+  const fabricPanel = <div data-coach="studio-fabrics" className="h-full"><StudioFabricPanel row fabrics={fabrics} pool={visibleFabrics} collections={collections} selectedId={fabricId} profile={profile} onSelect={pickFabric} onBrowse={openBrowser} /></div>
   const detailsPanel = (
     <div className="flex flex-col gap-3">
       {product && shownSide && !modular && (
@@ -247,7 +247,7 @@ export function StudioPage() {
             <div className="-mx-4 shrink-0 overflow-hidden side:min-h-[200px] side:flex-1">
               <div className="flex transition-transform duration-500 ease-[var(--ease-spring)] motion-reduce:transition-none" style={{ width: `${n * 100}%`, transform: `translateX(${(index * 100) / n}%)` }}>
                 {panels.map((p) => (
-                  <div key={p} role="tabpanel" inert={p !== panels[index]} style={{ width: `${100 / n}%` }} className={cn('h-[200px] px-4 side:h-full', p === 'details' ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden')}>
+                  <div key={p} role="tabpanel" inert={p !== panels[index]} style={{ width: `${100 / n}%` }} className={cn('h-[min(42dvh,360px)] px-4 side:h-full', p === 'details' || p === 'layout' ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden')}>
                     {p === 'sofa' ? sofaPanel : p === 'layout' ? layoutPanel : p === 'fabric' ? fabricPanel : detailsPanel}
                   </div>
                 ))}

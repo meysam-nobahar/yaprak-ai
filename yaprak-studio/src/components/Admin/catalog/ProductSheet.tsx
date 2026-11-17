@@ -194,7 +194,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
         </SheetHeader>
 
         <form id="product-form" onSubmit={submit} noValidate className="flex flex-1 flex-col gap-6 overflow-y-auto p-5">
-          <nav aria-label="بخش‌های فرم محصول" className="sticky top-0 z-10 -mx-5 -mt-5 flex gap-2 overflow-x-auto border-b border-border-soft bg-background px-5 py-3 scrollbar-none">
+          <nav aria-label="بخش‌های فرم محصول" className="sticky top-0 z-10 -mx-5 -mt-5 flex shrink-0 gap-2 overflow-x-auto border-b border-border-soft bg-background px-5 py-3 scrollbar-none">
             {TABS.map((t) => {
               const on = tab === t.id
               const bad = (t.id === 'info' && (errors.name || errors.sku || errors.width || errors.depth || errors.height)) || (t.id === 'fabric' && errors.fabrics)
@@ -207,7 +207,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
               )
             })}
           </nav>
-          <div hidden={tab !== 'info'} className="flex flex-col gap-8">
+          <div hidden={tab !== 'info'} className="flex shrink-0 flex-col gap-8">
           <FieldGroup className="gap-5">
             <Field data-invalid={Boolean(errors.name)}>
               <FieldLabel htmlFor="p-name">نام محصول</FieldLabel>
@@ -301,17 +301,17 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
             </div>
           </FieldGroup>
           </div>
-          <div hidden={tab !== 'photos'} className="flex flex-col gap-8">
+          <div hidden={tab !== 'photos'} className="flex shrink-0 flex-col gap-8">
           <section className="flex flex-col gap-6" aria-label="تصاویر">
             <ImageUploader label="گالری محصول" value={images} onChange={setImages} max={10} hint="عکس اول در کارت محصول نمایش داده می‌شود. عکس‌ها را می‌کشید و رها می‌کنید یا انتخاب می‌کنید." />
             <ImageUploader label="تصاویر مرجع برای تولید تصویر" value={refs} onChange={setRefs} max={6} cover={false} hint="مبل از روبه‌رو و از یک زاویه‌ی کمی کج، با پس‌زمینه‌ی ساده و نور یکنواخت. هرچه واضح‌تر باشد، مبل در عکس اتاق دقیق‌تر ساخته می‌شود." />
             <ModelField value={model3d} onChange={setModel3d} />
           </section>
           </div>
-          <div hidden={tab !== 'modular'} className="flex flex-col gap-8">
+          <div hidden={tab !== 'modular'} className="flex shrink-0 flex-col gap-8">
           <ModularEditor value={modular} onChange={setModular} />
           </div>
-          <div hidden={tab !== 'fabric'} className="flex flex-col gap-8">
+          <div hidden={tab !== 'fabric'} className="flex shrink-0 flex-col gap-8">
           <section className="flex flex-col gap-4" aria-label="پارچه‌های سازگار">
             <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-sm border border-border-soft bg-surface-soft px-4">
               <span className="flex flex-col"><span className="text-label font-semibold">همه‌ی پارچه‌ها</span><span className="text-caption text-text-muted">مشتری می‌تواند هر پارچه‌ای را روی این مبل ببیند. پارچه‌ی جدید خودکار اضافه می‌شود.</span></span>
