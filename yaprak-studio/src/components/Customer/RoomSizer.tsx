@@ -124,7 +124,7 @@ function FloorPlan({ value, onChange }: { value: RoomSize; onChange: (v: RoomSiz
           onPointerMove={move}
           onPointerUp={up}
           onPointerCancel={up}
-          className="absolute -left-2 -top-2 size-5 cursor-nwse-resize touch-none rounded-full border-2 border-surface bg-brass shadow-floating transition-transform duration-300 ease-[var(--ease-bounce)] before:absolute before:-inset-3 before:content-[''] active:scale-125"
+          className="absolute -left-3.5 -top-3.5 size-7 cursor-nwse-resize touch-none rounded-full border-2 border-surface bg-brass shadow-floating transition-transform duration-300 ease-[var(--ease-bounce)] before:absolute before:-inset-2 before:content-[''] active:scale-125"
         />
       </div>
     </div>

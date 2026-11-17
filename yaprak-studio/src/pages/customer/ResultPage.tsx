@@ -228,8 +228,13 @@ export function ResultPage() {
       if (e instanceof Error && e.name === 'AbortError') return
     }
     const link = new URL(current.imageUrl, window.location.href).href
-    window.open(`https://wa.me/?text=${encodeURIComponent(`${text}
-${link}`)}`, '_blank', 'noopener')
+    const whatsapp = () => window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${link}`)}`, '_blank', 'noopener')
+    try {
+      await navigator.clipboard.writeText(link)
+      toast.success('پیوند تصویر کپی شد', { action: { label: 'واتس‌اپ', onClick: whatsapp } })
+    } catch {
+      whatsapp()
+    }
   }
 
   const profile = useProjectStore((s) => s.profile)
@@ -305,6 +310,7 @@ ${link}`)}`, '_blank', 'noopener')
                   {product && [product.seats, formatSize(product, 'wd') && `${formatSize(product, 'wd')} سانتی‌متر`].filter(Boolean).join(' · ')}
                   {fabric && <>{product && (product.seats || formatSize(product, 'wd')) ? ' · ' : ''}کد پارچه {toFa(fabric.code)}</>}
                 </p>
+                <p className="text-caption text-text-muted">تصویر شبیه‌سازی است؛ رنگ و بافت واقعی پارچه را در شوروم ببینید.</p>
               </div>
               {ordered.length > 1 && <span className="mt-1 inline-flex h-8 shrink-0 items-center rounded-full bg-black/[0.05] px-3 text-caption font-bold">نسخهٔ {toFa(current.versionNumber)} از {toFa(ordered.length)}</span>}
             </header>
@@ -369,7 +375,7 @@ ${link}`)}`, '_blank', 'noopener')
                           <p className="line-clamp-2 text-caption leading-relaxed text-text-muted">{reasons.length > 0 ? 'هم‌سبک انتخاب شما' : 'از انتخاب‌های گالری یاپراک'}</p>
                         </div>
                         <Button variant="secondary" size="sm" className="mt-auto" disabled={building || !fabricId} onClick={() => fabricId && refine({ productId: a.id, fabricId, notes: current.notes })}>
-                          <Wand2 data-icon="inline-start" aria-hidden /> امتحان کنید
+                          <Wand2 data-icon="inline-start" aria-hidden /> دیدن در اتاق من
                         </Button>
                       </div>
                     </div>
