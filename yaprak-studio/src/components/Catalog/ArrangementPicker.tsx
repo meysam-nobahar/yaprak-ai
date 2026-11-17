@@ -42,7 +42,7 @@ export function ArrangementPicker({ product, selectedId, mirror, roomCm, onSelec
           <FlipHorizontal2 className="size-4" aria-hidden /> قرینه
         </button>
       </div>
-      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 scrollbar-none lg:-mx-5 lg:px-5" role="radiogroup" aria-label={`چیدمان ${product.name}`}>
+      <div className="grid grid-cols-2 gap-3 pb-1" role="radiogroup" aria-label={`چیدمان ${product.name}`}>
         {modular.arrangements.map((a) => {
           const on = a.id === chosen.id
           const s = arrangementSize(modular, a)
@@ -53,7 +53,7 @@ export function ArrangementPicker({ product, selectedId, mirror, roomCm, onSelec
               role="radio"
               aria-checked={on}
               onClick={() => { hapticTick(); onSelect(a.id) }}
-              className={cn('press flex w-36 shrink-0 cursor-pointer snap-center flex-col gap-1.5 rounded-2xl bg-surface p-2 text-start shadow-raised ring-2 lg:w-40', on ? 'ring-brand-green' : 'ring-transparent')}
+              className={cn('press flex w-full cursor-pointer flex-col gap-1.5 rounded-2xl bg-surface p-2 text-start shadow-raised ring-2', on ? 'ring-brand-green' : 'ring-transparent')}
             >
               <span className="flex h-20 items-center justify-center rounded-xl bg-canvas p-2">
                 <ArrangementPlan modular={modular} arrangement={a} mirror={mirror} className="h-full w-full" />

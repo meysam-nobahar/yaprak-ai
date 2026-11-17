@@ -115,9 +115,9 @@ export function StudioPage() {
   const roomCm = Math.max(profile.dimensions.length, profile.dimensions.width) * 100 || undefined
   const pickFabric = (id: string) => { hapticTick(); selectFabric(id) }
 
-  const sofaPanel = <div data-coach="studio-sofas"><StudioSofaPanel row products={products} categories={categories} selectedId={productId} profile={profile} onSelect={pickSofa} onBrowse={openBrowser} /></div>
+  const sofaPanel = <div data-coach="studio-sofas" className="h-full"><StudioSofaPanel row products={products} categories={categories} selectedId={productId} profile={profile} onSelect={pickSofa} onBrowse={openBrowser} /></div>
   const layoutPanel = product && modular ? <ArrangementPicker product={product} selectedId={arrangement?.id ?? ''} mirror={mirror} roomCm={roomCm} onSelect={setArrangement} onMirror={setMirror} /> : null
-  const fabricPanel = <div data-coach="studio-fabrics"><StudioFabricPanel row fabrics={fabrics} pool={visibleFabrics} collections={collections} selectedId={fabricId} profile={profile} onSelect={pickFabric} onBrowse={openBrowser} /></div>
+  const fabricPanel = <div data-coach="studio-fabrics" className="h-full"><StudioFabricPanel row fabrics={fabrics} pool={visibleFabrics} collections={collections} selectedId={fabricId} profile={profile} onSelect={pickFabric} onBrowse={openBrowser} /></div>
   const detailsPanel = (
     <div className="flex flex-col gap-3">
       {product && shownSide && !modular && (
@@ -247,7 +247,7 @@ export function StudioPage() {
             <div className="-mx-4 shrink-0 overflow-hidden side:min-h-[200px] side:flex-1">
               <div className="flex transition-transform duration-500 ease-[var(--ease-spring)] motion-reduce:transition-none" style={{ width: `${n * 100}%`, transform: `translateX(${(index * 100) / n}%)` }}>
                 {panels.map((p) => (
-                  <div key={p} role="tabpanel" inert={p !== panels[index]} style={{ width: `${100 / n}%` }} className={cn('h-[200px] px-4 side:h-full', p === 'details' ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden')}>
+                  <div key={p} role="tabpanel" inert={p !== panels[index]} style={{ width: `${100 / n}%` }} className={cn('h-[min(42dvh,360px)] px-4 side:h-full', p === 'details' || p === 'layout' ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden')}>
                     {p === 'sofa' ? sofaPanel : p === 'layout' ? layoutPanel : p === 'fabric' ? fabricPanel : detailsPanel}
                   </div>
                 ))}
@@ -267,25 +267,23 @@ export function StudioPage() {
       <div className="grid h-[calc(100dvh-8.5rem)] min-h-[34rem] grid-cols-1 gap-6 lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[440px_minmax(0,1fr)] xl:gap-8">
         <aside data-anim="aside" className="min-h-0">
           <Card className="h-full min-h-0 gap-0 overflow-hidden rounded-2xl border-border-soft p-0 shadow-raised">
-            <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto p-5 scrollbar-none">
-              <section className="flex flex-col gap-3" aria-label="مبل">
-                <header className="flex items-baseline justify-between gap-3"><h2 className="text-body-lg font-bold">مبل</h2><span className="text-caption text-text-muted">پیشنهادها به اندازهٔ اتاق شما</span></header>
-                {sofaPanel}
-              </section>
-              {layoutPanel && (
-                <section className="flex flex-col gap-3" aria-label="چیدمان">
-                  <header className="flex items-baseline justify-between gap-3"><h2 className="text-body-lg font-bold">چیدمان</h2><span className="text-caption text-text-muted">از بالا، با اندازهٔ واقعی</span></header>
-                  {layoutPanel}
-                </section>
-              )}
-              <section className="flex flex-col gap-3" aria-label="پارچه">
-                <header className="flex items-baseline justify-between gap-3"><h2 className="text-body-lg font-bold">پارچه</h2>{product && <span className="truncate text-caption text-text-muted">پارچه‌های {product.name}</span>}</header>
-                {fabricPanel}
-              </section>
-              <section className="flex flex-col gap-3" aria-label="جزئیات">
-                <header className="flex items-baseline justify-between gap-3"><h2 className="text-body-lg font-bold">سفارش خاصی دارید؟</h2><span className="text-caption text-text-muted">اختیاری</span></header>
-                {detailsPanel}
-              </section>
+            {/* the same four steps as on a phone, as tabs: one thing at a time, the list fills the panel and «see all» stays under it */}
+            <div className="flex min-h-0 flex-1 flex-col gap-4 p-5">
+              <SlidingTabs
+                label="مبل، چیدمان، پارچه یا جزئیات"
+                value={panels[Math.max(0, panels.indexOf(panel))]}
+                onChange={setPanel}
+                options={panels.map((p) => ({ value: p, label: { sofa: 'مبل', layout: 'چیدمان', fabric: 'پارچه', details: 'جزئیات' }[p], ...(p === 'details' ? { done: Boolean(notes.trim()) } : {}) }))}
+              />
+              <p className="text-caption text-text-muted" aria-live="polite">
+                {panel === 'sofa' && `${toFa(products?.length ?? 0)} مدل · پیشنهادها به اندازهٔ اتاق شما`}
+                {panel === 'layout' && 'چیدمان‌ها از بالا و با اندازهٔ واقعی'}
+                {panel === 'fabric' && (product ? `پارچه‌های ${product.name}` : 'پارچه را انتخاب کنید')}
+                {panel === 'details' && 'اختیاری؛ برای سفارش خاص یا جای مبل'}
+              </p>
+              <div className={cn('min-h-0 flex-1 overscroll-contain', panel === 'details' || panel === 'layout' ? 'overflow-y-auto' : 'overflow-hidden')}>
+                {panel === 'sofa' ? sofaPanel : panel === 'layout' ? layoutPanel : panel === 'fabric' ? fabricPanel : detailsPanel}
+              </div>
             </div>
             <div className="flex shrink-0 flex-col gap-2 border-t border-border-soft bg-surface p-4">{buildButton}</div>
           </Card>

@@ -51,7 +51,7 @@ export function ModularEditor({ value, onChange }: Props) {
 
   if (!value) {
     return (
-      <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-sm border border-border-soft bg-surface-soft px-4">
+      <label className="flex min-h-12 cursor-pointer items-center justify-between gap-4 rounded-sm border border-input bg-card px-4">
         <span className="flex flex-col"><span className="text-label font-semibold">مبل ماژولار</span><span className="text-caption text-text-muted">چند قطعه با ابعاد جدا و چند چیدمان آماده که مشتری از بینشان انتخاب می‌کند.</span></span>
         <Switch checked={false} onCheckedChange={(on) => on && onChange({ modules: [], arrangements: [] })} aria-label="مبل ماژولار" />
       </label>
@@ -60,12 +60,12 @@ export function ModularEditor({ value, onChange }: Props) {
 
   return (
     <section className="flex flex-col gap-6" aria-label="مبل ماژولار">
-      <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-sm border border-border-soft bg-surface-soft px-4">
+      <label className="flex min-h-12 cursor-pointer items-center justify-between gap-4 rounded-sm border border-input bg-card px-4">
         <span className="flex flex-col"><span className="text-label font-semibold">مبل ماژولار</span><span className="text-caption text-text-muted">مشتری یکی از چیدمان‌ها را انتخاب می‌کند و همان، یک‌جا در عکس اتاقش ساخته می‌شود.</span></span>
         <Switch checked onCheckedChange={(on) => !on && onChange(undefined)} aria-label="مبل ماژولار" />
       </label>
 
-      <p className="rounded-xl bg-surface-soft px-4 py-3 text-caption leading-relaxed text-text-secondary">اول قطعه‌ها را بسازید (یکی‌یکی یا از اکسل)، بعد با آن‌ها چیدمان بسازید. همه‌چیز وقتی ثبت می‌شود که پایین صفحه «ذخیره‌ی تغییرات» را بزنید.</p>
+      <p className="rounded-sm bg-surface-soft px-4 py-3 text-caption leading-relaxed text-text-secondary">اول قطعه‌ها، بعد چیدمان‌ها؛ در آخر پایین صفحه «ذخیره‌ی تغییرات».</p>
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -130,7 +130,7 @@ export function ModularEditor({ value, onChange }: Props) {
         ) : (
           <p className="rounded-lg border border-dashed border-border-default p-4 text-caption text-text-muted">{modular.modules.length ? 'چیدمان‌های آمادهٔ این مبل را بسازید؛ اولی پیش‌فرض است.' : 'بعد از ساختن قطعه‌ها، چیدمان‌ها را اینجا می‌سازید.'}</p>
         )}
-        <p className="text-caption leading-relaxed text-text-muted">برای هر چیدمان یک عکس از همان مبل با همان چیدمان بگذارید؛ هوش مصنوعی شکل را از عکس و نقشه، و اندازهٔ واقعی را از ابعاد قطعه‌ها می‌گیرد. مشتری می‌تواند چیدمان را قرینه هم ببیند.</p>
+        <p className="text-caption leading-relaxed text-text-muted max-sm:hidden">برای هر چیدمان یک عکس از همان مبل با همان چیدمان بگذارید؛ هوش مصنوعی شکل را از عکس و نقشه، و اندازهٔ واقعی را از ابعاد قطعه‌ها می‌گیرد. مشتری می‌تواند چیدمان را قرینه هم ببیند.</p>
       </div>
 
       <ModuleDialog

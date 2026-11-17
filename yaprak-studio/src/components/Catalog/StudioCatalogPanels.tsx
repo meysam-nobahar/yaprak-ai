@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { FabricTile, SofaTile } from '@/components/Catalog/tiles'
 import type { ProfileArg } from '@/components/Catalog/FabricsTab'
 import type { BrowseTab } from '@/components/Catalog/useCatalogBrowse'
@@ -41,89 +41,24 @@ interface SofaProps {
 }
 
 /**
- * A swipeable row: the suggestions, the chosen one kept in it, and a last tile that opens the whole catalog.
- * On touch it swipes; with a mouse it can be dragged, and round arrows at the edges step through it (they show only when there is more that way).
+ * The suggestions as a tidy grid, one under the other (no sideways swiping), with «see all» always in view under it.
+ * Inside a panel of fixed height the grid scrolls and the button stays; the chosen one is brought into view.
  */
-function Row({ children, more, onMore, selectedKey }: { children: React.ReactNode; more: string; onMore: () => void; selectedKey?: string }) {
+function GridList({ children, more, onMore, selectedKey, cols, maxH }: { children: React.ReactNode; more: string; onMore: () => void; selectedKey?: string; cols: string; maxH: string }) {
   const box = useRef<HTMLDivElement>(null)
-  const [can, setCan] = useState({ back: false, forward: false })
-  const [dragging, setDragging] = useState(false)
-  const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null)
-
-  // the page is right-to-left: scrollLeft is 0 at the start and goes negative, so only its size is compared
-  const measure = useCallback(() => {
-    const el = box.current
-    if (!el) return
-    const max = el.scrollWidth - el.clientWidth
-    const at = Math.abs(el.scrollLeft)
-    setCan({ back: at > 4, forward: at < max - 4 })
-  }, [])
-
-  // the chosen one comes to the centre of the row: at once when the row appears, softly when it changes.
-  // the row is scrolled by hand because scrollIntoView would also move everything around it
-  const first = useRef(true)
   useEffect(() => {
     const el = box.current
-    const tile = el?.querySelector('[data-selected="true"]')
-    if (el && tile) {
-      const a = tile.getBoundingClientRect()
-      const b = el.getBoundingClientRect()
-      const soft = !first.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      el.scrollBy({ left: a.left + a.width / 2 - (b.left + b.width / 2), behavior: soft ? 'smooth' : 'auto' })
-    }
-    first.current = false
+    const tile = el?.querySelector<HTMLElement>('[data-selected="true"]')
+    if (el && tile) el.scrollTop += tile.getBoundingClientRect().top - el.getBoundingClientRect().top - 8
   }, [selectedKey])
-
-  useEffect(() => {
-    measure()
-    const el = box.current
-    if (!el) return
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [measure])
-
-  const step = (dir: 1 | -1) => {
-    const el = box.current
-    if (!el) return
-    // forward = toward the end of the row = leftwards in Persian
-    el.scrollBy({ left: -dir * el.clientWidth * 0.8, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-  }
-
-  const arrow = 'absolute top-[38%] z-10 hidden size-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border-soft bg-surface/95 text-text-primary shadow-md backdrop-blur transition-[transform,opacity] hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green [@media(hover:hover)]:flex'
-
   return (
-    <div className="relative">
-      <div
-        ref={box}
-        onScroll={measure}
-        onDragStart={(e) => e.preventDefault()}
-        onPointerDown={(e) => {
-          if (e.pointerType !== 'mouse' || e.button !== 0 || !box.current) return
-          drag.current = { x: e.clientX, left: box.current.scrollLeft, moved: false }
-        }}
-        onPointerMove={(e) => {
-          const d = drag.current
-          if (!d || !box.current) return
-          const dx = e.clientX - d.x
-          if (!d.moved && Math.abs(dx) < 6) return
-          if (!d.moved) { d.moved = true; setDragging(true) }
-          box.current.scrollLeft = d.left + dx
-        }}
-        onPointerUp={() => { drag.current = null; setDragging(false) }}
-        onPointerLeave={() => { drag.current = null; setDragging(false) }}
-        // a drag that ends over a tile must not also choose it
-        onClickCapture={(e) => { if (drag.current?.moved) { e.preventDefault(); e.stopPropagation() } }}
-        className={`-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 scrollbar-none lg:-mx-5 lg:px-5 ${dragging ? 'cursor-grabbing select-none' : 'snap-x [@media(hover:hover)]:cursor-grab'}`}
-      >
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      <div ref={box} className={cn('grid min-h-0 flex-1 content-start gap-x-3 gap-y-4 overflow-y-auto overscroll-contain pb-1 scrollbar-none', cols, maxH)}>
         {children}
-        <button type="button" onClick={onMore} className="press flex w-24 shrink-0 cursor-pointer snap-start flex-col items-center justify-center gap-2 self-start rounded-2xl bg-black/[0.05] p-3 text-center text-caption font-semibold text-text-secondary aspect-[3/4] hover:text-brand-green">
-          <ArrowLeft className="size-5" aria-hidden />
-          {more}
-        </button>
       </div>
-      {can.back && <button type="button" onClick={() => step(-1)} aria-label="قبلی‌ها" className={`${arrow} start-1`}><ChevronRight className="size-5" aria-hidden /></button>}
-      {can.forward && <button type="button" onClick={() => step(1)} aria-label="بعدی‌ها" className={`${arrow} end-1`}><ChevronLeft className="size-5" aria-hidden /></button>}
+      <Button type="button" variant="outline" size="lg" className="w-full shrink-0" onClick={onMore}>
+        {more} <ArrowLeft data-icon="inline-end" aria-hidden />
+      </Button>
     </div>
   )
 }
@@ -140,9 +75,9 @@ export function StudioSofaPanel({ products, categories = [], selectedId, profile
     // a stable order (tapping does not reshuffle); a sofa picked from the full catalog joins at the front
     const list = selected && !top.some((r) => r.product.id === selected.id) ? [selected, ...top.map((r) => r.product)] : top.map((r) => r.product)
     return (
-      <div className="flex flex-col gap-2.5">
+      <div className="flex h-full min-h-0 flex-col gap-2.5">
         {kinds.length > 1 && (
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none lg:-mx-5 lg:px-5" role="radiogroup" aria-label="نوع مبل">
+          <div className="flex shrink-0 flex-wrap gap-2" role="radiogroup" aria-label="نوع مبل">
             {[{ id: '', name: 'همه' }, ...kinds].map((k) => {
               const on = kindId === k.id
               return (
@@ -153,13 +88,13 @@ export function StudioSofaPanel({ products, categories = [], selectedId, profile
             })}
           </div>
         )}
-        <Row more={`همهٔ مبل‌ها (${toFa(products.length)})`} onMore={() => onBrowse('sofas')} selectedKey={selectedId}>
+        <GridList cols="grid-cols-2" maxH="" more={`همهٔ مبل‌ها (${toFa(products.length)})`} onMore={() => onBrowse('sofas')} selectedKey={selectedId}>
           {list.map((p) => (
-            <div key={p.id} data-selected={p.id === selectedId} className="w-32 shrink-0 snap-center lg:w-40">
+            <div key={p.id} data-selected={p.id === selectedId}>
               <SofaTile product={p} selected={p.id === selectedId} onOpen={() => onSelect(p.id)} />
             </div>
           ))}
-        </Row>
+        </GridList>
       </div>
     )
   }
@@ -207,13 +142,13 @@ export function StudioFabricPanel({ fabrics, pool, collections, selectedId, prof
   if (row) {
     const list = selected && !top.some((f) => f.id === selected.id) ? [selected, ...top] : top
     return (
-      <Row more={`همهٔ پارچه‌ها (${toFa(pool.length)})`} onMore={() => onBrowse('fabrics')} selectedKey={selectedId}>
+      <GridList cols="grid-cols-3" maxH="" more={`همهٔ پارچه‌ها (${toFa(pool.length)})`} onMore={() => onBrowse('fabrics')} selectedKey={selectedId}>
         {list.map((f) => (
-          <div key={f.id} data-selected={f.id === selectedId} className="w-28 shrink-0 snap-center">
+          <div key={f.id} data-selected={f.id === selectedId}>
             <FabricTile fabric={f} selected={f.id === selectedId} onOpen={() => onSelect(f.id)} />
           </div>
         ))}
-      </Row>
+      </GridList>
     )
   }
 

@@ -190,24 +190,25 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
       <SheetContent side="left" dir="rtl" className="w-full gap-0 sm:max-w-2xl">
         <SheetHeader className="border-b border-border-soft p-5 text-start">
           <SheetTitle className="text-h3 font-bold">{product ? `ویرایش «${product.name}»` : 'محصول جدید'}</SheetTitle>
-          <SheetDescription>{product ? 'تغییرات بعد از ذخیره در اپ مشتری دیده می‌شود.' : 'فقط نام لازم است؛ بقیه را می‌توانید بعداً کامل کنید.'}</SheetDescription>
+          <SheetDescription className="max-sm:hidden">{product ? 'تغییرات بعد از ذخیره در اپ مشتری دیده می‌شود.' : 'فقط نام لازم است؛ بقیه را می‌توانید بعداً کامل کنید.'}</SheetDescription>
         </SheetHeader>
 
+        <nav aria-label="بخش‌های فرم محصول" className="flex shrink-0 gap-2 overflow-x-auto border-b border-border-soft bg-background px-5 py-3 scrollbar-none">
+          {TABS.map((t) => {
+            const on = tab === t.id
+            const bad = (t.id === 'info' && (errors.name || errors.sku || errors.width || errors.depth || errors.height)) || (t.id === 'fabric' && errors.fabrics)
+            const count = t.id === 'modular' && modular ? modular.modules.length : 0
+            return (
+              <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.id)} className={cn('press relative inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-4 text-label font-semibold', on ? 'bg-brand-green text-white' : 'bg-black/[0.05] text-text-secondary hover:text-text-primary')}>
+                {t.label}{count > 0 && <span className="text-caption opacity-80">· {toFa(count)}</span>}
+                {bad && <span aria-label="خطا" className="absolute -end-0.5 -top-0.5 size-3 rounded-full bg-error" />}
+              </button>
+            )
+          })}
+        </nav>
+
         <form id="product-form" onSubmit={submit} noValidate className="flex flex-1 flex-col gap-6 overflow-y-auto p-5">
-          <nav aria-label="بخش‌های فرم محصول" className="sticky top-0 z-10 -mx-5 -mt-5 flex gap-2 overflow-x-auto border-b border-border-soft bg-background px-5 py-3 scrollbar-none">
-            {TABS.map((t) => {
-              const on = tab === t.id
-              const bad = (t.id === 'info' && (errors.name || errors.sku || errors.width || errors.depth || errors.height)) || (t.id === 'fabric' && errors.fabrics)
-              const count = t.id === 'modular' && modular ? modular.modules.length : 0
-              return (
-                <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.id)} className={cn('press relative inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-4 text-label font-semibold', on ? 'bg-brand-green text-white' : 'bg-black/[0.05] text-text-secondary hover:text-text-primary')}>
-                  {t.label}{count > 0 && <span className="text-caption opacity-80">· {toFa(count)}</span>}
-                  {bad && <span aria-label="خطا" className="absolute -end-0.5 -top-0.5 size-3 rounded-full bg-error" />}
-                </button>
-              )
-            })}
-          </nav>
-          <div hidden={tab !== 'info'} className="flex flex-col gap-8">
+          <div hidden={tab !== 'info'} className="flex shrink-0 flex-col gap-8">
           <FieldGroup className="gap-5">
             <Field data-invalid={Boolean(errors.name)}>
               <FieldLabel htmlFor="p-name">نام محصول</FieldLabel>
@@ -224,7 +225,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
                     {categories.map((c) => <SelectItem key={c.id} value={c.id}>{pathOf(categories, c)}</SelectItem>)}
                   </SelectContent>
                 </Select>
-                <FieldDescription>مشتری بر اساس دسته محصول را می‌بیند و راهنمای هوش مصنوعی دسته روی تصویر اعمال می‌شود.</FieldDescription>
+                <FieldDescription className="max-sm:hidden">مشتری بر اساس دسته محصول را می‌بیند و راهنمای هوش مصنوعی دسته روی تصویر اعمال می‌شود.</FieldDescription>
               </Field>
               <Field>
                 <FieldLabel htmlFor="p-col">مجموعه‌ی محصول</FieldLabel>
@@ -235,7 +236,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
             <Field>
               <FieldLabel>وضعیت انتشار</FieldLabel>
               <Segmented label="وضعیت انتشار" value={published} onChange={setPublished} options={[{ value: 'draft', label: 'پیش‌نویس' }, { value: 'active', label: 'فعال در اپ مشتری' }]} />
-              {product?.status === 'archived' && <FieldDescription>این محصول بایگانی است. با ذخیره، بایگانی می‌ماند؛ برای بازگرداندن از دکمه‌ی پایین استفاده کنید.</FieldDescription>}
+              {product?.status === 'archived' && <FieldDescription className="max-sm:hidden">این محصول بایگانی است. با ذخیره، بایگانی می‌ماند؛ برای بازگرداندن از دکمه‌ی پایین استفاده کنید.</FieldDescription>}
             </Field>
           </FieldGroup>
 
@@ -248,7 +249,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
           <section className="flex flex-col gap-4" aria-label="ابعاد">
             <div className="flex flex-col gap-1">
               <h3 className="text-label font-semibold">ابعاد <span className="font-normal text-text-muted">(اختیاری)</span></h3>
-              <p className="text-caption text-text-muted">اگر خالی بگذارید مشکلی پیش نمی‌آید؛ فقط اندازه به مشتری نشان داده نمی‌شود.</p>
+              <p className="text-caption text-text-muted max-sm:hidden">اگر خالی بگذارید مشکلی پیش نمی‌آید؛ فقط اندازه به مشتری نشان داده نمی‌شود.</p>
             </div>
             <div className="grid grid-cols-3 gap-3">
               {(['width', 'depth', 'height'] as const).map((k) => (
@@ -271,7 +272,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
             <Field>
               <FieldLabel htmlFor="p-ai">مشخصات ظاهری برای هوش مصنوعی</FieldLabel>
               <Textarea id="p-ai" rows={4} dir="ltr" value={aiNotes} onChange={(e) => setAiNotes(e.target.value)} className="resize-none rounded-sm p-4 text-start" placeholder="English, visual only: shape, arms, back and seat cushions, legs and their material, upholstery in the photo…" />
-              <FieldDescription>اختیاری. پرامپت پیش‌فرض این متن را نمی‌فرستد، چون شکل مبل را از عکس‌ها برمی‌دارد و متنی که با عکس نخواند (مثل سمت شزلون) مدل را گمراه می‌کند. فقط پرامپتی که خودتان با {'{{model_details}}'} نوشته باشید از آن استفاده می‌کند. مهم‌تر از این متن: ۲ تا ۳ عکس تمیز (پس‌زمینهٔ ساده، کل مبل در قاب) و ابعاد واقعی.</FieldDescription>
+              <FieldDescription className="max-sm:hidden">اختیاری. پرامپت پیش‌فرض این متن را نمی‌فرستد، چون شکل مبل را از عکس‌ها برمی‌دارد و متنی که با عکس نخواند (مثل سمت شزلون) مدل را گمراه می‌کند. فقط پرامپتی که خودتان با {'{{model_details}}'} نوشته باشید از آن استفاده می‌کند. مهم‌تر از این متن: ۲ تا ۳ عکس تمیز (پس‌زمینهٔ ساده، کل مبل در قاب) و ابعاد واقعی.</FieldDescription>
             </Field>
             <Field>
               <FieldLabel>سمت شزلون در عکس</FieldLabel>
@@ -283,7 +284,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
                   <SelectItem value="right">سمت راست عکس</SelectItem>
                 </SelectContent>
               </Select>
-              <FieldDescription>همان‌طور که در عکس محصول دیده می‌شود. با این مقدار مشتری می‌تواند شزلون را سمت دیگر هم ببیند؛ عکس آینه‌ای برگردانده می‌شود.</FieldDescription>
+              <FieldDescription className="max-sm:hidden">همان‌طور که در عکس محصول دیده می‌شود. با این مقدار مشتری می‌تواند شزلون را سمت دیگر هم ببیند؛ عکس آینه‌ای برگردانده می‌شود.</FieldDescription>
             </Field>
             <div className="grid grid-cols-2 gap-4">
               <Field>
@@ -296,24 +297,24 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
                   <Input id="p-sku" dir="ltr" value={sku} onChange={(e) => setSku(e.target.value)} placeholder="خودکار" aria-invalid={Boolean(errors.sku)} className="text-start" />
                   <Button type="button" variant="outline" size="icon" aria-label="ساخت کد کالای خودکار" onClick={() => setSku(autoSku(category, existingSkus))}><Dices aria-hidden /></Button>
                 </div>
-                {errors.sku ? <FieldError>{errors.sku}</FieldError> : <FieldDescription>خالی بماند، سامانه یک کد می‌سازد.</FieldDescription>}
+                {errors.sku ? <FieldError>{errors.sku}</FieldError> : <FieldDescription className="max-sm:hidden">خالی بماند، سامانه یک کد می‌سازد.</FieldDescription>}
               </Field>
             </div>
           </FieldGroup>
           </div>
-          <div hidden={tab !== 'photos'} className="flex flex-col gap-8">
+          <div hidden={tab !== 'photos'} className="flex shrink-0 flex-col gap-8">
           <section className="flex flex-col gap-6" aria-label="تصاویر">
             <ImageUploader label="گالری محصول" value={images} onChange={setImages} max={10} hint="عکس اول در کارت محصول نمایش داده می‌شود. عکس‌ها را می‌کشید و رها می‌کنید یا انتخاب می‌کنید." />
             <ImageUploader label="تصاویر مرجع برای تولید تصویر" value={refs} onChange={setRefs} max={6} cover={false} hint="مبل از روبه‌رو و از یک زاویه‌ی کمی کج، با پس‌زمینه‌ی ساده و نور یکنواخت. هرچه واضح‌تر باشد، مبل در عکس اتاق دقیق‌تر ساخته می‌شود." />
             <ModelField value={model3d} onChange={setModel3d} />
           </section>
           </div>
-          <div hidden={tab !== 'modular'} className="flex flex-col gap-8">
+          <div hidden={tab !== 'modular'} className="flex shrink-0 flex-col gap-8">
           <ModularEditor value={modular} onChange={setModular} />
           </div>
-          <div hidden={tab !== 'fabric'} className="flex flex-col gap-8">
+          <div hidden={tab !== 'fabric'} className="flex shrink-0 flex-col gap-8">
           <section className="flex flex-col gap-4" aria-label="پارچه‌های سازگار">
-            <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-sm border border-border-soft bg-surface-soft px-4">
+            <label className="flex min-h-12 cursor-pointer items-center justify-between gap-4 rounded-sm border border-input bg-card px-4">
               <span className="flex flex-col"><span className="text-label font-semibold">همه‌ی پارچه‌ها</span><span className="text-caption text-text-muted">مشتری می‌تواند هر پارچه‌ای را روی این مبل ببیند. پارچه‌ی جدید خودکار اضافه می‌شود.</span></span>
               <Switch checked={allFabrics} onCheckedChange={setAllFabrics} />
             </label>
@@ -330,7 +331,7 @@ export function ProductSheet({ open, product, fabrics, categories, collections, 
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         {g.items.map((f) => (
-                          <label key={f.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-sm border border-border-soft px-3 text-label hover:bg-surface-soft">
+                          <label key={f.id} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-sm border border-input bg-card px-3 text-label hover:bg-surface-soft">
                             <Checkbox checked={compatible.includes(f.id)} onCheckedChange={(c) => toggleFabric(f.id, Boolean(c))} />
                             <span className="size-5 shrink-0 rounded-full border border-border" style={{ backgroundColor: f.hex }} aria-hidden />
                             <span className="truncate">{f.name}</span>

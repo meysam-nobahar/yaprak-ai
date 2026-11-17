@@ -68,7 +68,7 @@ export function ArrangementDialog({ open, modular, arrangement, onOpenChange, on
       <DialogContent dir="rtl" className="max-h-[94dvh] max-w-4xl gap-5 overflow-y-auto sm:max-w-4xl">
         <DialogHeader className="text-start">
           <DialogTitle>{arrangement ? `چیدمان «${arrangement.name}»` : 'چیدمان تازه'}</DialogTitle>
-          <DialogDescription>قطعه‌ها را روی نقشه کنار هم بگذارید؛ لبه‌ها خودشان به هم می‌چسبند. نقشه همراه عکس‌ها به هوش مصنوعی داده می‌شود.</DialogDescription>
+          <DialogDescription className="max-sm:hidden">قطعه‌ها را روی نقشه کنار هم بگذارید؛ لبه‌ها خودشان به هم می‌چسبند. نقشه همراه عکس‌ها به هوش مصنوعی داده می‌شود.</DialogDescription>
         </DialogHeader>
         <form id="arrangement-form" onSubmit={submit} noValidate className="flex flex-col gap-5">
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_200px]">
@@ -98,7 +98,7 @@ export function ArrangementDialog({ open, modular, arrangement, onOpenChange, on
           <Field>
             <FieldLabel htmlFor="a-desc">توضیح برای مشتری</FieldLabel>
             <Textarea id="a-desc" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={300} className="resize-none rounded-sm p-3" placeholder="مثلاً مناسب نشیمن‌های بزرگ، با شزلون برای دراز کشیدن" />
-            <FieldDescription>اختیاری.</FieldDescription>
+            <FieldDescription className="max-sm:hidden">اختیاری.</FieldDescription>
           </Field>
           {error && <FieldError>{error}</FieldError>}
         </form>

@@ -67,7 +67,7 @@ export function TagInput({ label, value, onChange, suggestions = [], max = 12, p
           className="h-8 min-w-24 flex-1 bg-transparent px-2 text-body outline-none placeholder:text-text-muted"
         />
       </div>
-      {hint && <p className="text-caption text-text-muted">{hint}</p>}
+      {hint && <p className="text-caption text-text-muted max-sm:hidden">{hint}</p>}
       {remaining.length > 0 && value.length < max && (
         <div className="flex flex-wrap gap-2" aria-label="پیشنهاد برچسب">
           {remaining.map((s) => (
