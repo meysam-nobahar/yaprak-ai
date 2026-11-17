@@ -151,7 +151,7 @@ export function UploadRoomPage() {
 
           <Section title="عکس دم دستتان نیست؟">
             <p className="-mt-2 text-label font-normal text-text-muted">با یکی از این اتاق‌ها امتحان کنید.</p>
-            <div data-coach="home-samples"><SampleRail samples={samples} onPicked={() => go('/taste')} /></div>
+            <div data-coach="home-samples"><SampleRail samples={samples} onPicked={(s) => go(s.size ? '/studio' : '/taste')} /></div>
           </Section>
 
           <Section title="چطور کار می‌کند؟" action={<button type="button" onClick={() => setIntro(true)} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-label font-semibold text-brand-green hover:underline"><PlayCircle className="size-4" aria-hidden /> راهنمای کوتاه</button>}>

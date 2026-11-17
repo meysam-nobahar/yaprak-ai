@@ -6,7 +6,7 @@ import type { SampleRoom } from '@/types/journey'
 import { cn } from '@/lib/utils'
 
 /** Ready-made rooms to try without a photo: a swipe rail on a phone, three large tiles on a wide screen. */
-export function SampleRail({ samples, onPicked }: { samples: SampleRoom[] | null; onPicked?: () => void }) {
+export function SampleRail({ samples, onPicked }: { samples: SampleRoom[] | null; onPicked?: (sample: SampleRoom) => void }) {
   const photo = useProjectStore((s) => s.photo)
   const setPhoto = useProjectStore((s) => s.setPhoto)
 
@@ -24,8 +24,9 @@ export function SampleRail({ samples, onPicked }: { samples: SampleRoom[] | null
                 onClick={(e) => {
                   setPhoto({ url: s.image, label: s.title, isSample: true }, s.title)
                   useProjectStore.getState().setPhotoCheck(null)
+                  if (s.size) useProjectStore.getState().patchProfile({ dimensions: s.size })
                   popOnce(e.currentTarget)
-                  onPicked?.()
+                  onPicked?.(s)
                 }}
                 className={cn('press group relative aspect-[4/5] w-[44%] shrink-0 snap-start cursor-pointer overflow-hidden rounded-2xl bg-surface-soft text-start shadow-raised sm:w-auto', selected && 'ring-2 ring-brand-green ring-offset-2 ring-offset-canvas')}
               >

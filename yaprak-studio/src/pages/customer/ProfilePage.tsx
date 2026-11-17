@@ -55,7 +55,6 @@ export function ProfilePage() {
   const photoCheck = useProjectStore((s) => s.photoCheck)
   const [categories, setCategories] = useState<ShopCategory[]>([])
   const [more, setMore] = useState(false)
-  const [tried, setTried] = useState(false)
 
   useEffect(() => {
     catalogService.getCategories().then(setCategories).catch(() => setCategories([]))
@@ -74,7 +73,6 @@ export function ProfilePage() {
   const hint = photoCheck?.hints[0]
 
   const next = () => {
-    if (!sized) return setTried(true)
     go('/studio')
   }
 
@@ -101,7 +99,8 @@ export function ProfilePage() {
           </header>
 
           <section data-anim="block" aria-label="ابعاد اتاق" className="flex flex-col gap-3">
-            <RoomSizer value={profile.dimensions} onChange={(dimensions) => { setTried(false); patch({ dimensions }) }} />
+            <RoomSizer value={profile.dimensions} onChange={(dimensions) => patch({ dimensions })} />
+            {!sized && <button type="button" onClick={() => go('/studio')} className="press min-h-11 cursor-pointer self-center px-4 text-label font-semibold text-text-secondary underline-offset-4 hover:text-text-primary hover:underline">نمی‌دانم؛ بعداً می‌گویم</button>}
           </section>
 
           <button
@@ -120,7 +119,6 @@ export function ProfilePage() {
 
           <ActionBar>
             {/* the message sits right above the button, never hidden under it */}
-            {tried && !sized && <p role="alert" className="rise-in mb-2 flex items-center justify-center gap-2 rounded-full bg-surface px-3 py-2 text-label font-semibold text-warning-strong shadow-raised"><TriangleAlert className="size-4" aria-hidden /> یکی از اندازه‌ها را بزنید یا طول و عرض را بنویسید.</p>}
             <Button data-coach="taste-next" size="lg" className="w-full" onClick={next}>
               دیدن مبل‌های مناسب اتاقم <ArrowLeft aria-hidden />
             </Button>

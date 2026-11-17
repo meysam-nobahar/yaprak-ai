@@ -8,6 +8,8 @@ export interface SampleRoom {
   title: string
   subtitle: string
   image: string
+  /** The room's real size in metres: a customer who picks it is not asked. */
+  size?: { length: number; width: number }
 }
 
 export interface ProjectSummary {
