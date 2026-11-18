@@ -4,9 +4,8 @@ import { ArrowRight, Check, MessageSquareText, Pencil, ShieldCheck, TriangleAler
 import { toast } from 'sonner'
 import { Link } from 'react-router-dom'
 import { Logo } from '@/components/Common/Logo'
-import { JalaliDateField, PlaceFields } from '@/components/Customer/ProfileFields'
+import { JalaliDateField } from '@/components/Customer/ProfileFields'
 import { completeJalali } from '@/lib/jalali'
-import type { Place } from '@/components/Customer/ProfileFields'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -19,7 +18,7 @@ import { cn } from '@/lib/utils'
 import { formatPhoneFa, toEn, toFa } from '@/utils/format'
 
 type Mode = 'signup' | 'login'
-type FieldKey = 'name' | 'mobile' | 'city' | 'birth' | 'code' | 'form' | 'terms'
+type FieldKey = 'name' | 'mobile' | 'birth' | 'code' | 'form' | 'terms'
 type Errors = Partial<Record<FieldKey, string>>
 
 const MOBILE = /^(\+98|0098|98|0)?9\d{9}$/
@@ -93,7 +92,6 @@ function AuthBody() {
   const [step, setStep] = useState<'form' | 'code'>('form')
   const [name, setName] = useState('')
   const [mobile, setMobile] = useState('')
-  const [place, setPlace] = useState<Place>({ province: '', city: '', address: '' })
   const [birth, setBirth] = useState('')
   const [terms, setTerms] = useState(false)
   const [code, setCode] = useState('')
@@ -127,7 +125,6 @@ function AuthBody() {
     if (!MOBILE.test(m)) e.mobile = 'شمارهٔ موبایل را درست وارد کنید (مثل ۰۹۱۲۳۴۵۶۷۸۹).'
     if (mode === 'signup') {
       if (name.trim().length < 2) e.name = 'نام را کامل بنویسید.'
-      if (place.city.trim().length < 2) e.city = 'شهر خود را انتخاب کنید.'
       if (cfg.askAge) {
         const full = completeJalali(birth)
         const partial = birth.replace(/\//g, '') !== '' && !full
@@ -152,9 +149,6 @@ function AuthBody() {
           ? {
               name: name.trim(),
               acceptTerms: terms,
-              city: place.city.trim(),
-              ...(place.province ? { province: place.province } : {}),
-              ...(place.address.trim() ? { address: place.address.trim() } : {}),
               ...(cfg.askAge && birthDate ? { birthDate } : {}),
             }
           : {}),
@@ -184,7 +178,7 @@ function AuthBody() {
     } finally {
       setPending(false)
     }
-  }, [birth, cfg.askAge, cfg.otpLength, cfg.resendSeconds, mobile, mode, name, place, terms])
+  }, [birth, cfg.askAge, cfg.otpLength, cfg.resendSeconds, mobile, mode, name, terms])
 
   const submitForm = (e: FormEvent) => {
     e.preventDefault()
@@ -273,11 +267,8 @@ function AuthBody() {
 
             {mode === 'signup' && (
               <>
-                <div className="flex flex-col gap-3 border-t border-border-soft pt-5">
-                  <p className="text-body font-bold">کجا زندگی می‌کنید؟</p>
-                  <PlaceFields value={place} onChange={setPlace} cityError={errors.city} />
-                </div>
-                {cfg.askAge && (
+                {/* place and birth date are asked on the account page; the birth date only when the team requires an age */}
+                {cfg.askAge && cfg.ageRequired && (
                   <div className="border-t border-border-soft pt-5">
                     <JalaliDateField value={birth} onChange={setBirth} optional={!cfg.ageRequired} error={errors.birth} />
                   </div>

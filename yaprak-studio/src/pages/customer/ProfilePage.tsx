@@ -33,8 +33,8 @@ const STYLES: { value: StyleKey; label: string; hint: string; image: string }[] 
   { value: 'minimal', label: 'مینیمال', hint: 'ساده و آرام', image: '/images/start/hero-4-sm.webp' },
   { value: 'classic', label: 'کلاسیک', hint: 'پرجزئیات و رسمی', image: '/images/start/hero-3-sm.webp' },
   { value: 'scandinavian', label: 'اسکاندیناوی', hint: 'روشن و گرم', image: '/images/start/hero-2-sm.webp' },
-  { value: 'japandi', label: 'ژاپندی', hint: 'طبیعی و کم‌حرف', image: '/images/start/mood-lounger.webp' },
-  { value: 'rustic', label: 'روستیک', hint: 'خودمانی و چوبی', image: '/images/start/statement.webp' },
+  { value: 'japandi', label: 'ژاپنی‌مینیمال', hint: 'طبیعی و کم‌حرف', image: '/images/start/mood-lounger.webp' },
+  { value: 'rustic', label: 'روستایی', hint: 'خودمانی و چوبی', image: '/images/start/statement.webp' },
 ]
 
 const LIGHT_LEVELS: { value: RoomProfile['naturalLight']; label: string }[] = [
@@ -55,7 +55,6 @@ export function ProfilePage() {
   const photoCheck = useProjectStore((s) => s.photoCheck)
   const [categories, setCategories] = useState<ShopCategory[]>([])
   const [more, setMore] = useState(false)
-  const [tried, setTried] = useState(false)
 
   useEffect(() => {
     catalogService.getCategories().then(setCategories).catch(() => setCategories([]))
@@ -74,7 +73,6 @@ export function ProfilePage() {
   const hint = photoCheck?.hints[0]
 
   const next = () => {
-    if (!sized) return setTried(true)
     go('/studio')
   }
 
@@ -101,8 +99,8 @@ export function ProfilePage() {
           </header>
 
           <section data-anim="block" aria-label="ابعاد اتاق" className="flex flex-col gap-3">
-            <RoomSizer value={profile.dimensions} onChange={(dimensions) => { setTried(false); patch({ dimensions }) }} />
-            {tried && !sized && <p role="alert" className="rise-in flex items-center gap-2 px-1 text-label font-semibold text-warning-strong"><TriangleAlert className="size-4" aria-hidden /> یکی از اندازه‌ها را بزنید یا طول و عرض را بنویسید.</p>}
+            <RoomSizer value={profile.dimensions} onChange={(dimensions) => patch({ dimensions })} />
+            {!sized && <button type="button" onClick={() => go('/studio')} className="press min-h-11 cursor-pointer self-center px-4 text-label font-semibold text-text-secondary underline-offset-4 hover:text-text-primary hover:underline">نمی‌دانم؛ بعداً می‌گویم</button>}
           </section>
 
           <button
@@ -120,6 +118,7 @@ export function ProfilePage() {
           </button>
 
           <ActionBar>
+            {/* the message sits right above the button, never hidden under it */}
             <Button data-coach="taste-next" size="lg" className="w-full" onClick={next}>
               دیدن مبل‌های مناسب اتاقم <ArrowLeft aria-hidden />
             </Button>
@@ -209,7 +208,7 @@ export function ProfilePage() {
             </div>
           </div>
 
-          <Button size="lg" onClick={() => setMore(false)}>تأیید</Button>
+          <Button size="lg" onClick={() => setMore(false)}>ذخیره</Button>
         </DialogContent>
       </Dialog>
     </CustomerShell>

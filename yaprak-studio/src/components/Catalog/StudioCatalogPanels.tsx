@@ -158,7 +158,7 @@ export function StudioFabricPanel({ fabrics, pool, collections, selectedId, prof
         <Summary
           image={<span className="size-16 shrink-0 rounded-xl border border-border-soft" style={fabricSwatchStyle(selected)} aria-hidden />}
           title={selected.name}
-          meta={`کد ${selected.code}${collections.find((c) => c.id === selected.collectionId) ? ` · کلکسیون ${collections.find((c) => c.id === selected.collectionId)?.name}` : ''}`}
+          meta={`کد ${toFa(selected.code)}${collections.find((c) => c.id === selected.collectionId) ? ` · کلکسیون ${collections.find((c) => c.id === selected.collectionId)?.name}` : ''}`}
         />
       )}
 

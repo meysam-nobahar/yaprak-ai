@@ -93,7 +93,7 @@ export const useProjectStore = create<ProjectState>()(persist((set, get) => ({
 }))
 
 /** The optional questions asked after the first preview; each one makes the suggestions more personal. */
-export const REFINE_KEYS = ['household', 'uses', 'colors', 'budget', 'replaces'] as const
+export const REFINE_KEYS = ['household', 'uses', 'colors', 'replaces'] as const
 export type RefineKey = (typeof REFINE_KEYS)[number]
 
 export function refineState(p: ProfileDraft): Record<RefineKey, boolean> {
@@ -101,7 +101,6 @@ export function refineState(p: ProfileDraft): Record<RefineKey, boolean> {
     household: Boolean(p.householdAnswered || p.hasPet || p.hasChild),
     uses: p.sofaUses.length > 0,
     colors: p.colorPreferences.length > 0 || p.dislikedColors.length > 0,
-    budget: Boolean(p.budget),
     replaces: Boolean(p.replacesOld),
   }
 }

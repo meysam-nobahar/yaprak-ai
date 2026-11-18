@@ -25,7 +25,7 @@ import type { SampleRoom } from '@/types/journey'
 const STEPS = [
   { icon: Camera, title: 'از اتاقتان عکس بگیرید', text: 'از همان گوشه‌ای که بیشتر می‌نشینید؛ با نور روز، بهتر هم می‌شود.' },
   { icon: Sofa, title: 'مبل و پارچه را انتخاب کنید', text: 'از مدل‌ها و پارچه‌های واقعی گالری، به اندازهٔ اتاق شما.' },
-  { icon: Layers, title: 'خانه‌تان را بچینید', text: 'مبل تک، پاف یا جلومبلی را اضافه کنید و جایش را روی عکس نشان دهید.' },
+  { icon: Layers, title: 'خانه‌تان را بچینید', text: 'مبل دیگری را اضافه کنید و جایش را روی عکس نشان دهید.' },
 ]
 
 function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
@@ -151,7 +151,7 @@ export function UploadRoomPage() {
 
           <Section title="عکس دم دستتان نیست؟">
             <p className="-mt-2 text-label font-normal text-text-muted">با یکی از این اتاق‌ها امتحان کنید.</p>
-            <div data-coach="home-samples"><SampleRail samples={samples} onPicked={() => go('/taste')} /></div>
+            <div data-coach="home-samples"><SampleRail samples={samples} onPicked={(s) => go(s.size ? '/studio' : '/taste')} /></div>
           </Section>
 
           <Section title="چطور کار می‌کند؟" action={<button type="button" onClick={() => setIntro(true)} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-label font-semibold text-brand-green hover:underline"><PlayCircle className="size-4" aria-hidden /> راهنمای کوتاه</button>}>
@@ -198,6 +198,7 @@ export function UploadRoomPage() {
       {intro && <Onboarding onDone={() => setIntro(false)} />}
       <Coach
         id="home"
+        auto={false}
         enabled={!intro}
         steps={photo ? [
           { target: 'home-continue', title: 'ادامه بدهید', text: 'عکس اتاقتان آماده است. این دکمه شما را به قدم بعدی می‌برد.', gesture: 'tap', interactive: true, advanceOnClick: true },

@@ -36,6 +36,8 @@ interface CoachProps {
   enabled?: boolean
   /** How long the screen settles before the guide opens. */
   delay?: number
+  /** Opens by itself on the first visit (default); off = only the help button opens it. */
+  auto?: boolean
 }
 
 interface Box { top: number; left: number; width: number; height: number; radius: number }
@@ -72,7 +74,7 @@ function measure(el: HTMLElement): Box {
  * interactive step the customer does it for real on that element: doing it moves the guide on. The spotlight follows its
  * target through scrolling and layout changes, steps aside while a sheet is open, and can always be skipped.
  */
-export function Coach({ id, steps, enabled = true, delay = 700 }: CoachProps) {
+export function Coach({ id, steps, enabled = true, delay = 700, auto = true }: CoachProps) {
   const [index, setIndex] = useState<number | null>(null)
   const [box, setBox] = useState<Box | null>(null)
   const [paused, setPaused] = useState(false)
@@ -109,13 +111,13 @@ export function Coach({ id, steps, enabled = true, delay = 700 }: CoachProps) {
 
   // opens by itself on the first visit, and whenever the help button asks
   useEffect(() => {
-    if (!enabled || coachSeen(id)) return
+    if (!enabled || !auto || coachSeen(id)) return
     const timer = window.setTimeout(() => {
       rememberCoach(id)
       setIndex(0)
     }, delay)
     return () => window.clearTimeout(timer)
-  }, [enabled, id, delay])
+  }, [enabled, auto, id, delay])
 
   useEffect(() => {
     if (!enabled) return

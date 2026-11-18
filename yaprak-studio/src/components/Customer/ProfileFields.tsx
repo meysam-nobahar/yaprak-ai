@@ -69,7 +69,7 @@ export function JalaliDateField({ value, onChange, label = 'تاریخ تولد'
   const id = useId()
   const thisYear = useMemo(() => jalaliOf().jy, [])
   const [y, m, d] = value ? value.split('/') : ['', '', '']
-  const years = useMemo(() => Array.from({ length: thisYear - 1300 + 1 }, (_, i) => thisYear - i), [thisYear])
+  const years = useMemo(() => Array.from({ length: thisYear - 15 - 1300 + 1 }, (_, i) => thisYear - 15 - i), [thisYear])
   const days = y && m ? jalaliMonthLength(Number(y), Number(m)) : 31
   // keep partial choices: the value is only complete when all three are picked
   const set = (ny: string, nm: string, nd: string) => {

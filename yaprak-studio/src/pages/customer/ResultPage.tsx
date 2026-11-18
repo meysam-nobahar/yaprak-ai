@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
-import { Download, FolderOpen, Headset, Layers, MessageCircle, Maximize2, Plus, Share2, SlidersHorizontal, Wand2 } from 'lucide-react'
+import { CalendarCheck, Download, FolderOpen, Headset, Layers, MessageCircle, Maximize2, Plus, Share2, SlidersHorizontal, Wand2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { ActionBar } from '@/components/Layout/ActionBar'
@@ -23,6 +23,7 @@ import { Card } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { chatService } from '@/services/chat.service'
 import { useChatDock } from '@/store/chatDock.store'
+import { useCustomerStore } from '@/store/customer.store'
 import { API_ENABLED } from '@/lib/api'
 import { useGenerate } from '@/hooks/useGenerate'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
@@ -60,10 +61,14 @@ export function ResultPage() {
   const [compareWith, setCompareWith] = useState<CompareWith>('previous')
   const [fullscreen, setFullscreen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const guestToken = useCustomerStore((s) => s.token)
   const [consulting, setConsulting] = useState(false)
   const [consulted, setConsulted] = useState(false)
   const [orderOpen, setOrderOpen] = useState(false)
   const [bookingOpen, setBookingOpen] = useState(false)
+  // the next step towards buying, offered once on a phone after the first picture
+  const [nextHidden, setNextHidden] = useState(() => { try { return localStorage.getItem('yaprak-next-card') === '1' } catch { return false } })
+  const hideNext = () => { setNextHidden(true); try { localStorage.setItem('yaprak-next-card', '1') } catch { /* private mode */ } }
   const [personalizeOpen, setPersonalizeOpen] = useState(false)
   const [measured, setMeasured] = useState(16 / 10)
   const [categories, setCategories] = useState<ShopCategory[]>([])
@@ -114,8 +119,9 @@ export function ResultPage() {
     setActive(result.versionNumber)
     // After an edit the useful picture is "what changed": new version against the one before it.
     setCompareWith('previous')
-    setCompareOn(true)
-    toast.success(`نسخهٔ ${toFa(result.versionNumber)} آماده شد`, { description: 'با کشیدن خط وسط تصویر، با نسخهٔ قبلی مقایسه کنید.' })
+    // the first picture is shown whole; after an edit the useful view is what changed
+    setCompareOn(result.versionNumber > 1)
+    toast.success(`نسخهٔ ${toFa(result.versionNumber)} آماده شد`, { duration: 2500 })
   })
 
   // Match the frame to the picture so nothing is cropped on either side of the comparison.
@@ -209,7 +215,7 @@ export function ResultPage() {
     setConsulting(false)
     setOrderOpen(false)
     setConsulted(true)
-    toast.success('درخواست مشاوره ثبت شد', { description: API_ENABLED ? 'پاسخ کارشناس را در گفتگو می‌بینید.' : 'مشاور یاپراک به‌زودی با شما تماس می‌گیرد.' })
+    toast.success('درخواست مشاوره ثبت شد', { description: !useCustomerStore.getState().token ? 'کارشناس یاپراک با شمارهٔ شما تماس می‌گیرد.' : API_ENABLED ? 'پاسخ کارشناس را در گفتگو می‌بینید.' : 'مشاور یاپراک به‌زودی با شما تماس می‌گیرد.' })
     if (API_ENABLED) useChatDock.getState().setOpen(true)
   }
 
@@ -225,8 +231,13 @@ export function ResultPage() {
       if (e instanceof Error && e.name === 'AbortError') return
     }
     const link = new URL(current.imageUrl, window.location.href).href
-    window.open(`https://wa.me/?text=${encodeURIComponent(`${text}
-${link}`)}`, '_blank', 'noopener')
+    const whatsapp = () => window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${link}`)}`, '_blank', 'noopener')
+    try {
+      await navigator.clipboard.writeText(link)
+      toast.success('پیوند تصویر کپی شد', { action: { label: 'واتس‌اپ', onClick: whatsapp } })
+    } catch {
+      whatsapp()
+    }
   }
 
   const profile = useProjectStore((s) => s.profile)
@@ -239,9 +250,9 @@ ${link}`)}`, '_blank', 'noopener')
   const actionTiles = current && (
     <>
       <Button variant="ghost" className={tile} onClick={save} disabled={saving}>{round(<FolderOpen aria-hidden />)} {saving ? 'ذخیره…' : 'ذخیره'}</Button>
-      <Button variant="ghost" className={tile} onClick={share}>{round(<Share2 aria-hidden />)} ارسال</Button>
+      <Button variant="ghost" className={tile} onClick={share}>{round(<Share2 aria-hidden />)} اشتراک</Button>
       <Button variant="ghost" className={tile} asChild><a href={current.imageUrl} download={`yaprak-v${current.versionNumber}.jpg`}>{round(<Download aria-hidden />)} دانلود</a></Button>
-      <Button variant="ghost" className={tile} onClick={() => setOrderOpen(true)} disabled={consulting || consulted}>{round(<Headset aria-hidden />)} {consulted ? 'ثبت شد' : 'مشاوره'}</Button>
+      <Button variant="ghost" className={tile} onClick={() => setOrderOpen(true)} disabled={consulting || consulted}>{round(<Headset aria-hidden />)} {consulted ? 'درخواست ثبت شد' : 'مشاوره'}</Button>
     </>
   )
 
@@ -250,7 +261,7 @@ ${link}`)}`, '_blank', 'noopener')
   const showCompare = compareOn
   // the saved size gives the frame its final shape at once; older versions without it fall back to measuring
   // a phone keeps the picture tall enough to be the main thing on screen; the whole of a wide picture is one tap away
-  const ratio = Math.min(isDesktop ? 2.2 : 1.05, Math.max(0.8, current.width && current.height ? current.width / current.height : measured))
+  const ratio = Math.min(2.2, Math.max(0.6, current.width && current.height ? current.width / current.height : measured))
   const frameStyle = { aspectRatio: String(ratio) }
 
   return (
@@ -260,9 +271,9 @@ ${link}`)}`, '_blank', 'noopener')
           {/* on a phone the picture stays where it is while everything else slides up over it */}
           <div ref={stage} key={current.versionNumber} className="room-stage sticky top-0 z-0 overflow-hidden bg-ink lg:relative lg:top-auto lg:rounded-2xl lg:shadow-media lg:ring-1 lg:ring-border-soft">
             {showCompare ? (
-              <CompareSlider data-reveal="img" before={beforeUrl} after={current.imageUrl} beforeLabel={beforeLabel} afterLabel={afterLabel} afterAlt="نتیجهٔ ساخته‌شده" labelClassName="top-[calc(4rem+env(safe-area-inset-top))] lg:top-3" className="max-h-[66dvh] short:max-h-[88dvh] lg:max-h-[72dvh]" style={frameStyle} />
+              <CompareSlider data-reveal="img" before={beforeUrl} after={current.imageUrl} beforeLabel={beforeLabel} afterLabel={afterLabel} afterAlt="نتیجهٔ ساخته‌شده" fit="contain" labelClassName="top-[calc(4rem+env(safe-area-inset-top))] lg:top-3" className="max-h-[66dvh] short:max-h-[88dvh] lg:max-h-[72dvh]" style={frameStyle} />
             ) : (
-              <img data-reveal="img" src={current.imageUrl} alt={`${product?.name ?? 'مبل'} در اتاق شما`} onClick={() => setFullscreen(true)} className="max-h-[66dvh] w-full cursor-zoom-in object-cover short:max-h-[88dvh] lg:max-h-[72dvh]" style={frameStyle} />
+              <img data-reveal="img" src={current.imageUrl} alt={`${product?.name ?? 'مبل'} در اتاق شما`} onClick={() => setFullscreen(true)} className="max-h-[66dvh] w-full cursor-zoom-in object-contain short:max-h-[88dvh] lg:max-h-[72dvh]" style={frameStyle} />
             )}
             <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent lg:hidden" />
 
@@ -291,7 +302,7 @@ ${link}`)}`, '_blank', 'noopener')
               <div className="flex min-w-0 flex-col gap-1">
                 <h1 className="text-h1">
                   {scene.length > 1 ? (
-                    <>{pieceName(scene[0])} <span className="font-semibold text-text-secondary">و {toFa(scene.length - 1)} قطعهٔ دیگر</span></>
+                    <>{pieceName(scene[0])} <span className="font-semibold text-text-secondary">{scene.length === 2 ? `و ${pieceName(scene[1])}` : `، ${pieceName(scene[1])} و ${toFa(scene.length - 2)} قطعهٔ دیگر`}</span></>
                   ) : (
                     <>{main ? pieceName(main) : productName(current)} <span className="font-semibold text-text-secondary">با پارچهٔ {(main && pieceFabric(main)) ?? fabricName(current)}</span></>
                   )}
@@ -300,8 +311,9 @@ ${link}`)}`, '_blank', 'noopener')
                 <p className="min-h-[1.6em] text-caption text-text-muted">
                   {/* what the customer can use (seats and size, the fabric code they can ask for in the showroom), not the internal SKU */}
                   {product && [product.seats, formatSize(product, 'wd') && `${formatSize(product, 'wd')} سانتی‌متر`].filter(Boolean).join(' · ')}
-                  {fabric && <>{product && (product.seats || formatSize(product, 'wd')) ? ' · ' : ''}کد پارچه <bdi dir="ltr">{fabric.code}</bdi></>}
+                  {fabric && <>{product && (product.seats || formatSize(product, 'wd')) ? ' · ' : ''}کد پارچه {toFa(fabric.code)}</>}
                 </p>
+                <p className="text-caption text-text-muted">تصویر شبیه‌سازی است؛ رنگ و بافت واقعی پارچه را در شوروم ببینید.</p>
               </div>
               {ordered.length > 1 && <span className="mt-1 inline-flex h-8 shrink-0 items-center rounded-full bg-black/[0.05] px-3 text-caption font-bold">نسخهٔ {toFa(current.versionNumber)} از {toFa(ordered.length)}</span>}
             </header>
@@ -310,6 +322,22 @@ ${link}`)}`, '_blank', 'noopener')
             <div data-anim="block" data-coach="result-actions" className="grid grid-cols-4 gap-2 lg:hidden">
               {actionTiles}
             </div>
+
+            {!nextHidden && !consulted && (
+              <section data-anim="block" aria-label="قدم بعدی" className="rise-in flex flex-col gap-3 rounded-2xl bg-surface p-4 shadow-raised lg:hidden">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-col gap-0.5">
+                    <h2 className="text-body-lg font-bold">این چیدمان را پسندیدید؟</h2>
+                    <p className="text-caption text-text-muted">کارشناس یاپراک کمک می‌کند تصمیم بگیرید.</p>
+                  </div>
+                  <button type="button" onClick={hideNext} aria-label="بستن" className="press flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-muted hover:bg-black/[0.05]"><X className="size-4" aria-hidden /></button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="lg" className="flex-1" onClick={() => setOrderOpen(true)}><Headset aria-hidden /> هماهنگی با کارشناس</Button>
+                  {API_ENABLED && <Button size="lg" variant="outline" className="flex-1" onClick={() => setBookingOpen(true)}><CalendarCheck aria-hidden /> رزرو بازدید از شوروم</Button>}
+                </div>
+              </section>
+            )}
 
             {canStep && (
               <ScenePanel pieces={scene} products={products} fabrics={fabrics} busy={building} onFabric={openFabric} onRemove={(piece) => step({ action: 'remove', piece, productId: scene[piece].productId })} onEdit={(instruction) => step({ action: 'edit', instruction })} />
@@ -353,7 +381,7 @@ ${link}`)}`, '_blank', 'noopener')
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <h2 className="text-body-lg font-bold sm:text-h3">مبل‌های دیگری که به شما می‌آید</h2>
                   <button type="button" onClick={() => setPersonalizeOpen(true)} className="press flex min-h-11 cursor-pointer items-center gap-2 text-caption font-semibold text-brand-green">
-                    <SlidersHorizontal className="size-3.5" aria-hidden /> دقیق‌تر کنید <span className="text-text-muted">{toFa(countRefined(profile))} از {toFa(REFINE_KEYS.length)}</span>
+                    <SlidersHorizontal className="size-3.5" aria-hidden /> پیشنهاد دقیق‌تر <span className="text-text-muted">{toFa(REFINE_KEYS.length - countRefined(profile))} پرسش کوتاه</span>
                   </button>
                 </div>
                 <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 scrollbar-none sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
@@ -363,10 +391,10 @@ ${link}`)}`, '_blank', 'noopener')
                       <div className="flex flex-1 flex-col gap-2.5 p-2.5">
                         <div className="flex flex-col gap-0.5">
                           <p className="text-body font-bold">{a.name}</p>
-                          <p className="line-clamp-2 text-caption leading-relaxed text-text-muted">{reasons[0] ?? 'از انتخاب‌های گالری یاپراک'}</p>
+                          <p className="line-clamp-2 text-caption leading-relaxed text-text-muted">{reasons.length > 0 ? 'هم‌سبک انتخاب شما' : 'از انتخاب‌های گالری یاپراک'}</p>
                         </div>
                         <Button variant="secondary" size="sm" className="mt-auto" disabled={building || !fabricId} onClick={() => fabricId && refine({ productId: a.id, fabricId, notes: current.notes })}>
-                          <Wand2 data-icon="inline-start" aria-hidden /> امتحان کنید
+                          <Wand2 data-icon="inline-start" aria-hidden /> دیدن در اتاق من
                         </Button>
                       </div>
                     </div>
@@ -384,7 +412,7 @@ ${link}`)}`, '_blank', 'noopener')
             <div className="flex items-center gap-3">
               <span className="size-12 shrink-0 rounded-xl shadow-[0_0_0_1px_var(--color-border-soft)]" style={fabric ? fabricSwatchStyle(fabric) : { backgroundColor: current.fabricHex }} aria-hidden />
               <div className="flex min-w-0 flex-col">
-                <h2 className="truncate text-body-lg font-bold">{main ? pieceName(main) : productName(current)}{scene.length > 1 && <span className="font-semibold text-text-secondary"> و {toFa(scene.length - 1)} قطعهٔ دیگر</span>}</h2>
+                <h2 className="truncate text-body-lg font-bold">{main ? pieceName(main) : productName(current)}{scene.length > 1 && <span className="font-semibold text-text-secondary">{scene.length === 2 ? ` و ${pieceName(scene[1])}` : `، ${pieceName(scene[1])} و ${toFa(scene.length - 2)} قطعهٔ دیگر`}</span>}</h2>
                 <p className="truncate text-label text-text-secondary">پارچهٔ {(main && pieceFabric(main)) ?? fabricName(current)}</p>
               </div>
             </div>
@@ -427,11 +455,11 @@ ${link}`)}`, '_blank', 'noopener')
         steps={[
           { target: 'result-compare', title: 'قبل و بعد را ببینید', text: 'این دکمه را بزنید، بعد خط وسط تصویر را با انگشت بکشید.', gesture: 'tap', interactive: true, done: compareOn },
           { target: 'result-actions', title: 'نگه دارید و بفرستید', text: 'تصویر را ذخیره کنید، برای خانواده بفرستید یا از کارشناس یاپراک مشاوره بگیرید.' },
-          { target: 'result-add', title: 'خانه‌تان را کامل کنید', text: 'مبل تک، پاف یا جلومبلی را اضافه کنید و جایش را روی عکس نشان بدهید.', gesture: 'tap', interactive: true, advanceOnClick: true },
+          { target: 'result-add', title: 'خانه‌تان را کامل کنید', text: 'مبل دیگری را اضافه کنید و جایش را روی عکس نشان بدهید.', gesture: 'tap', interactive: true, advanceOnClick: true },
         ]}
       />
       <BookingDialog open={bookingOpen} onOpenChange={setBookingOpen} />
-      <OrderDetailsDialog open={orderOpen} onOpenChange={setOrderOpen} busy={consulting} sofa={scene.length > 1 ? scene.map(pieceName).join('، ') : product?.name} fabric={scene.length > 1 ? scene.map((p) => pieceFabric(p)).filter(Boolean).join('، ') : fabric?.name} onSubmit={(brief) => void requestConsult(brief)} />
+      <OrderDetailsDialog guest={!guestToken} open={orderOpen} onOpenChange={setOrderOpen} busy={consulting} sofa={scene.length > 1 ? scene.map(pieceName).join('، ') : product?.name} fabric={scene.length > 1 ? scene.map((p) => pieceFabric(p)).filter(Boolean).join('، ') : fabric?.name} onSubmit={(brief) => void requestConsult(brief)} />
       <ProfileRefine open={personalizeOpen} onOpenChange={setPersonalizeOpen} />
       <GenerationOverlay open={building} progress={progress} roomUrl={current.imageUrl} product={products?.find((p) => p.id === (stepProductId ?? useProjectStore.getState().productId))} fabric={fabrics?.find((f) => f.id === (picker ? draft.fabricId : useProjectStore.getState().fabricId))} label={`نسخهٔ ${toFa(versionCount + 1)}`} />
       {placing && (
@@ -464,7 +492,8 @@ ${link}`)}`, '_blank', 'noopener')
           fabricId={draft.fabricId}
           onSelectProduct={pickProduct}
           onSelectFabric={(fabricId) => setDraft((d) => ({ ...d, fabricId }))}
-          primaryLabel={picker.mode === 'add' ? 'بعدی: جایش روی عکس' : picker.mode === 'fabric' ? 'تغییر پارچه' : draft.productId !== current.productId || draft.fabricId !== current.fabricId ? 'ساخت تصویر تازه' : 'بستن'}
+          primaryDisabled={picker.mode === 'fabric' && draft.fabricId === scene[picker.piece]?.fabricId}
+          primaryLabel={picker.mode === 'add' ? 'بعدی: جایش روی عکس' : picker.mode === 'fabric' ? (draft.fabricId === scene[picker.piece]?.fabricId ? 'پارچهٔ دیگری انتخاب کنید' : 'تغییر پارچه') : draft.productId !== current.productId || draft.fabricId !== current.fabricId ? 'ساخت تصویر تازه' : 'بستن'}
           onPrimary={confirmPicker}
         />
       )}

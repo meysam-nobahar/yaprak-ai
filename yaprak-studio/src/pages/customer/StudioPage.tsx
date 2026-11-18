@@ -23,6 +23,8 @@ import type { BrowseTab } from '@/components/Catalog/useCatalogBrowse'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { RoomSizer } from '@/components/Customer/RoomSizer'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { catalogService } from '@/services/catalog.service'
 import { projectService } from '@/services/project.service'
@@ -56,6 +58,7 @@ export function StudioPage() {
   const [browseCollection, setBrowseCollection] = useState<string | undefined>()
   const browse = useCatalogBrowse()
   const [zoom, setZoom] = useState(false)
+  const [sizing, setSizing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [panel, setPanel] = useState<Panel>('sofa')
   /** Where the customer put the sofa (optional; without it the designer places it). */
@@ -129,6 +132,10 @@ export function StudioPage() {
           </ToggleGroup>
         </div>
       )}
+      <button type="button" onClick={() => setSizing(true)} className="press flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2.5 text-start">
+        <span className="text-label font-bold">اندازهٔ اتاق</span>
+        <span className="text-caption text-text-muted">{profile.dimensions.length > 0 && profile.dimensions.width > 0 ? `${toFa(profile.dimensions.length)} × ${toFa(profile.dimensions.width)} متر · تغییر` : 'ننوشته‌اید · نوشتن'}</span>
+      </button>
       <label htmlFor="studio-keep" className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2.5">
         <span className="flex min-w-0 flex-col">
           <span className="text-label font-bold">مبل‌های فعلی اتاق برداشته شوند</span>
@@ -160,8 +167,8 @@ export function StudioPage() {
   )
 
   const clearSpot = spot && (
-    <button type="button" onClick={() => { hapticTick(); setSpot(undefined) }} aria-label="پاک کردن جای انتخاب‌شده" className="glass-dark press rise-in absolute bottom-3 start-3 z-10 flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full pe-4 ps-3 text-caption font-semibold text-white max-md:bottom-8 short:bottom-3!">
-      <X className="size-4" aria-hidden /> جای خودکار
+    <button type="button" onClick={() => { hapticTick(); setSpot(undefined) }} aria-label="برگرداندن به جای پیشنهادی" className="glass-dark press rise-in absolute bottom-3 start-3 z-10 flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full pe-4 ps-3 text-caption font-semibold text-white max-md:bottom-8 short:bottom-3!">
+      <X className="size-4" aria-hidden /> جای پیشنهادی
     </button>
   )
 
@@ -202,6 +209,14 @@ export function StudioPage() {
         ]}
       />
       <GenerationOverlay open={building} progress={progress} roomUrl={roomImage} product={product} fabric={fabric} />
+      <Dialog open={sizing} onOpenChange={setSizing}>
+        <DialogContent dir="rtl" lang="fa" className="gap-4 sm:max-w-lg">
+          <DialogTitle className="text-h3 font-bold">اندازهٔ اتاق</DialogTitle>
+          <DialogDescription className="text-label text-text-muted">تا مبل‌هایی پیشنهاد بدهیم که درست جا می‌شوند.</DialogDescription>
+          <RoomSizer value={profile.dimensions} onChange={(dimensions) => useProjectStore.getState().patchProfile({ dimensions })} />
+          <Button size="lg" onClick={() => setSizing(false)}>ذخیره</Button>
+        </DialogContent>
+      </Dialog>
       <PhotoViewer open={zoom} onClose={() => setZoom(false)} src={roomImage} alt="عکس اتاق شما" title="عکس اتاق" />
       {browse.tab && (
         <CatalogBrowser

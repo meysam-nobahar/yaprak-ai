@@ -46,6 +46,12 @@ describe('sign-up and sign-in with a verification code', () => {
     expect(db.customers.list()).toHaveLength(0)
   })
 
+  it('signs up with only a name and a mobile number: the city is asked later, on the account page', async () => {
+    const { app } = await makeApp()
+    const res = await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, mobile: '09123456789', name: 'سارا', age: 24 })
+    expect(res.statusCode).toBe(200)
+  })
+
   it('lets an existing customer sign in with the phone only', async () => {
     const { app, sms } = await makeApp()
     await signUp(app, sms as MockSms)
@@ -67,8 +73,7 @@ describe('sign-up and sign-in with a verification code', () => {
     expect(resend.json().error.code).toBe('OTP_COOLDOWN')
     expect((await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, city: 'تهران', mobile: '12345', name: 'سارا', age: 24 })).statusCode).toBe(400)
     expect((await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, city: 'تهران', mobile: '09121112222', age: 24 })).json().error.code).toBe('NAME_REQUIRED')
-    // the city is the one place question that must be answered; age is optional by default
-    expect((await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, mobile: '09121112222', name: 'سارا', age: 24 })).json().error.code).toBe('CITY_REQUIRED')
+    // place and age are optional: a name and a number are enough
     expect((await post(app, '/api/auth/otp/request', { intent: 'signup', acceptTerms: true, city: 'تهران', mobile: '09121112222', name: 'سارا', age: 9 })).statusCode).toBe(400)
   })
 

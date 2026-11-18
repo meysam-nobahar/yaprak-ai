@@ -130,7 +130,6 @@ export function registerCustomers(app: FastifyInstance, { db, config, settings, 
       if (existing) throw conflict('ALREADY_REGISTERED', 'این شماره قبلاً ثبت‌نام کرده است. وارد شوید.')
       if (!input.name) throw badRequest('NAME_REQUIRED', 'نام را وارد کنید.')
       if (!input.acceptTerms) throw badRequest('TERMS_REQUIRED', 'برای ثبت‌نام باید شرایط استفاده و حریم خصوصی را بپذیرید.')
-      if (!input.city) throw badRequest('CITY_REQUIRED', 'شهر خود را انتخاب کنید.')
       // the birth date, when given, is the source of the age
       const age = input.birthDate ? ageFromBirthDate(input.birthDate) : input.age
       if (a.askAge && a.ageRequired && age === undefined) throw badRequest('AGE_REQUIRED', 'تاریخ تولد را وارد کنید.')

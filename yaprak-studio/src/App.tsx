@@ -79,7 +79,7 @@ function App() {
           <Route path="/account" element={<AccountPage />} />
           {/* the suggestions and the studio became one step; old links land there */}
           <Route path="/recommendations" element={<Navigate to="/studio" replace />} />
-          <Route path="/studio" element={<JourneyGuard needs={['photo', 'size']}><StudioPage /></JourneyGuard>} />
+          <Route path="/studio" element={<JourneyGuard needs={['photo']}><StudioPage /></JourneyGuard>} />
           <Route path="/result" element={<JourneyGuard needs={['result']}><ResultPage /></JourneyGuard>} />
 
           <Route path="/q/:token" element={<PublicQuotePage />} />

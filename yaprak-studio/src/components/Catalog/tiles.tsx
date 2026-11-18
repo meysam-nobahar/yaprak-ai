@@ -1,3 +1,4 @@
+import { toFa } from '@/utils/format'
 import { ArrowLeft, Check } from 'lucide-react'
 import type { MouseEvent } from 'react'
 import { ProductImage } from '@/components/Common/ProductImage'
@@ -32,7 +33,7 @@ export function FabricTile({ fabric, selected, onOpen, note }: FabricTileProps) 
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`${fabric.name}، کد ${fabric.code}${selected ? '، انتخاب‌شده' : ''}`}
+      aria-label={`${fabric.name}، کد ${toFa(fabric.code)}${selected ? '، انتخاب‌شده' : ''}`}
       className="group flex w-full min-w-0 cursor-pointer flex-col gap-1.5 text-start outline-none"
     >
       <span
@@ -51,7 +52,7 @@ export function FabricTile({ fabric, selected, onOpen, note }: FabricTileProps) 
       </span>
       <span className="flex min-w-0 flex-col px-0.5 leading-tight">
         <span className={cn('truncate text-caption', selected ? 'font-bold text-text-primary' : 'font-semibold text-text-primary')}>{fabric.name}</span>
-        <span className="truncate text-caption text-text-muted">{note ?? <bdi dir="ltr">{fabric.code}</bdi>}</span>
+        <span className="truncate text-caption text-text-muted">{note ?? toFa(fabric.code)}</span>
       </span>
     </button>
   )

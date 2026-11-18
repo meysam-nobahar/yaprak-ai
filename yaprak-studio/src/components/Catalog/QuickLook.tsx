@@ -182,7 +182,7 @@ export function FabricQuickLook({ fabric, collection, similar, selected, forName
         <div className="flex flex-col gap-1.5">
           <h4 className="text-h3 font-bold">{fabric.name}</h4>
           <div className="flex flex-wrap items-center gap-2 text-caption text-text-secondary">
-            <span>کد <bdi dir="ltr" className="font-semibold">{fabric.code}</bdi></span>
+            <span>کد <span className="font-semibold">{toFa(fabric.code)}</span></span>
             {collection && <span className="rounded-full bg-surface-soft px-2.5 py-1">کلکسیون {collection.name}</span>}
             {family && <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-soft px-2.5 py-1"><span className="size-3 rounded-full border border-black/10" style={{ backgroundColor: family.swatch }} aria-hidden />{family.label}</span>}
           </div>
