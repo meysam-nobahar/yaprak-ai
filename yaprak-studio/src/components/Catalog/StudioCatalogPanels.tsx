@@ -77,7 +77,7 @@ export function StudioSofaPanel({ products, categories = [], selectedId, profile
     return (
       <div className="flex h-full min-h-0 flex-col gap-2.5">
         {kinds.length > 1 && (
-          <div className="flex shrink-0 flex-wrap gap-2" role="radiogroup" aria-label="نوع مبل">
+          <div className="-mx-4 flex shrink-0 gap-2 overflow-x-auto px-4 scrollbar-none lg:-mx-0 lg:px-0" role="radiogroup" aria-label="نوع مبل">
             {[{ id: '', name: 'همه' }, ...kinds].map((k) => {
               const on = kindId === k.id
               return (

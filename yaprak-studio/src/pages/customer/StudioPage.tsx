@@ -247,7 +247,7 @@ export function StudioPage() {
             <div className="-mx-4 shrink-0 overflow-hidden side:min-h-[200px] side:flex-1">
               <div className="flex transition-transform duration-500 ease-[var(--ease-spring)] motion-reduce:transition-none" style={{ width: `${n * 100}%`, transform: `translateX(${(index * 100) / n}%)` }}>
                 {panels.map((p) => (
-                  <div key={p} role="tabpanel" inert={p !== panels[index]} style={{ width: `${100 / n}%` }} className={cn('h-[min(42dvh,360px)] px-4 side:h-full', p === 'details' || p === 'layout' ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden')}>
+                  <div key={p} role="tabpanel" inert={p !== panels[index]} style={{ width: `${100 / n}%` }} className={cn('h-[min(42dvh,360px)] px-4 side:h-full', p === 'details' || p === 'layout' ? 'overflow-y-auto overscroll-contain scrollbar-none' : 'overflow-hidden')}>
                     {p === 'sofa' ? sofaPanel : p === 'layout' ? layoutPanel : p === 'fabric' ? fabricPanel : detailsPanel}
                   </div>
                 ))}
@@ -281,7 +281,7 @@ export function StudioPage() {
                 {panel === 'fabric' && (product ? `پارچه‌های ${product.name}` : 'پارچه را انتخاب کنید')}
                 {panel === 'details' && 'اختیاری؛ برای سفارش خاص یا جای مبل'}
               </p>
-              <div className={cn('min-h-0 flex-1 overscroll-contain', panel === 'details' || panel === 'layout' ? 'overflow-y-auto' : 'overflow-hidden')}>
+              <div className={cn('min-h-0 flex-1 overscroll-contain', panel === 'details' || panel === 'layout' ? 'overflow-y-auto scrollbar-none' : 'overflow-hidden')}>
                 {panel === 'sofa' ? sofaPanel : panel === 'layout' ? layoutPanel : panel === 'fabric' ? fabricPanel : detailsPanel}
               </div>
             </div>
