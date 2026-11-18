@@ -166,6 +166,8 @@ export function FabricQuickLook({ fabric, collection, similar, selected, forName
         </Button>
       }
     >
+      <div className="md:grid md:h-full md:grid-cols-2 md:overflow-hidden">
+        <div className="md:order-2 md:overflow-y-auto md:bg-stage">
       {render && (
         <div className="flex justify-center px-4 pt-3">
           <div role="radiogroup" aria-label="نوع تصویر" className="inline-flex rounded-full bg-surface-soft p-1">
@@ -178,6 +180,8 @@ export function FabricQuickLook({ fabric, collection, similar, selected, forName
       <div className="px-0 pt-3 sm:px-4">
         {view === 'texture' || !render ? tex && <ZoomImage src={tex} alt={`بافت ${fabric.name}`} /> : <img src={render} alt={`${fabric.name} روی مبل`} className="mx-auto aspect-square w-full max-w-[560px] bg-surface-soft object-contain" />}
       </div>
+        </div>
+        <div className="md:order-1 md:overflow-y-auto">
       <div className="flex flex-col gap-4 p-4">
         <div className="flex flex-col gap-1.5">
           <h4 className="text-h3 font-bold">{fabric.name}</h4>
@@ -203,12 +207,14 @@ export function FabricQuickLook({ fabric, collection, similar, selected, forName
           </section>
         )}
       </div>
+        </div>
+      </div>
     </Frame>
   )
 }
 
 /** The piece's photos on their stage; with more than one, a counter and arrows step through them (and a swipe). */
-function Gallery({ product }: { product: Product }) {
+function Gallery({ product, className }: { product: Product; className?: string }) {
   const photos = [...new Set([productCover(product), ...(product.images ?? [])].filter(Boolean) as string[])]
   const [i, setI] = useState(0)
   const start = useRef<number | null>(null)
@@ -217,7 +223,7 @@ function Gallery({ product }: { product: Product }) {
   const nav = 'absolute top-1/2 flex size-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-surface/90 text-text-primary shadow-floating backdrop-blur transition-transform active:scale-95'
   return (
     <div
-      className="bg-stage relative"
+      className={cn('bg-stage relative', className)}
       onPointerDown={(e) => { start.current = e.clientX }}
       onPointerUp={(e) => {
         if (start.current === null || n < 2) return
@@ -245,7 +251,8 @@ interface SofaLookProps {
   origin: Origin
   onClose: () => void
   onChoose: () => void
-  onChooseAndFabrics: () => void
+  /** Choose and go on to the cloths; left out where the screen has no such next step. */
+  onChooseAndFabrics?: () => void
 }
 
 export function SofaQuickLook({ product, reasons, selected, origin, onClose, onChoose, onChooseAndFabrics }: SofaLookProps) {
@@ -266,13 +273,14 @@ export function SofaQuickLook({ product, reasons, selected, origin, onClose, onC
           <Button size="lg" className="w-full shrink-0 sm:w-auto sm:flex-1" variant={selected ? 'secondary' : 'default'} onClick={done(onChoose)}>
             <Check data-icon="inline-start" aria-hidden /> {selected ? 'این مبل انتخاب شده است' : 'انتخاب این مبل'}
           </Button>
-          <Button size="lg" variant="outline" className="w-full shrink-0 sm:w-auto sm:flex-1" onClick={done(onChooseAndFabrics)}>انتخاب و دیدن پارچه‌ها</Button>
+          {onChooseAndFabrics && <Button size="lg" variant="outline" className="w-full shrink-0 sm:w-auto sm:flex-1" onClick={done(onChooseAndFabrics)}>انتخاب و دیدن پارچه‌ها</Button>}
         </div>
       }
     >
-      <Gallery product={product} />
-      {/* the details on a sheet that rises over the picture */}
-      <div className="relative -mt-6 flex flex-col gap-5 rounded-t-2xl bg-surface p-5 shadow-[0_-12px_32px_-20px_rgba(28,37,27,0.35)]">
+      <div className="md:grid md:h-full md:grid-cols-2 md:overflow-hidden">
+      <Gallery product={product} className="md:order-2 md:flex md:h-full md:items-center" />
+      {/* the details on a sheet that rises over the picture; beside it on a wide screen */}
+      <div className="relative -mt-6 flex flex-col gap-5 rounded-t-2xl bg-surface p-5 shadow-[0_-12px_32px_-20px_rgba(28,37,27,0.35)] md:order-1 md:mt-0 md:overflow-y-auto md:rounded-none md:p-8 md:shadow-none">
         <div className="flex flex-col gap-1.5">
           <span className="text-caption font-semibold text-brass-ink">{product.collection}</span>
           <h4 className="text-h2 font-bold">{product.name}</h4>
@@ -301,6 +309,7 @@ export function SofaQuickLook({ product, reasons, selected, origin, onClose, onC
             </ul>
           </div>
         )}
+      </div>
       </div>
     </Frame>
   )

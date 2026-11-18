@@ -9,8 +9,8 @@ export function PageFallback() {
   return (
     <div className="min-h-dvh bg-canvas" aria-busy="true" aria-label="در حال بارگذاری">
       <div className="sticky top-0 z-10 border-b border-border-soft/70 bg-surface/90">
-        <div dir="ltr" className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-3 sm:h-[72px] sm:px-8">
-          <Logo className="h-9 animate-breathe sm:h-12" alt="" />
+        <div dir="rtl" className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-3 sm:h-[68px] sm:px-6 lg:px-8">
+          <Logo className="h-6 sm:h-7" alt="" />
           <Skeleton className="size-11 rounded-full" />
         </div>
       </div>

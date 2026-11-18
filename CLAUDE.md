@@ -14,7 +14,7 @@
 - **Spacing:** standard 4px Tailwind scale (`p-4` = 16px); design grid values are multiples of 4  
 - **UI kit:** shadcn/ui (radix, RTL) in `src/components/ui/`, mapped to YAPRAK tokens via `:root` vars; `src/components/Common/` are thin wrappers  
 - **Motion:** gestures use springs from `src/lib/spring.ts` (interruptible, keep velocity); CSS uses `--ease-spring` (default) and `--ease-bounce` (only after a gesture); everything pressable gets `.press`; GSAP via `src/lib/motion.ts` only for small entrances; always respects `prefers-reduced-motion`
-- **Journey:** one continuous "live stage". The room photo carries `.room-stage` on every step and morphs between routes (View Transitions via `useFlowNavigate` from `src/lib/flowNav.ts`; only one `.room-stage` per page). Steps use `CustomerShell variant="flow"`. The furniture pin is `components/Flow/SpotLayer.tsx`
+- **Journey:** one continuous "live stage". The room photo carries `.room-stage` on every step and morphs between routes (View Transitions via `useFlowNavigate` from `src/lib/flowNav.ts`; only one `.room-stage` per page). Steps use `CustomerShell variant="flow"`. The furniture pin is `components/Flow/SpotLayer.tsx`. The journey is room photo (`/start`) → `/studio` → `/result`; `/taste` redirects to `/studio` and the room size is an optional fold on the last studio screen. `/studio` asks one question per screen: sofa → arrangement (modular sofas only) → fabric → place and build. A tap on an answer is the choice and goes forward, nothing is preselected (`productId` and `fabricId` start empty), and chips of earlier answers jump back. Its guide is one short `Coach` per screen (`studio-<step>`), opened by itself only on the last screen
 - **Sheets:** `ui/dialog.tsx` is a draggable bottom sheet on phones and a centred dialog from `sm`; photos open in `Common/PhotoViewer.tsx`  
 - **Guides:** `components/Flow/Coach.tsx` teaches each screen on the screen itself (spotlight on the real element marked `data-coach`, an animated finger, interactive steps that advance when done). Each screen's guide opens once; the header's help button replays it. A new screen or a moved control needs its steps checked
 - **Old browsers:** `build/legacyGate.ts` tests the browser in `index.html`: Safari 16.4+, Chrome 111+ and Firefox 113+ get the modern files; anything older gets ES5 files (`@vitejs/plugin-legacy`), a flattened stylesheet without `@layer`, and the shims in `src/lib/legacyShims.ts`. A browser that still fails sees a Persian message, not a white page
@@ -158,7 +158,7 @@ See full system at root `ROADMAP.md` — key points:
 **Customer copy voice:** «شما», warm and respectful, short concrete sentences about home and furniture; «تصویر» for the generated picture; «پارچهٔ» never «پارچه‌ی», «سؤال» never «سوال»; buttons say what you get ("دیدن در اتاق من")
 
 **Spacing:** 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96  
-**Radii:** 12, 14, 16, 20, 24, 999
+**Radii:** 12, 14, 16, 20, 24, 999. One role per size, as in Apple's interfaces: fields, selects and small controls 12 (`rounded-sm`); a frosted strip or an image inside a card 14 (`rounded-md`); menus 16 (`rounded-lg`); cards, tiles, rows and the photo card 20 (`rounded-xl`); sheets and the large panel 24 (`rounded-2xl`); buttons and chips `rounded-full`. An inner radius is the outer one minus the padding between them. Selection controls (`SearchField`, `FilterSelect`) are the same 48 px box as `ui/input`
 
 ---
 

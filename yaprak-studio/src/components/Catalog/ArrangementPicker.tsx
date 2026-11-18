@@ -23,15 +23,16 @@ interface Props {
 export function ArrangementPicker({ product, selectedId, mirror, roomCm, onSelect, onMirror }: Props) {
   const modular = product.modular
   if (!modular?.arrangements.length) return null
-  const chosen = modular.arrangements.find((a) => a.id === selectedId) ?? modular.arrangements[0]
-  const size = arrangementSize(modular, chosen)
-  const tooBig = roomCm && size.width > roomCm - 60
+  // nothing is chosen until the customer taps one
+  const chosen = modular.arrangements.find((a) => a.id === selectedId)
+  const size = chosen ? arrangementSize(modular, chosen) : undefined
+  const tooBig = roomCm && size && size.width > roomCm - 60
 
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between gap-3">
         <span className="line-clamp-2 min-w-0 text-caption text-text-muted" aria-live="polite">
-          {tooBig ? <span className="text-warning">این چیدمان {toFa(size.width)} سانت است؛ برای اتاق شما بزرگ است.</span> : `چیدمان‌های ${product.name}`}
+          {tooBig && size ? <span className="text-warning">این چیدمان {toFa(size.width)} سانت است؛ برای اتاق شما بزرگ است.</span> : 'برای دیدن آن‌ها برعکس، «قرینه» را بزنید'}
         </span>
         <button
           type="button"
@@ -44,7 +45,7 @@ export function ArrangementPicker({ product, selectedId, mirror, roomCm, onSelec
       </div>
       <div className="grid grid-cols-2 gap-3 pb-1" role="radiogroup" aria-label={`چیدمان ${product.name}`}>
         {modular.arrangements.map((a) => {
-          const on = a.id === chosen.id
+          const on = a.id === chosen?.id
           const s = arrangementSize(modular, a)
           return (
             <button
@@ -53,9 +54,9 @@ export function ArrangementPicker({ product, selectedId, mirror, roomCm, onSelec
               role="radio"
               aria-checked={on}
               onClick={() => { hapticTick(); onSelect(a.id) }}
-              className={cn('press flex w-full cursor-pointer flex-col gap-1.5 rounded-2xl bg-surface p-2 text-start shadow-raised ring-2', on ? 'ring-brand-green' : 'ring-transparent')}
+              className={cn('press flex w-full cursor-pointer flex-col gap-1.5 rounded-xl bg-surface p-2 text-start shadow-raised ring-2', on ? 'ring-brand-green' : 'ring-transparent')}
             >
-              <span className="flex h-20 items-center justify-center rounded-xl bg-canvas p-2">
+              <span className="flex h-20 items-center justify-center rounded-sm bg-canvas p-2">
                 <ArrangementPlan modular={modular} arrangement={a} mirror={mirror} className="h-full w-full" />
               </span>
               <span className="truncate px-1 text-label font-bold">{a.name}</span>

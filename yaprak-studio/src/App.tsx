@@ -12,7 +12,6 @@ const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>,
 
 const UploadRoomPage = page(() => import('./pages/customer/UploadRoomPage'), 'UploadRoomPage')
 const AboutPage = page(() => import('./pages/customer/AboutPage'), 'AboutPage')
-const ProfilePage = page(() => import('./pages/customer/ProfilePage'), 'ProfilePage')
 const AccountPage = page(() => import('./pages/customer/AccountPage'), 'AccountPage')
 const StudioPage = page(() => import('./pages/customer/StudioPage'), 'StudioPage')
 const ResultPage = page(() => import('./pages/customer/ResultPage'), 'ResultPage')
@@ -45,7 +44,6 @@ function usePreloadJourney() {
     if (window.location.pathname.startsWith('/admin')) return
     const load = () => {
       void import('./pages/customer/UploadRoomPage')
-      void import('./pages/customer/ProfilePage')
       void import('./pages/customer/StudioPage')
       void import('./pages/customer/ResultPage')
     }
@@ -74,7 +72,7 @@ function App() {
           <Route path="/" element={<Navigate to="/start" replace />} />
           <Route path="/start" element={<UploadRoomPage />} />
           <Route path="/about" element={<AboutPage />} />
-          <Route path="/taste" element={<JourneyGuard needs={['photo']}><ProfilePage /></JourneyGuard>} />
+          <Route path="/taste" element={<Navigate to="/studio" replace />} />
           <Route path="/profile" element={<Navigate to="/taste" replace />} />
           <Route path="/account" element={<AccountPage />} />
           {/* the suggestions and the studio became one step; old links land there */}

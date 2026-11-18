@@ -1,8 +1,9 @@
 import { toFa } from '@/utils/format'
-import { ArrowLeft, Check } from 'lucide-react'
+import { ArrowLeft, Blocks, Check, Ruler, ZoomIn, Star } from 'lucide-react'
 import type { MouseEvent } from 'react'
 import { ProductImage } from '@/components/Common/ProductImage'
 import { fabricThumb, formatSize, productCover } from '@/lib/catalog'
+import { isModular } from '@/lib/modular'
 import { cn } from '@/lib/utils'
 import type { Fabric, Product } from '@/types/models'
 
@@ -18,43 +19,62 @@ export const originOf = (e: MouseEvent<HTMLElement>, root: HTMLElement | null): 
   return { x: r.left + r.width / 2 - b.left, y: r.top + r.height / 2 - b.top }
 }
 
+/** The cards of the design system: 20 px corners, a hairline border, a soft raised shadow. A chosen card gets a graphite edge. */
+const card = 'relative block w-full overflow-hidden rounded-xl border shadow-raised transition-[transform,border-color] duration-150 ease-out group-active:scale-[0.98] group-focus-visible:ring-2 group-focus-visible:ring-brand-green motion-reduce:transition-none motion-reduce:group-active:scale-100'
+const cardEdge = (selected: boolean) => (selected ? 'border-transparent' : 'border-border-soft group-hover:border-border-default')
+/** The chosen card's edge: a 2 px line drawn inside the card, so no scroll area or neighbour can clip it. */
+const Edge = () => <span aria-hidden className="pointer-events-none absolute inset-0 z-[5] rounded-[inherit] ring-2 ring-inset ring-brand-green" />
+/** The text on a card sits on a frosted strip inside it: the card's 20 minus the 6 px it is inset by. */
+const strip = 'absolute inset-x-1.5 bottom-1.5 flex min-w-0 items-center rounded-md ring-1 ring-black/5 backdrop-blur-md'
+
+/** The round button that opens the large view of a card, kept apart from the card's own tap (which chooses it). */
+function LookButton({ label, onLook }: { label: string; onLook: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={(e) => { e.stopPropagation(); onLook() }}
+      className="press absolute end-2 top-2 z-10 flex size-9 cursor-pointer items-center justify-center rounded-full bg-surface/80 text-text-primary shadow-xs ring-1 ring-black/5 backdrop-blur-md transition-colors hover:bg-surface"
+    >
+      <ZoomIn className="size-[18px]" aria-hidden />
+    </button>
+  )
+}
+
 interface FabricTileProps {
   fabric: Fabric
   selected: boolean
   onOpen: (e: MouseEvent<HTMLButtonElement>) => void
-  /** Small caption under the name, e.g. why it was suggested. */
+  /** Opens the large view of this cloth (a magnifier on the card). */
+  onLook?: () => void
+  /** Small caption shown as the tooltip, e.g. why it was suggested. */
   note?: string
 }
 
-/** One cloth: its own picture, name and code. Feedback starts the moment the finger lands. */
-export function FabricTile({ fabric, selected, onOpen, note }: FabricTileProps) {
+/** One cloth: its own picture, with its name on a frosted strip over its lower edge (the code is in its label and in the search). */
+export function FabricTile({ fabric, selected, onOpen, onLook, note }: FabricTileProps) {
   const src = fabricThumb(fabric)
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={`${fabric.name}، کد ${toFa(fabric.code)}${selected ? '، انتخاب‌شده' : ''}`}
-      className="group flex w-full min-w-0 cursor-pointer flex-col gap-1.5 text-start outline-none"
-    >
-      <span
-        className={cn(
-          'relative block aspect-square w-full overflow-hidden rounded-2xl border-2 bg-surface-soft shadow-xs transition-[transform,box-shadow,border-color] duration-150 ease-out group-active:scale-[0.96] group-focus-visible:ring-2 group-focus-visible:ring-brand-green motion-reduce:transition-none motion-reduce:group-active:scale-100',
-          selected ? 'border-brand-green shadow-[0_0_0_3px_rgba(59,72,52,0.16)]' : 'border-transparent group-hover:border-border-default'
-        )}
-        style={{ backgroundColor: fabric.hex }}
+    <div className="group relative">
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`${fabric.name}، کد ${toFa(fabric.code)}${selected ? '، انتخاب‌شده' : ''}`}
+        title={note ?? `کد ${toFa(fabric.code)}`}
+        className="block w-full min-w-0 cursor-pointer text-start outline-none"
       >
-        {src && <img src={src} alt="" width={160} height={160} loading="lazy" decoding="async" draggable={false} className="size-full object-cover" />}
-        {selected && (
-          <span className="absolute end-1.5 top-1.5 flex size-6 items-center justify-center rounded-full bg-brand-green text-white shadow-sm">
-            <Check className="size-3.5" aria-hidden />
+        <span className={cn(card, 'aspect-square bg-surface-soft', cardEdge(selected))} style={{ backgroundColor: fabric.hex }}>
+          {src && <img src={src} alt="" width={160} height={160} loading="lazy" decoding="async" draggable={false} className="size-full object-cover" />}
+          {selected && <Edge />}
+          <span className={cn(strip, 'h-7 gap-1.5 bg-black/35 px-2 text-white')}>
+            {selected && <Check className="size-3.5 shrink-0" aria-hidden />}
+            <span className="truncate text-micro font-bold">{fabric.name}</span>
           </span>
-        )}
-      </span>
-      <span className="flex min-w-0 flex-col px-0.5 leading-tight">
-        <span className={cn('truncate text-caption', selected ? 'font-bold text-text-primary' : 'font-semibold text-text-primary')}>{fabric.name}</span>
-        <span className="truncate text-caption text-text-muted">{note ?? toFa(fabric.code)}</span>
-      </span>
-    </button>
+        </span>
+      </button>
+      {onLook && <LookButton label={`جزئیات ${fabric.name}`} onLook={onLook} />}
+    </div>
   )
 }
 
@@ -63,17 +83,20 @@ interface SofaTileProps {
   selected: boolean
   recommended?: boolean
   onOpen: (e: MouseEvent<HTMLButtonElement>) => void
+  /** Opens the large view of this sofa (a magnifier on the card). */
+  onLook?: () => void
   /** The large card of the choose-and-build row: name and size on a pill over the picture. */
   feature?: boolean
 }
 
-/** One sofa: a large, calm picture with its name and size. */
-export function SofaTile({ product, selected, recommended, onOpen, feature }: SofaTileProps) {
+/** One sofa: a large, calm picture; its name and size sit on a frosted strip inside the card. */
+export function SofaTile({ product, selected, recommended, onOpen, onLook, feature }: SofaTileProps) {
   const size = formatSize(product, 'wd')
   if (feature) {
     return (
       <button type="button" onClick={onOpen} aria-label={`${product.name}${selected ? '، انتخاب‌شده' : ''}`} aria-pressed={selected} className="group block w-full cursor-pointer text-start outline-none">
-        <span className={cn('relative block aspect-[4/3] w-full overflow-hidden rounded-2xl border-2 bg-stage shadow-raised transition-[transform,border-color] duration-150 ease-out group-active:scale-[0.98] group-focus-visible:ring-2 group-focus-visible:ring-brand-green motion-reduce:transition-none', selected ? 'border-brand-green' : 'border-transparent')}>
+        <span className={cn(card, 'aspect-[4/3] bg-stage', cardEdge(selected))}>
+          {selected && <Edge />}
           <ProductImage src={productCover(product)} className="size-full object-contain p-4 pb-14 mix-blend-multiply transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none" />
           <span className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 rounded-full bg-surface/95 py-1.5 pe-1.5 ps-4 shadow-floating backdrop-blur">
             <span className="flex min-w-0 flex-col leading-tight">
@@ -87,30 +110,30 @@ export function SofaTile({ product, selected, recommended, onOpen, feature }: So
     )
   }
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={`${product.name}${selected ? '، انتخاب‌شده' : ''}`}
-      className="group flex w-full min-w-0 cursor-pointer flex-col gap-2 text-start outline-none"
-    >
-      <span
-        className={cn(
-          'relative block aspect-[4/3] w-full overflow-hidden rounded-2xl border-2 bg-stage transition-[transform,box-shadow,border-color] duration-150 ease-out group-active:scale-[0.97] group-focus-visible:ring-2 group-focus-visible:ring-brand-green motion-reduce:transition-none motion-reduce:group-active:scale-100',
-          selected ? 'border-brand-green shadow-[0_0_0_3px_rgba(59,72,52,0.16)]' : 'border-transparent group-hover:border-border-default'
-        )}
-      >
-        <ProductImage src={productCover(product)} className="size-full object-contain p-2 mix-blend-multiply" />
-        {recommended && <span className="absolute start-2 top-2 rounded-full bg-surface/90 px-2.5 py-1 text-micro font-bold text-brand-ink shadow-xs">پیشنهاد ما</span>}
-        {selected && (
-          <span className="absolute end-2 top-2 flex size-7 items-center justify-center rounded-full bg-brand-green text-white shadow-sm">
-            <Check className="size-4" aria-hidden />
+    <div className="group relative">
+      <button type="button" onClick={onOpen} aria-label={`${product.name}${selected ? '، انتخاب‌شده' : ''}`} className="block w-full min-w-0 cursor-pointer text-start outline-none">
+        <span className={cn(card, 'aspect-square bg-stage', cardEdge(selected))}>
+          {selected && <Edge />}
+          <span className="absolute inset-x-3 bottom-12 top-3 flex items-center justify-center"><ProductImage src={productCover(product)} className="size-full object-contain mix-blend-multiply" /></span>
+          {(recommended || isModular(product)) && (
+            <span className="absolute start-2 top-2 inline-flex h-7 items-center gap-1 rounded-full bg-surface/90 px-2.5 text-micro font-bold text-brand-ink shadow-xs ring-1 ring-black/5">
+              {isModular(product) ? <Blocks className="size-3" aria-hidden /> : <Star className="size-3" aria-hidden />}
+              {isModular(product) ? 'ماژولار' : 'پیشنهاد ما'}
+            </span>
+          )}
+          <span className={cn(strip, 'h-10 justify-between gap-2 bg-surface/75 px-3')}>
+            <span className="flex min-w-0 items-center gap-1.5">
+              {selected && <Check className="size-4 shrink-0" aria-hidden />}
+              <span className="truncate text-label font-bold text-text-primary">{product.name}</span>
+            </span>
+            <span className="flex shrink-0 items-center gap-1 text-micro font-normal text-text-secondary">
+              {size && <Ruler className="size-3" aria-hidden />}
+              {size || product.seats || ''}
+            </span>
           </span>
-        )}
-      </span>
-      <span className="flex min-w-0 flex-col px-0.5 leading-tight">
-        <span className="truncate text-body font-bold">{product.name}</span>
-        <span className="line-clamp-2 text-caption text-text-muted">{[product.seats, size && `${size} سانتی‌متر`].filter(Boolean).join(' · ') || product.collection}</span>
-      </span>
-    </button>
+        </span>
+      </button>
+      {onLook && <LookButton label={`جزئیات ${product.name}`} onLook={onLook} />}
+    </div>
   )
 }

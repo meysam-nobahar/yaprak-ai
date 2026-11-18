@@ -5,11 +5,11 @@ import { useProjectStore } from '@/store/project.store'
 import { cn } from '@/lib/utils'
 
 /** Changes the room photo from wherever the room is on screen, without going back to the first page. */
-export function RoomPhotoButton({ iconOnly, className }: { iconOnly?: boolean; className?: string }) {
+export function RoomPhotoButton({ iconOnly, flat, className }: { iconOnly?: boolean; /** No glass of its own: it sits inside a surface that already has one. */ flat?: boolean; className?: string }) {
   const input = useRef<HTMLInputElement>(null)
   const accept = useRoomPhoto()
   const isSample = useProjectStore((s) => s.photo?.isSample)
-  const label = isSample ? 'عکس اتاق خودم' : 'عکس دیگر'
+  const label = isSample ? 'عکس خودم' : 'عکس دیگر'
   return (
     <>
       <button
@@ -17,7 +17,7 @@ export function RoomPhotoButton({ iconOnly, className }: { iconOnly?: boolean; c
         aria-label={label}
         title={label}
         onClick={() => input.current?.click()}
-        className={cn('glass press flex size-11 cursor-pointer items-center justify-center gap-2 rounded-full text-label font-bold text-text-primary hover:bg-surface', !iconOnly && 'w-auto px-4', className)}
+        className={cn(!flat && 'glass', 'press flex size-11 cursor-pointer items-center justify-center gap-2 rounded-full text-label font-bold text-text-primary hover:bg-surface', !iconOnly && 'w-auto px-4', className)}
       >
         <ImagePlus className="size-[18px]" aria-hidden />
         {!iconOnly && label}

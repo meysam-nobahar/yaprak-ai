@@ -603,3 +603,22 @@ html[data-nav='back'] { --nav-from: 28px; --nav-to: -14px; }
   .msg-in { animation: msg-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
   @keyframes msg-in { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: none; } }
 }
+
+/* The page behind the customer's screens: the canvas with a little light in it. Neutral only, never a colour. */
+@utility page-backdrop {
+  background-color: var(--color-canvas);
+  background-image:
+    radial-gradient(60% 50% at 88% -8%, rgba(255, 255, 255, 0.95) 0%, transparent 70%),
+    radial-gradient(50% 45% at 6% 108%, rgba(0, 0, 0, 0.05) 0%, transparent 70%);
+  background-attachment: fixed;
+}
+/* A card of light frosted glass, for the panels that sit on that backdrop. Quiet: a hairline, a soft lift, a thin top highlight. */
+@utility glass-card {
+  background-color: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -16px rgba(0, 0, 0, 0.2);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { background-color: var(--color-surface); }
+  @media (prefers-reduced-transparency: reduce) { background-color: var(--color-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

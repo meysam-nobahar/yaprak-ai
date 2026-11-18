@@ -1,123 +1,95 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { Layers, ListFilter, PackageSearch, Palette } from 'lucide-react'
 import { FabricTile, SofaTile } from '@/components/Catalog/tiles'
+import type { Origin } from '@/components/Catalog/tiles'
+import { FilterSelect } from '@/components/Catalog/FilterSelect'
+import { SearchField } from '@/components/Catalog/SearchField'
+import { rankProducts } from '@/components/Catalog/SofasTab'
 import type { ProfileArg } from '@/components/Catalog/FabricsTab'
-import type { BrowseTab } from '@/components/Catalog/useCatalogBrowse'
-import { ProductImage } from '@/components/Common/ProductImage'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { fabricSwatchStyle, formatSize, productCover } from '@/lib/catalog'
-import { groupByCollection } from '@/lib/catalogFilter'
-import { pickFabrics, pickProducts } from '@/lib/recommend'
+import { COLOR_FAMILIES, EMPTY_FABRIC_FILTER, familyCounts, filterFabrics, filterProducts, groupByCollection, isFabricFilterActive } from '@/lib/catalogFilter'
+import type { FabricFilter } from '@/lib/catalogFilter'
 import { pickableCategories, productsInCategory } from '@/lib/categories'
+import { pickFabrics } from '@/lib/recommend'
 import { cn } from '@/lib/utils'
 import { toFa } from '@/utils/format'
 import type { Fabric, FabricCollection, Product, ShopCategory } from '@/types/models'
 
-/** What is chosen now, large and calm, so the person always knows where they are. */
-function Summary({ image, title, meta }: { image: React.ReactNode; title: string; meta: string }) {
-  return (
-    <div className="flex items-center gap-3 rounded-2xl border border-border-soft bg-surface-soft p-3" aria-live="polite">
-      {image}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-caption text-text-muted">انتخاب فعلی</span>
-        <span className="truncate text-body-lg font-bold">{title}</span>
-        <span className="truncate text-caption text-text-secondary">{meta}</span>
-      </span>
-    </div>
-  )
-}
-
-interface SofaProps {
-  products: Product[] | null
-  /** The shop's kinds of sofa, offered as chips above the row. */
-  categories?: ShopCategory[]
-  selectedId: string
-  profile: ProfileArg
-  onSelect: (id: string) => void
-  onBrowse: (tab: BrowseTab) => void
-  /** One swipeable row with "see all" at its end, for the choose-and-build screen. */
-  row?: boolean
-}
-
-/**
- * The suggestions as a tidy grid, one under the other (no sideways swiping), with «see all» always in view under it.
- * Inside a panel of fixed height the grid scrolls and the button stays; the chosen one is brought into view.
- */
-function GridList({ children, more, onMore, selectedKey, cols, maxH }: { children: React.ReactNode; more: string; onMore: () => void; selectedKey?: string; cols: string; maxH: string }) {
+/** The chosen one is brought into view when the list opens on it. */
+function useScrollToSelected(selectedKey: string) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = box.current
     const tile = el?.querySelector<HTMLElement>('[data-selected="true"]')
     if (el && tile) el.scrollTop += tile.getBoundingClientRect().top - el.getBoundingClientRect().top - 8
   }, [selectedKey])
+  return box
+}
+
+function Nothing({ what, onClear }: { what: string; onClear: () => void }) {
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
-      <div ref={box} className={cn('grid min-h-0 flex-1 content-start gap-x-3 gap-y-4 overflow-y-auto overscroll-contain pb-1 scrollbar-none', cols, maxH)}>
-        {children}
-      </div>
-      <Button type="button" variant="outline" size="lg" className="w-full shrink-0" onClick={onMore}>
-        {more} <ArrowLeft data-icon="inline-end" aria-hidden />
-      </Button>
+    <div className="flex flex-col items-center gap-3 rounded-xl bg-surface-soft px-6 py-10 text-center">
+      <PackageSearch className="size-7 text-text-muted" aria-hidden />
+      <p className="text-label font-bold">{what} با این مشخصات پیدا نشد</p>
+      <Button variant="outline" onClick={onClear}>پاک کردن جستجو</Button>
     </div>
   )
 }
 
-export function StudioSofaPanel({ products, categories = [], selectedId, profile, onSelect, onBrowse, row }: SofaProps) {
-  const selected = products?.find((p) => p.id === selectedId)
+interface SofaProps {
+  products: Product[] | null
+  /** The shop's kinds of sofa, offered as chips under the search. */
+  categories?: ShopCategory[]
+  selectedId: string
+  profile: ProfileArg
+  onSelect: (id: string) => void
+  /** The magnifier on a card: opens that sofa's large view. */
+  onLook: (id: string, origin: Origin) => void
+}
+
+/**
+ * Every sofa, in the panel itself: search, the kinds, and the whole list as a grid, best match first. A tap on one is the
+ * choice. There is no second sheet to open.
+ */
+export function StudioSofaPanel({ products, categories = [], selectedId, profile, onSelect, onLook }: SofaProps) {
+  const [query, setQuery] = useState('')
   const [kindId, setKindId] = useState('')
   const kinds = pickableCategories(categories)
-  const pool = useMemo(() => (products && kindId ? productsInCategory(products, categories, kindId) : products), [products, categories, kindId])
-  const top = useMemo(() => (pool ? pickProducts(profile, pool, row ? 6 : 4) : []), [pool, profile, row])
-  if (!products) return <div className="flex flex-col gap-4"><Skeleton className="h-24 rounded-2xl" /><Skeleton className="h-40 rounded-2xl" /></div>
+  const ranked = useMemo(() => (products ? rankProducts(profile, products) : []), [products, profile])
+  const active = Boolean(query.trim() || kindId)
+  const results = useMemo(() => {
+    if (!products) return []
+    const kindIds = kindId ? new Set(productsInCategory(products, categories, kindId).map((p) => p.id)) : undefined
+    const hits = new Set(filterProducts(products, query, kindIds).map((p) => p.id))
+    return ranked.filter((r) => hits.has(r.product.id))
+  }, [products, categories, kindId, query, ranked])
+  const recommended = useMemo(() => new Set(ranked.slice(0, 2).map((r) => r.product.id)), [ranked])
+  const box = useScrollToSelected(selectedId)
 
-  if (row) {
-    // a stable order (tapping does not reshuffle); a sofa picked from the full catalog joins at the front
-    const list = selected && !top.some((r) => r.product.id === selected.id) ? [selected, ...top.map((r) => r.product)] : top.map((r) => r.product)
-    return (
-      <div className="flex h-full min-h-0 flex-col gap-2.5">
-        {kinds.length > 1 && (
-          <div className="-mx-4 flex shrink-0 gap-2 overflow-x-auto px-4 scrollbar-none lg:-mx-0 lg:px-0" role="radiogroup" aria-label="نوع مبل">
-            {[{ id: '', name: 'همه' }, ...kinds].map((k) => {
-              const on = kindId === k.id
-              return (
-                <button key={k.id || 'all'} type="button" role="radio" aria-checked={on} onClick={() => setKindId(k.id)} className={cn('press inline-flex h-10 shrink-0 cursor-pointer items-center rounded-full px-4 text-label font-semibold', on ? 'bg-brand-green text-white' : 'bg-black/[0.05] text-text-secondary hover:text-text-primary')}>
-                  {k.name}
-                </button>
-              )
-            })}
-          </div>
-        )}
-        <GridList cols="grid-cols-2" maxH="" more={`همهٔ مبل‌ها (${toFa(products.length)})`} onMore={() => onBrowse('sofas')} selectedKey={selectedId}>
-          {list.map((p) => (
-            <div key={p.id} data-selected={p.id === selectedId}>
-              <SofaTile product={p} selected={p.id === selectedId} onOpen={() => onSelect(p.id)} />
-            </div>
-          ))}
-        </GridList>
-      </div>
-    )
-  }
+  if (!products) return <div className="grid grid-cols-2 gap-3"><Skeleton className="aspect-[4/3] rounded-2xl" /><Skeleton className="aspect-[4/3] rounded-2xl" /></div>
 
   return (
-    <section className="flex flex-col gap-5" aria-label="انتخاب مبل">
-      {selected && (
-        <Summary
-          image={<span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-stage"><ProductImage src={productCover(selected)} className="size-full object-contain p-1 mix-blend-multiply" /></span>}
-          title={selected.name}
-          meta={[selected.seats, formatSize(selected, 'wd') && `${formatSize(selected, 'wd')} سانتی‌متر`].filter(Boolean).join(' · ') || selected.collection}
-        />
-      )}
-      <div className="flex flex-col gap-3">
-        <h3 className="text-label font-bold">پیشنهاد ما برای شما</h3>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-4">
-          {top.map((r) => <SofaTile key={r.product.id} product={r.product} selected={r.product.id === selectedId} recommended onOpen={() => onSelect(r.product.id)} />)}
-        </div>
+    <div className="flex h-full min-h-0 flex-col gap-2.5">
+      {/* one row: search, and the kinds as a menu, so many kinds never push the list down */}
+      <div className="flex shrink-0 items-center gap-2">
+        <div className="min-w-0 flex-1"><SearchField value={query} onChange={setQuery} placeholder="جستجوی مبل" label="جستجوی مبل" /></div>
+        {kinds.length > 1 && <FilterSelect icon={ListFilter} label="نوع مبل" allLabel="همهٔ مبل‌ها" value={kindId} onChange={setKindId} options={kinds.map((k) => ({ id: k.id, name: k.name, count: k.productCount }))} />}
       </div>
-      <Button type="button" variant="outline" size="lg" className="w-full" onClick={() => onBrowse('sofas')}>
-        مشاهدهٔ همهٔ مبل‌ها ({toFa(products.length)}) <ArrowLeft data-icon="inline-end" aria-hidden />
-      </Button>
-    </section>
+      <div ref={box} className="-mx-1.5 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-3 pt-1 scrollbar-none">
+        {results.length === 0 ? (
+          <Nothing what="مبلی" onClear={() => { setQuery(''); setKindId('') }} />
+        ) : (
+          <div className="grid grid-cols-2 content-start gap-x-3 gap-y-4" aria-live="polite" aria-label={active ? `${toFa(results.length)} مبل پیدا شد` : undefined}>
+            {results.map((r) => (
+              <div key={r.product.id} data-selected={r.product.id === selectedId}>
+                <SofaTile product={r.product} selected={r.product.id === selectedId} recommended={!active && recommended.has(r.product.id)} onOpen={() => onSelect(r.product.id)} onLook={() => onLook(r.product.id, { x: 0, y: 0 })} />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -129,63 +101,59 @@ interface FabricProps {
   selectedId: string
   profile: ProfileArg
   onSelect: (id: string) => void
-  onBrowse: (tab: BrowseTab, collectionId?: string) => void
-  row?: boolean
+  /** The magnifier on a card: opens that cloth's large view. */
+  onLook: (id: string, origin: Origin) => void
 }
 
-export function StudioFabricPanel({ fabrics, pool, collections, selectedId, profile, onSelect, onBrowse, row }: FabricProps) {
-  const selected = fabrics?.find((f) => f.id === selectedId)
-  const top = useMemo(() => (fabrics ? pickFabrics(profile, pool).slice(0, 6).map((p) => p.fabric) : []), [fabrics, pool, profile])
-  const groups = useMemo(() => groupByCollection(pool, collections), [pool, collections])
-  if (!fabrics) return <div className="flex flex-col gap-4"><Skeleton className="h-24 rounded-2xl" /><Skeleton className="h-40 rounded-2xl" /></div>
+/** Every cloth the sofa comes in, in the panel itself: search by name or code, collection, colour, then the grid. */
+export function StudioFabricPanel({ fabrics, pool, collections, selectedId, profile, onSelect, onLook }: FabricProps) {
+  const [filter, setFilter] = useState<FabricFilter>(EMPTY_FABRIC_FILTER)
+  const ranked = useMemo(() => (fabrics ? pickFabrics(profile, pool).map((p) => p.fabric) : []), [fabrics, pool, profile])
+  const results = useMemo(() => {
+    const hits = new Set(filterFabrics(pool, collections, filter).map((f) => f.id))
+    return ranked.filter((f) => hits.has(f.id))
+  }, [pool, collections, filter, ranked])
+  // counts follow the other filter, so a chip never promises cloths the other one has already removed
+  const inCollections = useMemo(() => groupByCollection(filterFabrics(pool, collections, { ...filter, collectionId: '' }), collections), [pool, collections, filter])
+  const families = useMemo(() => familyCounts(filterFabrics(pool, collections, { ...filter, family: '' })), [pool, collections, filter])
+  const box = useScrollToSelected(selectedId)
 
-  if (row) {
-    const list = selected && !top.some((f) => f.id === selected.id) ? [selected, ...top] : top
-    return (
-      <GridList cols="grid-cols-3" maxH="" more={`همهٔ پارچه‌ها (${toFa(pool.length)})`} onMore={() => onBrowse('fabrics')} selectedKey={selectedId}>
-        {list.map((f) => (
-          <div key={f.id} data-selected={f.id === selectedId}>
-            <FabricTile fabric={f} selected={f.id === selectedId} onOpen={() => onSelect(f.id)} />
-          </div>
-        ))}
-      </GridList>
-    )
-  }
+  if (!fabrics) return <div className="grid grid-cols-3 gap-3"><Skeleton className="aspect-square rounded-2xl" /><Skeleton className="aspect-square rounded-2xl" /><Skeleton className="aspect-square rounded-2xl" /></div>
 
   return (
-    <section className="flex flex-col gap-5" aria-label="انتخاب پارچه">
-      {selected && (
-        <Summary
-          image={<span className="size-16 shrink-0 rounded-xl border border-border-soft" style={fabricSwatchStyle(selected)} aria-hidden />}
-          title={selected.name}
-          meta={`کد ${toFa(selected.code)}${collections.find((c) => c.id === selected.collectionId) ? ` · کلکسیون ${collections.find((c) => c.id === selected.collectionId)?.name}` : ''}`}
-        />
-      )}
-
-      <div className="flex flex-col gap-3">
-        <h3 className="text-label font-bold">پیشنهاد ما</h3>
-        <div className="grid grid-cols-3 gap-x-3 gap-y-4">
-          {top.map((f) => <FabricTile key={f.id} fabric={f} selected={f.id === selectedId} onOpen={() => onSelect(f.id)} />)}
-        </div>
+    <div className="flex h-full min-h-0 flex-col gap-2.5">
+      {/* search and the collections (a menu), then only colours: round dots with no words, one tap to see that colour */}
+      <div className="flex shrink-0 items-center gap-2">
+        <div className="min-w-0 flex-1"><SearchField value={filter.query} onChange={(query) => setFilter({ ...filter, query })} placeholder="نام یا کد پارچه" label="جستجوی پارچه" /></div>
+        {collections.length > 1 && (
+          <FilterSelect icon={Layers} label="کلکسیون" allLabel="همهٔ کلکسیون‌ها" value={filter.collectionId} onChange={(collectionId) => setFilter({ ...filter, collectionId })} options={inCollections.map((g) => ({ id: g.collection.id, name: g.collection.name, count: g.fabrics.length }))} />
+        )}
       </div>
-
-      {groups.length > 1 && (
-        <div className="flex flex-col gap-3">
-          <h3 className="text-label font-bold">کلکسیون‌ها</h3>
-          <div className="flex flex-wrap gap-2">
-            {groups.map((g) => (
-              <button key={g.collection.id} type="button" onClick={() => onBrowse('fabrics', g.collection.id)} className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-border-soft bg-surface px-3.5 text-label font-semibold text-text-secondary transition-colors hover:border-brand-green/50 hover:text-text-primary">
-                {g.collection.name}
-                <span className="text-micro font-normal text-text-muted">{toFa(g.fabrics.length)}</span>
-              </button>
+      <div className="-mx-4 flex shrink-0 items-center gap-1 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:px-0" role="radiogroup" aria-label="رنگ">
+        {[{ id: '', label: 'همهٔ رنگ‌ها', swatch: '' }, ...COLOR_FAMILIES.filter((c) => families[c.id] > 0)].map((c) => {
+          const on = filter.family === c.id
+          return (
+            <button key={c.id || 'all'} type="button" role="radio" aria-checked={on} aria-label={c.label} title={c.label} onClick={() => setFilter({ ...filter, family: c.id as FabricFilter['family'] })} className="press flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand-green">
+              <span className={cn('flex size-7 items-center justify-center rounded-full border border-black/10 transition-shadow', on && 'ring-2 ring-brand-green ring-offset-2 ring-offset-white', !c.swatch && 'bg-black/[0.05] text-text-secondary')} style={c.swatch ? { backgroundColor: c.swatch } : undefined}>
+                {!c.swatch && <Palette className="size-4" aria-hidden />}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <div ref={box} className="-mx-1.5 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-3 pt-1 scrollbar-none">
+        {results.length === 0 ? (
+          <Nothing what="پارچه‌ای" onClear={() => setFilter(EMPTY_FABRIC_FILTER)} />
+        ) : (
+          <div className="grid grid-cols-3 content-start gap-x-3 gap-y-4" aria-live="polite" aria-label={isFabricFilterActive(filter) ? `${toFa(results.length)} پارچه پیدا شد` : undefined}>
+            {results.map((f) => (
+              <div key={f.id} data-selected={f.id === selectedId}>
+                <FabricTile fabric={f} selected={f.id === selectedId} onOpen={() => onSelect(f.id)} onLook={() => onLook(f.id, { x: 0, y: 0 })} />
+              </div>
             ))}
           </div>
-        </div>
-      )}
-
-      <Button type="button" variant="outline" size="lg" className="w-full" onClick={() => onBrowse('fabrics')}>
-        مشاهدهٔ همهٔ پارچه‌ها ({toFa(pool.length)}) <ArrowLeft data-icon="inline-end" aria-hidden />
-      </Button>
-    </section>
+        )}
+      </div>
+    </div>
   )
 }
