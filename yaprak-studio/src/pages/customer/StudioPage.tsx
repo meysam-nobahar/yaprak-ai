@@ -1,27 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties, UIEvent } from 'react'
 import { Navigate } from 'react-router-dom'
-import { Bookmark, Maximize2, Sparkles, X } from 'lucide-react'
+import { Armchair, ArrowRight, Blocks, Bookmark, Check, ChevronDown, ChevronLeft, Eraser, FlipHorizontal2, ImagePlus, Maximize2, MapPin, Palette, Ruler, SlidersHorizontal, TriangleAlert } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { PhotoViewer } from '@/components/Common/PhotoViewer'
+import { ProductImage } from '@/components/Common/ProductImage'
 import { Coach } from '@/components/Flow/Coach'
-import { SlidingTabs } from '@/components/Flow/SlidingTabs'
+import { FitBox } from '@/components/Flow/FitBox'
 import { RoomPhotoButton } from '@/components/Flow/RoomPhotoButton'
 import { SpotLayer } from '@/components/Flow/SpotLayer'
 import type { Spot } from '@/components/Flow/SpotLayer'
 import { productCover } from '@/lib/catalog'
+import { similarFabrics } from '@/lib/catalogFilter'
 import { toast } from 'sonner'
 import { GenerationOverlay } from '@/components/Customer/GenerationOverlay'
 import { useFreeQuota } from '@/hooks/useFreeQuota'
 import { useGenerate } from '@/hooks/useGenerate'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { NotesField } from '@/components/Customer/StudioPanels'
-import { CatalogBrowser } from '@/components/Catalog/CatalogBrowser'
 import { StudioFabricPanel, StudioSofaPanel } from '@/components/Catalog/StudioCatalogPanels'
 import { ArrangementPicker } from '@/components/Catalog/ArrangementPicker'
+import { FabricQuickLook, SofaQuickLook } from '@/components/Catalog/QuickLook'
 import { isModular, pickArrangement } from '@/lib/modular'
-import { useCatalogBrowse } from '@/components/Catalog/useCatalogBrowse'
-import type { BrowseTab } from '@/components/Catalog/useCatalogBrowse'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { RoomSizer } from '@/components/Customer/RoomSizer'
@@ -36,14 +37,28 @@ import { cn } from '@/lib/utils'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
 import type { Fabric, FabricCollection, Product, ShopCategory } from '@/types/models'
 
-type Panel = 'sofa' | 'layout' | 'fabric' | 'details'
+/** The choices, one screen each. A sofa that comes in arrangements asks for one; the others skip that step. */
+type Step = 'sofa' | 'layout' | 'fabric' | 'place'
 
-const iconOnPhoto = 'press flex size-11 cursor-pointer items-center justify-center rounded-full text-text-primary hover:bg-surface'
+const STEP_ICON: Record<Step, LucideIcon> = { sofa: Armchair, layout: Blocks, fabric: Palette, place: MapPin }
+const STEP_NAME: Record<Step, string> = { sofa: 'مبل', layout: 'چیدمان', fabric: 'پارچه', place: 'جا' }
+
+/** The small tile with an icon that starts each row of options. */
+const RowIcon = ({ icon: Icon }: { icon: LucideIcon }) => (
+  <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-black/[0.05] text-text-secondary" aria-hidden><Icon className="size-[18px]" /></span>
+)
+
+/** A quiet button under the photo: an icon and one word, hairline border, pill like every button. */
+const photoAction = 'press inline-flex h-10 min-w-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1 text-caption font-semibold text-text-primary transition-colors hover:bg-accent disabled:opacity-50'
+
+/** Which large view is open, and for what. */
+type Look = { kind: 'sofa' | 'fabric'; id: string } | null
 
 /**
- * Choose and build, on one screen, like an app and not a form. The room stays in view and answers: the chosen sofa asks
- * where it should go, a tap on the floor sets it down, and it can be picked up and carried with the finger. The choices
- * sit in a dock in the thumb zone, one kind at a time, and the button always says what will be built.
+ * Choose and build, one question at a time. Each screen asks one thing, a tap on an answer is the choice and also the
+ * way forward, and nothing is chosen for the customer. The room stays in view in a card of its own; the last screen
+ * puts the sofa down in it and holds the one button that builds the picture. On a phone the photo folds away while a
+ * list is scrolled (the list gets the whole screen) and comes back when the list is scrolled up.
  */
 export function StudioPage() {
   const go = useFlowNavigate()
@@ -55,15 +70,22 @@ export function StudioPage() {
   const [fabrics, setFabrics] = useState<Fabric[] | null>(null)
   const [categories, setCategories] = useState<ShopCategory[]>([])
   const [collections, setCollections] = useState<FabricCollection[]>([])
-  const [browseCollection, setBrowseCollection] = useState<string | undefined>()
-  const browse = useCatalogBrowse()
   const [zoom, setZoom] = useState(false)
   const [sizing, setSizing] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [panel, setPanel] = useState<Panel>('sofa')
+  const [look, setLook] = useState<Look>(null)
+  // someone who comes back with both chosen lands on the last screen, one who chose a sofa on the home page on the cloth; everyone else starts with the sofa
+  const [step, setStep] = useState<Step>(() => (productId && fabricId ? 'place' : productId ? 'fabric' : 'sofa'))
+  const [more, setMore] = useState(false)
+  /** Phone only: the photo has folded away so the list can use the whole screen. */
+  const [folded, setFolded] = useState(false)
+  /** Width over height of the customer's photo: the box that shows it has exactly this shape. */
+  const [ratio, setRatio] = useState(4 / 3)
   /** Where the customer put the sofa (optional; without it the designer places it). */
   const [spot, setSpot] = useState<Spot | undefined>()
   const room = useRef<HTMLImageElement>(null)
+  const lastTop = useRef(0)
+  const upDistance = useRef(0)
 
   useEffect(() => {
     catalogService.getProducts().then(setProducts)
@@ -72,11 +94,19 @@ export function StudioPage() {
     catalogService.getCollections().then(setCollections).catch(() => undefined)
   }, [])
 
+  // a new question always starts with the photo in view
+  useEffect(() => {
+    setFolded(false)
+    lastTop.current = 0
+    upDistance.current = 0
+  }, [step])
+
   const product = products?.find((p) => p.id === productId)
-  // a modular sofa is built as one of its arrangements, chosen on a panel of its own
+  // a modular sofa is built as one of its arrangements, chosen on a screen of its own
   const modular = isModular(product)
   const arrangement = pickArrangement(product, arrangementId)
-  const panels: Panel[] = modular ? ['sofa', 'layout', 'fabric', 'details'] : ['sofa', 'fabric', 'details']
+  const steps: Step[] = modular ? ['sofa', 'layout', 'fabric', 'place'] : ['sofa', 'fabric', 'place']
+  const index = Math.max(0, steps.indexOf(step))
   const fabric = fabrics?.find((f) => f.id === fabricId)
 
   const visibleFabrics = useMemo(
@@ -84,10 +114,25 @@ export function StudioPage() {
     [fabrics, product]
   )
 
-  // a sofa that cannot be made in the chosen cloth moves to the first one it can
+  // a cloth the chosen sofa cannot be made in is let go, never swapped for another one behind the customer's back
   useEffect(() => {
-    if (visibleFabrics.length > 0 && !visibleFabrics.some((f) => f.id === fabricId)) useProjectStore.getState().selectFabric(visibleFabrics[0].id)
-  }, [visibleFabrics, fabricId])
+    if (fabrics && product && fabricId && !visibleFabrics.some((f) => f.id === fabricId)) useProjectStore.getState().selectFabric('')
+  }, [fabrics, product, visibleFabrics, fabricId])
+
+  // a sofa picked on the home page, that comes in arrangements, still has to be arranged
+  const arranged = useRef(false)
+  useEffect(() => {
+    if (arranged.current || !product) return
+    arranged.current = true
+    if (step === 'fabric' && isModular(product) && !arrangementId) setStep('layout')
+  }, [product, step, arrangementId])
+
+  // saved answers that no longer exist (a sofa taken off the shop) send the person back to that question
+  useEffect(() => {
+    if (!products || !fabrics || step !== 'place') return
+    if (!product) setStep('sofa')
+    else if (!fabric) setStep('fabric')
+  }, [products, fabrics, step, product, fabric])
 
   const { run, building, progress } = useGenerate(() => { hapticSuccess(); go('/result') })
   const freeQuota = useFreeQuota()
@@ -105,39 +150,68 @@ export function StudioPage() {
 
   const roomImage = photo?.url ?? '/images/room-studio.jpg'
   const profile = useProjectStore((s) => s.profile)
-  const openBrowser = (tab: BrowseTab, collectionId?: string) => {
-    setBrowseCollection(collectionId)
-    browse.open(tab)
-  }
+  // what we noticed in the photo (too dark, too small), said once in the panel
+  const photoHint = useProjectStore((s) => s.photoCheck?.hints[0])
+  /** A tap on an answer is the choice and the way forward. */
   const pickSofa = (id: string) => {
     hapticTick()
     selectProduct(id)
-    // a modular sofa asks for its arrangement next
-    if (id !== productId && isModular(products?.find((p) => p.id === id))) setPanel('layout')
+    setStep(isModular(products?.find((p) => p.id === id)) ? 'layout' : 'fabric')
   }
+  const pickArrangementId = (id: string) => { hapticTick(); setArrangement(id); setStep('fabric') }
+  const pickFabric = (id: string) => { hapticTick(); selectFabric(id); setStep('place') }
   const roomCm = Math.max(profile.dimensions.length, profile.dimensions.width) * 100 || undefined
-  const pickFabric = (id: string) => { hapticTick(); selectFabric(id) }
+  const back = () => { hapticTick(); setStep(steps[Math.max(0, index - 1)]) }
 
-  const sofaPanel = <div data-coach="studio-sofas" className="h-full"><StudioSofaPanel row products={products} categories={categories} selectedId={productId} profile={profile} onSelect={pickSofa} onBrowse={openBrowser} /></div>
-  const layoutPanel = product && modular ? <ArrangementPicker product={product} selectedId={arrangement?.id ?? ''} mirror={mirror} roomCm={roomCm} onSelect={setArrangement} onMirror={setMirror} /> : null
-  const fabricPanel = <div data-coach="studio-fabrics" className="h-full"><StudioFabricPanel row fabrics={fabrics} pool={visibleFabrics} collections={collections} selectedId={fabricId} profile={profile} onSelect={pickFabric} onBrowse={openBrowser} /></div>
+  /** Scrolling a list down folds the photo away; scrolling back up (or to the top) brings it back. */
+  const onSheetScroll = (e: UIEvent<HTMLElement>) => {
+    if (isDesktop) return
+    const el = e.target as HTMLElement
+    const top = el.scrollTop
+    const delta = top - lastTop.current
+    lastTop.current = top
+    if (delta > 0) {
+      upDistance.current = 0
+      if (top > 24) setFolded(true)
+    } else if (delta < 0) {
+      upDistance.current += -delta
+      if (top <= 0 || upDistance.current > 56) {
+        setFolded(false)
+        upDistance.current = 0
+      }
+    }
+  }
+
+  const sofaPanel = <div data-coach="studio-body" className="h-full"><StudioSofaPanel products={products} categories={categories} selectedId={productId} profile={profile} onSelect={pickSofa} onLook={(id) => setLook({ kind: 'sofa', id })} /></div>
+  const layoutPanel = product && modular ? <div data-coach="studio-body"><ArrangementPicker product={product} selectedId={product.modular?.arrangements.some((x) => x.id === arrangementId) ? arrangementId : ''} mirror={mirror} roomCm={roomCm} onSelect={pickArrangementId} onMirror={setMirror} /></div> : null
+  const fabricPanel = <div data-coach="studio-body" className="h-full"><StudioFabricPanel fabrics={fabrics} pool={visibleFabrics} collections={collections} selectedId={fabricId} profile={profile} onSelect={pickFabric} onLook={(id) => setLook({ kind: 'fabric', id })} /></div>
   const detailsPanel = (
     <div className="flex flex-col gap-3">
       {product && shownSide && !modular && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2">
-          <span className="text-label font-bold">سمت شزلون</span>
+        <div className="flex items-center gap-3 rounded-xl border border-border-soft bg-surface px-4 py-2">
+          <RowIcon icon={FlipHorizontal2} />
+          <span className="flex-1 text-label font-bold">سمت شزلون</span>
           <ToggleGroup type="single" value={shownSide} onValueChange={(v) => v && setMirror(v !== product.chaiseSide)} variant="outline" size="sm" spacing={0} aria-label="سمت شزلون در عکس">
             <ToggleGroupItem value="right" className="px-4">راست</ToggleGroupItem>
             <ToggleGroupItem value="left" className="px-4">چپ</ToggleGroupItem>
           </ToggleGroup>
         </div>
       )}
-      <button type="button" onClick={() => setSizing(true)} className="press flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2.5 text-start">
-        <span className="text-label font-bold">اندازهٔ اتاق</span>
+      {modular && (
+        <div className="flex items-center gap-3 rounded-xl border border-border-soft bg-surface px-4 py-2">
+          <RowIcon icon={FlipHorizontal2} />
+          <span className="flex-1 text-label font-bold">چیدمان قرینه</span>
+          <Switch checked={mirror} onCheckedChange={(on) => { hapticTick(); setMirror(on) }} aria-label="چیدمان قرینه" />
+        </div>
+      )}
+      <button type="button" onClick={() => setSizing(true)} className="press flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border border-border-soft bg-surface px-4 py-2.5 text-start">
+        <RowIcon icon={Ruler} />
+        <span className="flex-1 text-label font-bold">اندازهٔ اتاق</span>
         <span className="text-caption text-text-muted">{profile.dimensions.length > 0 && profile.dimensions.width > 0 ? `${toFa(profile.dimensions.length)} × ${toFa(profile.dimensions.width)} متر · تغییر` : 'ننوشته‌اید · نوشتن'}</span>
       </button>
-      <label htmlFor="studio-keep" className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2.5">
-        <span className="flex min-w-0 flex-col">
+      <label htmlFor="studio-keep" className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-border-soft bg-surface px-4 py-2.5">
+        <RowIcon icon={Eraser} />
+        <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-label font-bold">مبل‌های فعلی اتاق برداشته شوند</span>
           <span className="text-caption text-text-muted">{keepExisting ? 'مبل‌های فعلی می‌مانند و مبل تازه کنارشان می‌نشیند' : 'مبل تازه جای مبل‌های فعلی می‌نشیند'}</span>
         </span>
@@ -147,128 +221,262 @@ export function StudioPage() {
     </div>
   )
 
-  // what will be built, said right above the button
-  const summary = (
-    <span key={`${productId}-${arrangement?.id}-${fabricId}`} className="rise-in flex min-w-0 items-center gap-2 text-label">
-      <span className="size-5 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: fabric?.hex }} aria-hidden />
-      <span className="truncate"><b className="font-bold">{product?.name ?? '—'}{arrangement ? ` · ${arrangement.name}` : ''}</b> · {fabric?.name ?? '—'}</span>
-    </span>
+  // what has been chosen so far; a tap goes back to that question
+  const chosen: { step: Step; label: string; swatch?: string }[] = []
+  if (product && step !== 'sofa' && step !== 'layout') chosen.push({ step: 'sofa', label: product.name })
+  if (modular && arrangement && step !== 'sofa' && step !== 'layout') chosen.push({ step: 'layout', label: arrangement.name })
+  if (fabric && step === 'place') chosen.push({ step: 'fabric', label: fabric.name, swatch: fabric.hex })
+  // the answers appear only on the last screen, where they add up to what will be built; each row is a way back to its choice
+  const summary = chosen.length > 0 && product && (
+    <div className="overflow-hidden rounded-xl border border-border-soft bg-surface shadow-raised" aria-label="انتخاب‌های شما">
+      <div className="flex h-28 items-center justify-center bg-stage px-6">
+        <ProductImage src={productCover(product)} className="size-full object-contain mix-blend-multiply" />
+      </div>
+      {chosen.map((c) => {
+        const Icon = STEP_ICON[c.step]
+        return (
+          <button key={c.step} type="button" onClick={() => { hapticTick(); setStep(c.step) }} aria-label={`${c.label}؛ تغییر`} className="press flex min-h-12 w-full cursor-pointer items-center gap-3 border-t border-border-soft px-4 text-start">
+            {c.swatch ? <span className="size-[18px] shrink-0 rounded-full border border-black/10" style={{ backgroundColor: c.swatch }} aria-hidden /> : <Icon className="size-[18px] shrink-0 text-text-secondary" aria-hidden />}
+            <span className="w-14 shrink-0 text-caption text-text-muted">{STEP_NAME[c.step]}</span>
+            <span className="min-w-0 flex-1 truncate text-label font-bold">{c.label}</span>
+            <ChevronLeft className="size-4 shrink-0 text-text-muted" aria-hidden />
+          </button>
+        )
+      })}
+    </div>
   )
+
+  const notice = photoHint && step === 'sofa' && (
+    <p className="flex items-start gap-2 rounded-xl border border-border-soft bg-surface px-3 py-2.5 text-caption text-text-secondary">
+      <TriangleAlert className="mt-0.5 size-4 shrink-0 text-brass-600" aria-hidden />
+      <span className="min-w-0 flex-1">{photoHint}</span>
+    </p>
+  )
+
+  const question: Record<Step, { title: string; hint?: string }> = {
+    sofa: { title: 'کدام مبل را دوست دارید؟' },
+    layout: { title: `${product?.name ?? 'مبل'} را چطور بچینیم؟` },
+    fabric: { title: 'کدام پارچه؟' },
+    place: { title: 'جای مبل', hint: 'جای پیشنهادی ما خودکار انتخاب می‌شود' },
+  }
+  // the head of every screen: back, how far along, and the one question; with the photo folded, a small picture of it that opens it again
+  const head = (
+    <div className="flex items-start gap-3">
+      {index > 0 && (
+        <button type="button" onClick={back} aria-label="قدم قبل" className="press flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-soft bg-surface text-text-primary">
+          <ArrowRight className="size-[18px]" aria-hidden />
+        </button>
+      )}
+      <div key={`q-${step}`} className="rise-in flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex items-center gap-2 text-caption text-text-muted">
+          <span aria-live="polite">قدم {toFa(index + 1)} از {toFa(steps.length)}</span>
+          <span className="flex gap-1" aria-hidden>
+            {steps.map((st, i) => <span key={st} className={cn('h-1 w-5 rounded-full transition-colors duration-300', i <= index ? 'bg-brand-green' : 'bg-border-soft')} />)}
+          </span>
+        </div>
+        <h2 className="text-h3">{question[step].title}</h2>
+        {question[step].hint && <p className="text-caption text-text-muted">{question[step].hint}</p>}
+      </div>
+      {folded && !isDesktop && (
+        <button type="button" onClick={() => { hapticTick(); setFolded(false) }} aria-label="نمایش عکس اتاق" className="press rise-in size-11 shrink-0 cursor-pointer overflow-hidden rounded-md border border-border-soft shadow-xs">
+          <img src={roomImage} alt="" draggable={false} className="size-full object-cover" />
+        </button>
+      )}
+    </div>
+  )
+
+  // the last screen: optional things folded away, so the way to the button is clear
+  const placeBody = (
+    <div className="flex flex-col gap-3">
+      {summary}
+      <button type="button" aria-expanded={more} onClick={() => { hapticTick(); setMore((m) => !m) }} className="press flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border border-border-soft bg-surface px-4 py-2.5 text-start">
+        <RowIcon icon={SlidersHorizontal} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-label font-bold">گزینه‌های بیشتر</span>
+          <span className="truncate text-caption text-text-muted">مبل‌های فعلی، اندازهٔ اتاق، یادداشت</span>
+        </span>
+        <ChevronDown className={cn('size-5 shrink-0 text-text-muted transition-transform duration-300', more && 'rotate-180')} aria-hidden />
+      </button>
+      {more && <div className="rise-in">{detailsPanel}</div>}
+    </div>
+  )
+
+  const body = step === 'sofa' ? sofaPanel : step === 'layout' ? layoutPanel : step === 'fabric' ? fabricPanel : placeBody
+
   const buildButton = (
     <div className="mt-auto flex w-full shrink-0 flex-col gap-2">
-      <div className="flex items-center justify-between gap-3 px-1" aria-live="polite">
-        {summary}
-        {freeQuota && <span className="shrink-0 text-caption text-text-muted">{freeQuota.left > 0 ? `${toFa(freeQuota.left)} تصویر رایگان` : 'نیاز به ثبت‌نام'}</span>}
-      </div>
+      {freeQuota && <p className="px-1 text-center text-caption text-text-muted" aria-live="polite">{freeQuota.left > 0 ? `${toFa(freeQuota.left)} تصویر رایگان` : 'نیاز به ثبت‌نام'}</p>}
       <Button data-coach="studio-build" size="lg" className="btn-luxe w-full" onClick={build} disabled={building || !product || !fabric}>
-        <Sparkles aria-hidden /> دیدن در اتاق من
+        <Armchair aria-hidden /> دیدن در اتاق من
       </Button>
     </div>
   )
 
-  const clearSpot = spot && (
-    <button type="button" onClick={() => { hapticTick(); setSpot(undefined) }} aria-label="برگرداندن به جای پیشنهادی" className="glass-dark press rise-in absolute bottom-3 start-3 z-10 flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full pe-4 ps-3 text-caption font-semibold text-white max-md:bottom-8 short:bottom-3!">
-      <X className="size-4" aria-hidden /> جای پیشنهادی
-    </button>
+  const clearSpot = spot && step === 'place' && (
+    <Button type="button" variant="outline" size="sm" onClick={() => { hapticTick(); setSpot(undefined) }} className="mx-auto w-fit">
+      برگرداندن به جای پیشنهادی
+    </Button>
   )
 
-  const stage = (className: string) => (
-    <div data-coach="studio-stage" className={cn('room-stage relative overflow-hidden bg-ink', className)}>
-      <img ref={room} src={roomImage} alt="عکس اتاق شما" draggable={false} className="absolute inset-0 size-full object-cover" />
-      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent lg:hidden" />
-      <SpotLayer
-        image={room}
-        spot={spot}
-        onChange={setSpot}
-        pieceName={product ? `${product.name}${arrangement ? ` · ${arrangement.name}` : ''}` : 'مبل'}
-        pieceImage={product ? productCover(product) : undefined}
-        hint={product ? `«${product.name}» کجا باشد؟ روی عکس بزنید` : undefined}
-        hintClassName="max-md:bottom-8 short:bottom-4!"
-      />
-      <div className="absolute end-3 top-[calc(4rem+env(safe-area-inset-top))] z-10 flex flex-col gap-2 md:top-3">
-        <button type="button" aria-label="نمایش بزرگ‌تر عکس" onClick={() => setZoom(true)} className={cn(iconOnPhoto, 'glass')}><Maximize2 className="size-[18px]" aria-hidden /></button>
-        <button type="button" aria-label="ذخیرهٔ پروژه" onClick={save} disabled={saving} className={cn(iconOnPhoto, 'glass lg:hidden')}><Bookmark className="size-[18px]" aria-hidden /></button>
-        <RoomPhotoButton iconOnly />
+  // The photo and, on the last step, the sofa set down in it. It sits in a box of exactly its own shape.
+  const photoBox = (
+    <img ref={room} src={roomImage} alt="عکس اتاق شما" draggable={false} onLoad={(e) => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight || 4 / 3)} className="absolute inset-0 size-full object-cover" />
+  )
+  const spotLayer = step === 'place' && product && (
+    <SpotLayer
+      image={room}
+      spot={spot}
+      onChange={setSpot}
+      pieceName={`${product.name}${arrangement ? ` · ${arrangement.name}` : ''}`}
+      pieceImage={productCover(product)}
+      hint={`«${product.name}» کجا باشد؟ روی عکس بزنید`}
+      hintClassName="bottom-3"
+    />
+  )
+  // what can be done with the photo, under it and never on it
+  const photoActions = (
+    <div className="glass-card grid w-full grid-cols-3 gap-1 rounded-xl p-1.5">
+      <button type="button" onClick={() => setZoom(true)} className={photoAction}><Maximize2 className="size-4 text-text-secondary" aria-hidden /> بزرگ‌نمایی</button>
+      <RoomPhotoButton flat className={cn(photoAction, 'size-auto w-auto text-caption! font-semibold!')} />
+      <button type="button" onClick={save} disabled={saving} className={photoAction}><Bookmark className="size-4 text-text-secondary" aria-hidden /> ذخیره</button>
+    </div>
+  )
+
+  // where the project stands: every choice made so far, and what is still open; a finished row leads back to its choice
+  const place = step === 'place'
+  const chosenLayout = Boolean(product?.modular?.arrangements.some((x) => x.id === arrangementId))
+  const statusRows: { key: Step | 'room'; icon: LucideIcon; label: string; value: string; done: boolean; current: boolean }[] = [
+    { key: 'room', icon: ImagePlus, label: 'اتاق', value: photo?.isSample ? photo.label : 'عکس شما', done: true, current: false },
+    { key: 'sofa', icon: Armchair, label: 'مبل', value: product?.name ?? 'انتخاب نشده', done: Boolean(product), current: step === 'sofa' },
+    ...(modular ? [{ key: 'layout' as const, icon: Blocks, label: 'چیدمان', value: chosenLayout && arrangement ? arrangement.name : 'انتخاب نشده', done: chosenLayout, current: step === 'layout' }] : []),
+    { key: 'fabric', icon: Palette, label: 'پارچه', value: fabric?.name ?? 'انتخاب نشده', done: Boolean(fabric), current: step === 'fabric' },
+    { key: 'place', icon: MapPin, label: 'جای مبل', value: spot ? 'روی عکس مشخص شد' : place ? 'پیشنهاد خودکار' : 'در قدم آخر', done: Boolean(spot), current: place },
+  ]
+  const statusBar = (
+    <section aria-label="وضعیت پروژه" className="glass-card flex flex-col gap-3 rounded-xl p-4">
+      <header className="flex items-center justify-between gap-3">
+        <h3 className="text-label font-bold">وضعیت پروژه</h3>
+        <span className="text-caption tabular-nums text-text-muted">{toFa(statusRows.filter((r) => r.done).length)} از {toFa(statusRows.length)}</span>
+      </header>
+      <ol className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+        {statusRows.map((r) => {
+          const go = r.key !== 'room' && r.key !== step && (r.done || steps.includes(r.key))
+          const Body = go ? 'button' : 'div'
+          return (
+            <li key={r.key} className="min-w-0">
+              <Body
+                {...(go ? { type: 'button' as const, onClick: () => { hapticTick(); setStep(r.key as Step) } } : {})}
+                className={cn('flex w-full min-w-0 items-center gap-2.5 rounded-md border px-3 py-2 text-start', r.current ? 'border-brand-green bg-accent' : 'border-border-soft', go && 'press cursor-pointer hover:bg-accent')}
+              >
+                <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full', r.done ? 'bg-brand-green text-white' : r.current ? 'border-2 border-brand-green' : 'border border-border-default text-text-muted')} aria-hidden>
+                  {r.done ? <Check className="size-3.5" /> : <r.icon className={cn('size-3', r.current && 'text-brand-green')} />}
+                </span>
+                <span className="flex min-w-0 flex-col leading-tight">
+                  <span className="text-micro text-text-muted">{r.label}</span>
+                  <span className={cn('truncate text-label', r.done ? 'font-bold' : 'font-normal text-text-secondary')}>{r.value}</span>
+                </span>
+              </Body>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+
+  // one short guide per screen: the help button replays it, and only the last screen opens it by itself
+  const guides: Record<Step, Parameters<typeof Coach>[0]['steps']> = {
+    sofa: [{ target: 'studio-body', title: 'مبل را انتخاب کنید', text: 'روی مبل مورد نظر بزنید. همان لحظه به قدم بعد می‌روید.', gesture: 'tap', interactive: true, advanceOnClick: true }],
+    layout: [{ target: 'studio-body', title: 'چیدمان را انتخاب کنید', text: 'اگر چیدمان باید برعکس باشد، اول «قرینه» را بزنید؛ بعد روی چیدمان بزنید.', gesture: 'tap', interactive: true, advanceOnClick: true }],
+    fabric: [{ target: 'studio-body', title: 'پارچه را انتخاب کنید', text: 'روی هر پارچه بزنید. برای پیدا کردن سریع‌تر، نام یا کد پارچه را بنویسید.', gesture: 'tap', interactive: true, advanceOnClick: true }],
+    place: [
+      { target: 'studio-stage', title: 'جایش را نشان بدهید', text: 'اگر جای مشخصی مدنظر دارید، روی کف اتاق بزنید. اگر نزنید، جای مناسب خودکار انتخاب می‌شود.', gesture: 'tap', gestureAt: { x: 0.5, y: 0.72 }, interactive: true, done: Boolean(spot) },
+      { target: 'studio-build', title: 'همه‌چیز آماده است', text: 'این دکمه مبل را در عکس اتاق شما می‌سازد؛ معمولاً کمتر از یک دقیقه.', gesture: 'tap', interactive: true, advanceOnClick: true },
+    ],
+  }
+
+  // the large view of a sofa or a cloth, opened from the magnifier on its card
+  const lookedProduct = look?.kind === 'sofa' ? products?.find((p) => p.id === look.id) : undefined
+  const lookedFabric = look?.kind === 'fabric' ? fabrics?.find((f) => f.id === look.id) : undefined
+  const largeView = (lookedProduct || lookedFabric) && (
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 max-sm:pt-[calc(3.5rem+env(safe-area-inset-top))] sm:items-center">
+      <div className="relative h-full w-full overflow-hidden bg-surface max-sm:rounded-t-2xl sm:h-[min(86dvh,760px)] sm:max-w-[34rem] sm:rounded-2xl md:h-[min(80dvh,660px)] md:max-w-4xl">
+        {lookedProduct && (
+          <SofaQuickLook product={lookedProduct} reasons={[]} selected={lookedProduct.id === productId} origin={{ x: 270, y: 380 }} onClose={() => setLook(null)} onChoose={() => pickSofa(lookedProduct.id)} />
+        )}
+        {lookedFabric && (
+          <FabricQuickLook
+            fabric={lookedFabric}
+            collection={collections.find((c) => c.id === lookedFabric.collectionId)}
+            similar={similarFabrics(lookedFabric, visibleFabrics, 8)}
+            selected={lookedFabric.id === fabricId}
+            forName={product?.name}
+            origin={{ x: 270, y: 380 }}
+            onClose={() => setLook(null)}
+            onChoose={() => pickFabric(lookedFabric.id)}
+            onOpenSimilar={(f) => setLook({ kind: 'fabric', id: f.id })}
+          />
+        )}
       </div>
-      {clearSpot}
     </div>
   )
 
   const overlays = (
     <>
-      <Coach
-        id="studio"
-        enabled={!building}
-        steps={[
-          { target: 'studio-sofas', title: 'مبل را انتخاب کنید', text: 'مبل‌ها را با انگشت کنار بزنید و روی هر کدام بزنید. پیشنهادها به اندازهٔ اتاق شماست.', gesture: 'tap', interactive: true, advanceOnClick: true, onEnter: () => setPanel('sofa') },
-          { target: 'studio-stage', title: 'جایش را نشان بدهید', text: 'روی کف اتاق بزنید تا مبل همان‌جا بنشیند. اگر نزنید، جای مناسب خودکار انتخاب می‌شود.', gesture: 'tap', gestureAt: { x: 0.5, y: 0.72 }, interactive: true, done: Boolean(spot) },
-          { target: 'studio-stage', title: 'می‌توانید جابه‌جایش کنید', text: 'مبل را با انگشت بگیرید و هر جا خواستید بکشید.', gesture: 'drag', gestureOn: '[data-spot-pin]', gestureAt: { x: 0.5, y: 0.72 }, interactive: true },
-          { target: 'tab-fabric', title: 'حالا نوبت پارچه است', text: 'روی «پارچه» بزنید.', gesture: 'tap', interactive: true, done: panel === 'fabric' },
-          { target: 'studio-fabrics', title: 'پارچه را انتخاب کنید', text: 'روی هر پارچه بزنید. برای دیدن همهٔ پارچه‌ها، تا ته ردیف بروید.', gesture: 'tap', interactive: true, advanceOnClick: true, onEnter: () => setPanel('fabric') },
-          { target: 'studio-build', title: 'همه‌چیز آماده است', text: 'این دکمه مبل را در عکس اتاق شما می‌سازد؛ معمولاً کمتر از یک دقیقه.', gesture: 'tap', interactive: true, advanceOnClick: true },
-        ]}
-      />
+      <Coach key={step} id={`studio-${step}`} enabled={!building} auto={step === 'place'} steps={guides[step]} />
       <GenerationOverlay open={building} progress={progress} roomUrl={roomImage} product={product} fabric={fabric} />
       <Dialog open={sizing} onOpenChange={setSizing}>
         <DialogContent dir="rtl" lang="fa" className="gap-4 sm:max-w-lg">
           <DialogTitle className="text-h3 font-bold">اندازهٔ اتاق</DialogTitle>
-          <DialogDescription className="text-label text-text-muted">تا مبل‌هایی پیشنهاد بدهیم که درست جا می‌شوند.</DialogDescription>
+          <DialogDescription className="text-label text-text-muted">تا هشدار بدهیم اگر مبل برای اتاق شما بزرگ است.</DialogDescription>
           <RoomSizer value={profile.dimensions} onChange={(dimensions) => useProjectStore.getState().patchProfile({ dimensions })} />
           <Button size="lg" onClick={() => setSizing(false)}>ذخیره</Button>
         </DialogContent>
       </Dialog>
       <PhotoViewer open={zoom} onClose={() => setZoom(false)} src={roomImage} alt="عکس اتاق شما" title="عکس اتاق" />
-      {browse.tab && (
-        <CatalogBrowser
-          open
-          tab={browse.tab}
-          onTabChange={browse.setTab}
-          onClose={browse.close}
-          products={products}
-          fabrics={fabrics}
-          collections={collections}
-          categories={categories}
-          profile={profile}
-          productId={productId}
-          fabricId={fabricId}
-          onSelectProduct={selectProduct}
-          onSelectFabric={selectFabric}
-          primaryLabel="انتخاب و ادامه"
-          onPrimary={browse.close}
-          initialCollectionId={browseCollection}
-        />
-      )}
+      {largeView}
     </>
   )
 
   if (!photo) return <Navigate to="/start" replace />
 
   if (!isDesktop) {
-    const index = Math.max(0, panels.indexOf(panel))
-    const n = panels.length
+    const lists = step === 'sofa' || step === 'fabric'
+    const cap = step === 'place' ? '42dvh' : '34dvh'
     return (
-      <CustomerShell step={3} variant="flow">
-        <div className="flex h-dvh flex-col side:flex-row-reverse md:h-[calc(100dvh-4.25rem)]">
-          {stage('min-h-40 min-w-0 flex-1')}
-
-          <div className="room-sheet relative z-10 -mt-5 flex shrink-0 flex-col gap-3 overflow-y-auto rounded-t-[1.75rem] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_32px_rgba(0,0,0,0.12)] side:mt-0 side:w-[23.5rem] side:rounded-none side:shadow-none">
-            <SlidingTabs
-              label="مبل، پارچه یا جزئیات"
-              value={panels[index]}
-              onChange={setPanel}
-              options={[{ value: 'sofa' as Panel, label: 'مبل' }, ...(modular ? [{ value: 'layout' as Panel, label: 'چیدمان' }] : []), { value: 'fabric' as Panel, label: 'پارچه' }, { value: 'details' as Panel, label: 'جزئیات', done: Boolean(notes.trim()) }]}
-            />
-            {/* all three stay mounted, so a swiped row keeps its place; a right-to-left track moves right to bring the next one in */}
-            <div className="-mx-4 shrink-0 overflow-hidden side:min-h-[200px] side:flex-1">
-              <div className="flex transition-transform duration-500 ease-[var(--ease-spring)] motion-reduce:transition-none" style={{ width: `${n * 100}%`, transform: `translateX(${(index * 100) / n}%)` }}>
-                {panels.map((p) => (
-                  <div key={p} role="tabpanel" inert={p !== panels[index]} style={{ width: `${100 / n}%` }} className={cn('h-[min(42dvh,360px)] px-4 side:h-full', p === 'details' || p === 'layout' ? 'overflow-y-auto overscroll-contain scrollbar-none' : 'overflow-hidden')}>
-                    {p === 'sofa' ? sofaPanel : p === 'layout' ? layoutPanel : p === 'fabric' ? fabricPanel : detailsPanel}
-                  </div>
-                ))}
+      <CustomerShell step={2} variant="flow">
+        <div className="flex h-dvh flex-col max-md:pt-[calc(3.5rem+env(safe-area-inset-top))] md:h-[calc(100dvh-4.25rem)] side:flex-row-reverse side:pt-0">
+          {/* the room in a card of its own; it folds away (height and fade) while a list is scrolled down */}
+          <div
+            data-folded={folded}
+            className="grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-500 ease-[var(--ease-spring)] data-[folded=true]:grid-rows-[0fr] data-[folded=true]:opacity-0 motion-reduce:transition-none side:block side:min-w-0 side:flex-1 side:overflow-y-auto side:opacity-100! side:p-4"
+          >
+            <div className="min-h-0 overflow-hidden">
+              <div className="flex flex-col gap-3 px-4 pb-4 pt-1 side:p-0">
+                <div className="relative aspect-(--ratio) max-h-(--cap) w-full overflow-hidden rounded-xl bg-ink shadow-raised side:max-h-[calc(100dvh-14rem)] side:bg-transparent side:shadow-media" style={{ '--ratio': ratio, '--cap': cap } as CSSProperties}>
+                  <img src={roomImage} alt="" aria-hidden draggable={false} className="absolute inset-0 size-full scale-125 object-cover opacity-80 blur-2xl side:hidden" />
+                  <FitBox ratio={ratio} className="side:rounded-xl">
+                    {photoBox}
+                    {spotLayer}
+                  </FitBox>
+                </div>
+                {photoActions}
+                <div className="hidden side:block">{statusBar}</div>
               </div>
             </div>
-            {buildButton}
+          </div>
+
+          <div onScrollCapture={onSheetScroll} className="relative z-10 flex min-h-0 flex-1 flex-col gap-4 overflow-hidden rounded-t-2xl border border-b-0 border-border-soft bg-surface px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.18)] side:w-[23.5rem] side:flex-none side:rounded-none side:border-y-0 side:border-e-0 side:shadow-none">
+            {head}
+            {notice}
+            <div key={`b-${step}`} className={cn('rise-in overscroll-contain', lists ? 'min-h-52 flex-1 overflow-hidden' : step === 'layout' ? 'min-h-0 flex-1 overflow-y-auto scrollbar-none' : 'min-h-0 flex-1 overflow-y-auto scrollbar-none')}>
+              {body}
+            </div>
+            {step === 'place' && (
+              <div className="flex flex-col gap-3">
+                {clearSpot}
+                {buildButton}
+              </div>
+            )}
           </div>
         </div>
         {overlays}
@@ -277,45 +485,34 @@ export function StudioPage() {
   }
 
   return (
-    <CustomerShell step={3} variant="flow">
-      {/* the room stays in view; the choices scroll by themselves, and the button never leaves the panel */}
-      <div className="grid h-[calc(100dvh-8.5rem)] min-h-[34rem] grid-cols-1 gap-6 lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[440px_minmax(0,1fr)] xl:gap-8">
-        <aside data-anim="aside" className="min-h-0">
-          <Card className="h-full min-h-0 gap-0 overflow-hidden rounded-2xl border-border-soft p-0 shadow-raised">
-            {/* the same four steps as on a phone, as tabs: one thing at a time, the list fills the panel and «see all» stays under it */}
+    <CustomerShell step={2} variant="flow">
+      <h1 className="sr-only">مبل و پارچه را انتخاب کنید</h1>
+      {/* the panel on one side, and on the other the room, held in place with what can be done with it under it */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[440px_minmax(0,1fr)] xl:gap-8">
+        <aside data-anim="aside" className="h-[calc(100dvh-9rem)] min-h-[34rem] lg:sticky lg:top-24">
+          <div className="glass-card flex h-full min-h-0 flex-col overflow-hidden rounded-2xl">
             <div className="flex min-h-0 flex-1 flex-col gap-4 p-5">
-              <SlidingTabs
-                label="مبل، چیدمان، پارچه یا جزئیات"
-                value={panels[Math.max(0, panels.indexOf(panel))]}
-                onChange={setPanel}
-                options={panels.map((p) => ({ value: p, label: { sofa: 'مبل', layout: 'چیدمان', fabric: 'پارچه', details: 'جزئیات' }[p], ...(p === 'details' ? { done: Boolean(notes.trim()) } : {}) }))}
-              />
-              <p className="text-caption text-text-muted" aria-live="polite">
-                {panel === 'sofa' && `${toFa(products?.length ?? 0)} مدل · پیشنهادها به اندازهٔ اتاق شما`}
-                {panel === 'layout' && 'چیدمان‌ها از بالا و با اندازهٔ واقعی'}
-                {panel === 'fabric' && (product ? `پارچه‌های ${product.name}` : 'پارچه را انتخاب کنید')}
-                {panel === 'details' && 'اختیاری؛ برای سفارش خاص یا جای مبل'}
-              </p>
-              <div className={cn('min-h-0 flex-1 overscroll-contain', panel === 'details' || panel === 'layout' ? 'overflow-y-auto scrollbar-none' : 'overflow-hidden')}>
-                {panel === 'sofa' ? sofaPanel : panel === 'layout' ? layoutPanel : panel === 'fabric' ? fabricPanel : detailsPanel}
+              {head}
+              {notice}
+              <div key={`b-${step}`} className={cn('rise-in min-h-0 flex-1 overscroll-contain', step === 'sofa' || step === 'fabric' ? 'overflow-hidden' : 'overflow-y-auto scrollbar-none')}>
+                {body}
               </div>
             </div>
-            <div className="flex shrink-0 flex-col gap-2 border-t border-border-soft bg-surface p-4">{buildButton}</div>
-          </Card>
+            {step === 'place' && <div className="flex shrink-0 flex-col gap-3 border-t border-border-soft/70 p-4">{clearSpot}{buildButton}</div>}
+          </div>
         </aside>
 
-        <div className="flex min-h-0 min-w-0 flex-col gap-4">
-          <header data-anim="head" className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-1">
-              <h1 className="truncate text-h2">مبل و پارچه را انتخاب کنید</h1>
-              <p className="text-body text-text-secondary">روی عکس بزنید تا جای مبل را نشان بدهید؛ می‌توانید آن را بکشید و جابه‌جا کنید.</p>
-            </div>
-            <Button variant="outline" onClick={save} disabled={saving}>
-              <Bookmark aria-hidden /> {saving ? 'در حال ذخیره…' : 'ذخیرهٔ پروژه'}
-            </Button>
-          </header>
-          {stage('min-h-0 flex-1 rounded-2xl shadow-media ring-1 ring-border-soft')}
-        </div>
+        <section data-anim="head" aria-label="اتاق شما" className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24">
+          <div className="relative aspect-(--ratio) max-h-[calc(100dvh-23rem)] w-full" style={{ '--ratio': ratio } as CSSProperties}>
+            <FitBox ratio={ratio} className="rounded-xl shadow-media ring-1 ring-border-soft">
+              {photoBox}
+              {spotLayer}
+            </FitBox>
+          </div>
+          {step === 'place' && <p className="text-center text-label text-text-secondary">روی عکس بزنید تا جای مبل را نشان بدهید؛ می‌توانید آن را بکشید و جابه‌جا کنید</p>}
+          {photoActions}
+          {statusBar}
+        </section>
       </div>
       {overlays}
     </CustomerShell>

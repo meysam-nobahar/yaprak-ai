@@ -216,7 +216,7 @@ function AuthBody() {
   const title = step === 'code' ? 'کد تأیید را وارد کنید' : mode === 'signup' ? 'به یاپراک خوش آمدید' : 'ورود به یاپراک'
   const description =
     step === 'code'
-      ? `کد ${toFa(length)} رقمی به ${formatPhoneFa(toEn(mobile))} پیامک شد.`
+      ? <>کد {toFa(length)} رقمی به <bdi dir="ltr" className="font-semibold tabular-nums">{formatPhoneFa(toEn(mobile))}</bdi> پیامک شد.</>
       : reason === 'free-used' && cfg.signupMessage
         ? cfg.signupMessage
         : mode === 'signup'

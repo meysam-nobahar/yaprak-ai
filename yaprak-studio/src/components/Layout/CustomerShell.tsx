@@ -84,7 +84,7 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
   const quietPhone = inJourney
 
   return (
-    <div ref={scope} data-surface="customer" className="relative isolate min-h-dvh bg-canvas" style={quietPhone ? ({ '--bottom-nav-h': '0px' } as CSSProperties) : undefined}>
+    <div ref={scope} data-surface="customer" className="page-backdrop relative isolate min-h-dvh" style={quietPhone ? ({ '--bottom-nav-h': '0px' } as CSSProperties) : undefined}>
       <RoomAmbient src={roomPhoto} />
       <div className="relative isolate mx-auto overflow-clip">
         <header className={cn('z-30', app ? 'absolute inset-x-0 top-0 pt-[env(safe-area-inset-top)]' : inJourney ? 'flow-header max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:pt-[env(safe-area-inset-top)] md:sticky md:top-0 md:border-b md:border-border-soft/60 md:bg-surface/80 md:backdrop-blur-xl md:backdrop-saturate-150' : 'sticky top-0 border-b border-border-soft/60 bg-surface/80 backdrop-blur-xl backdrop-saturate-150')}>
@@ -104,6 +104,7 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
               <Link to="/start" aria-label="صفحهٔ اول یاپراک" className={cn('flex min-h-11 shrink-0 items-center', app && 'glass rounded-full px-4', back && 'max-md:hidden')}>
                 <Logo className="h-6 sm:h-7" alt="" />
               </Link>
+              {inJourney && <div className="ms-4 hidden min-w-0 border-s border-border-soft ps-6 md:block"><JourneyStepper step={step} /></div>}
             </div>
 
             <div className="min-w-0 justify-self-center">
@@ -119,7 +120,6 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
               ) : (
                 <p className={cn('truncate text-body font-bold leading-snug md:hidden', (landing || app) && 'hidden')}>{heading}</p>
               )}
-              {inJourney && <div className="hidden md:block"><JourneyStepper step={step} /></div>}
             </div>
 
             <div className="flex items-center justify-end gap-2">

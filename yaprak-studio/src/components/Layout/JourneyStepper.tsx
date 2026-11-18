@@ -6,12 +6,11 @@ import { toFa } from '@/utils/format'
 
 export const JOURNEY_STEPS = [
   { n: 1, label: 'عکس اتاق', path: '/start' },
-  { n: 2, label: 'اندازهٔ اتاق', path: '/taste' },
-  { n: 3, label: 'انتخاب و ساخت', path: '/studio' },
+  { n: 2, label: 'انتخاب و ساخت', path: '/studio' },
 ] as const
 
 /**
- * The three steps as an upholstery seam: a knot per step, champagne stitches ahead, a green thread behind.
+ * The steps as an upholstery seam: a knot per step, champagne stitches ahead, a green thread behind.
  * Every label stays visible; finished steps are links back.
  */
 export function JourneyStepper({ step }: { step: number }) {
@@ -24,7 +23,7 @@ export function JourneyStepper({ step }: { step: number }) {
           <span className="flex items-center gap-2.5">
             <span
               className={cn(
-                'flex size-8 shrink-0 items-center justify-center rounded-full text-label font-bold transition-all duration-500',
+                'flex size-8 shrink-0 items-center justify-center rounded-full text-label font-bold transition-colors duration-500',
                 active && 'bg-brand-gradient text-white shadow-brand',
                 done && 'bg-leaf-soft text-brand-green ring-1 ring-brand-green/30',
                 !active && !done && 'border border-champagne/60 bg-surface text-text-muted'

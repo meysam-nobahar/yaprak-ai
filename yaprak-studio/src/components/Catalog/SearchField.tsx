@@ -12,7 +12,7 @@ export function SearchField({ value, onChange, placeholder, label }: { value: st
         placeholder={placeholder}
         aria-label={label}
         enterKeyHint="search"
-        className="h-11 w-full rounded-full border border-border-soft bg-surface-soft ps-10 pe-10 text-body outline-none transition-colors placeholder:text-text-muted focus:border-brand-green focus:bg-surface [&::-webkit-search-cancel-button]:hidden"
+        className="h-12 w-full rounded-sm border border-input bg-card ps-10 pe-10 text-body outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-brand-green [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button type="button" aria-label="پاک کردن جستجو" onClick={() => onChange('')} className="absolute inset-y-0 end-2.5 my-auto flex size-7 cursor-pointer items-center justify-center rounded-full text-text-muted hover:bg-border-soft">

@@ -265,7 +265,7 @@ export function ResultPage() {
   const frameStyle = { aspectRatio: String(ratio) }
 
   return (
-    <CustomerShell step={4} variant="flow">
+    <CustomerShell step={3} variant="flow">
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-10">
         <div className="min-w-0">
           {/* on a phone the picture stays where it is while everything else slides up over it */}
