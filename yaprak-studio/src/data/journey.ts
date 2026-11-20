@@ -12,5 +12,5 @@ export const mockRecentProjects: ProjectSummary[] = [
 ]
 
 export const initialChat: ChatMessage[] = [
-  { id: 'm1', role: 'assistant', time: '', text: 'پیش‌نمایش شما آماده است. دربارهٔ مبل، رنگ و پارچه هر چه می‌خواهید بپرسید؛ برای دیدن مدل یا پارچهٔ دیگر هم نسخهٔ تازه بسازید.' },
+  { id: 'm1', role: 'assistant', time: '', text: 'تصویر شما آماده است. دربارهٔ مبل، رنگ و پارچه هر چه می‌خواهید بپرسید؛ برای دیدن مدل یا پارچهٔ دیگر هم نسخهٔ تازه بسازید.' },
 ]

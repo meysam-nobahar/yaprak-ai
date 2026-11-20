@@ -22,6 +22,8 @@ export const DEFAULT_PROFILE: ProfileDraft = {
 export const DEFAULT_NOTES = ''
 
 interface ProjectState {
+  /** The project this room belongs to; a new room photo starts a new one. */
+  projectId: string
   title: string
   photo: RoomPhoto | null
   /** What we noticed in the customer's photo (brightness, size); filled when a file is chosen. */
@@ -52,7 +54,10 @@ interface ProjectState {
   addVersion: () => number
 }
 
+const newProjectId = () => `prj-${Date.now().toString(36)}`
+
 export const useProjectStore = create<ProjectState>()(persist((set, get) => ({
+  projectId: newProjectId(),
   title: 'نشیمن آپارتمان ولنجک',
   photo: null,
   photoCheck: null,
@@ -71,7 +76,7 @@ export const useProjectStore = create<ProjectState>()(persist((set, get) => ({
     const photo = get().photo
     if (photo && photo.uploadId !== uploadId) set({ photo: { ...photo, uploadId, uploadUrl } })
   },
-  setPhoto: (photo, title) => set({ photo, title: title ?? get().title, results: [], versionCount: 0 }),
+  setPhoto: (photo, title) => set({ projectId: newProjectId(), photo, title: title ?? get().title, results: [], versionCount: 0 }),
   patchProfile: (patch) => set({ profile: { ...get().profile, ...patch } }),
   // another sofa starts with its chaise where its photos show it
   selectProduct: (productId) => set(productId === get().productId ? { productId } : { productId, mirror: false, arrangementId: '' }),
@@ -89,7 +94,7 @@ export const useProjectStore = create<ProjectState>()(persist((set, get) => ({
   name: 'yaprak-project',
   version: 1,
   // A refresh mid-journey keeps the answers. Uploaded photos are blob: URLs that die with the page, so only sample rooms persist.
-  partialize: (s) => ({ title: s.title, profile: s.profile, productId: s.productId, fabricId: s.fabricId, notes: s.notes, keepExisting: s.keepExisting, mirror: s.mirror, arrangementId: s.arrangementId, versionCount: s.versionCount, results: s.results, photo: s.photo?.isSample ? s.photo : null }),
+  partialize: (s) => ({ projectId: s.projectId, title: s.title, profile: s.profile, productId: s.productId, fabricId: s.fabricId, notes: s.notes, keepExisting: s.keepExisting, mirror: s.mirror, arrangementId: s.arrangementId, versionCount: s.versionCount, results: s.results, photo: s.photo?.isSample ? s.photo : null }),
 }))
 
 /** The optional questions asked after the first preview; each one makes the suggestions more personal. */

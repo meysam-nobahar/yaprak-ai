@@ -129,7 +129,7 @@ export function StudioFabricPanel({ fabrics, pool, collections, selectedId, prof
           <FilterSelect icon={Layers} label="کلکسیون" allLabel="همهٔ کلکسیون‌ها" value={filter.collectionId} onChange={(collectionId) => setFilter({ ...filter, collectionId })} options={inCollections.map((g) => ({ id: g.collection.id, name: g.collection.name, count: g.fabrics.length }))} />
         )}
       </div>
-      <div className="-mx-4 flex shrink-0 items-center gap-1 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:px-0" role="radiogroup" aria-label="رنگ">
+      <div className="-mx-4 flex shrink-0 -my-2 items-center gap-1.5 overflow-x-auto px-4 py-2 scrollbar-none lg:mx-0 lg:px-0" role="radiogroup" aria-label="رنگ">
         {[{ id: '', label: 'همهٔ رنگ‌ها', swatch: '' }, ...COLOR_FAMILIES.filter((c) => families[c.id] > 0)].map((c) => {
           const on = filter.family === c.id
           return (

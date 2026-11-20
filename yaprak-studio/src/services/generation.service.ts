@@ -47,7 +47,7 @@ export const mockGenerationService: IGenerationService = {
       await delay(null, s.wait)
     }
     onProgress?.({ stage: 'done', percent: 100 })
-    return { versionNumber, imageUrl: '/images/result-compare.jpg', processingSeconds: 3, productId: _request.productId, fabricId: _request.fabricId, notes: _request.notes, jobId: uuid(), action: _request.action ?? 'place', scene: nextScene(_request) }
+    return { versionNumber, imageUrl: '/images/result-compare.jpg', processingSeconds: 3, productId: _request.productId, fabricId: _request.fabricId, notes: _request.notes, jobId: uuid(), action: _request.action ?? 'place', scene: nextScene(_request), arrangementId: _request.arrangementId || undefined, arrangementMirror: (_request.arrangementId && _request.mirror) || undefined }
   },
 }
 
@@ -162,7 +162,7 @@ export const httpGenerationService: IGenerationService = {
     for (;;) {
       onProgress?.({ stage: job.stage, percent: job.progress })
       if (job.status === 'succeeded' && job.result) {
-        return { versionNumber, imageUrl: apiUrl(job.result.imageUrl), width: job.result.width, height: job.result.height, beforeUrl: upload.url ? apiUrl(upload.url) : undefined, uploadId: upload.id, productId: request.productId, fabricId: request.fabricId, notes: request.notes, productName: job.product?.name, fabricName: job.fabric?.name, fabricHex: job.fabric?.hex, processingSeconds: Math.max(1, Math.round(job.result.durationMs / 1000)), jobId: job.id, action: job.scene?.action ?? request.action ?? 'place', scene: job.scene ? job.scene.pieces.map(pieceOf) : undefined }
+        return { versionNumber, imageUrl: apiUrl(job.result.imageUrl), width: job.result.width, height: job.result.height, beforeUrl: upload.url ? apiUrl(upload.url) : undefined, uploadId: upload.id, productId: request.productId, fabricId: request.fabricId, notes: request.notes, productName: job.product?.name, fabricName: job.fabric?.name, fabricHex: job.fabric?.hex, processingSeconds: Math.max(1, Math.round(job.result.durationMs / 1000)), jobId: job.id, action: job.scene?.action ?? request.action ?? 'place', scene: job.scene ? job.scene.pieces.map(pieceOf) : undefined, arrangementId: request.arrangementId || undefined, arrangementMirror: (request.arrangementId && request.mirror) || undefined }
       }
       if (job.status === 'failed') throw new GenerationError(job.error?.message ?? 'ساخت تصویر انجام نشد.', job.error?.code ?? 'UNKNOWN')
       if (Date.now() > deadline) throw new GenerationError('ساخت تصویر بیش از حد طول کشید. اگر کامل شود، در «حساب من › پیش‌نمایش‌های من» دیده می‌شود.', 'TIMEOUT')

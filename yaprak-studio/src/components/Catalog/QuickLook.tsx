@@ -194,7 +194,7 @@ export function FabricQuickLook({ fabric, collection, similar, selected, forName
         {similar.length > 0 && (
           <section className="flex flex-col gap-2" aria-label="پارچه‌های مشابه">
             <h5 className="text-label font-bold">پارچه‌های مشابه</h5>
-            <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 scrollbar-none">
+            <div className="-mx-4 -my-2 flex gap-3 overflow-x-auto px-4 py-2 scrollbar-none">
               {similar.map((f) => (
                 <button key={f.id} type="button" onClick={() => onOpenSimilar(f)} aria-label={f.name} className="group flex w-[72px] shrink-0 cursor-pointer flex-col gap-1 text-start">
                   <span className="block size-[72px] overflow-hidden rounded-xl border border-border-soft bg-surface-soft transition-transform duration-150 group-active:scale-95" style={{ backgroundColor: f.hex }}>

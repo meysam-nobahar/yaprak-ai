@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, UIEvent } from 'react'
+import type { CSSProperties, TouchEvent, UIEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { Armchair, ArrowRight, Blocks, Bookmark, Check, ChevronDown, ChevronLeft, Eraser, FlipHorizontal2, ImagePlus, Maximize2, MapPin, Palette, Ruler, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -20,6 +20,7 @@ import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { NotesField } from '@/components/Customer/StudioPanels'
 import { StudioFabricPanel, StudioSofaPanel } from '@/components/Catalog/StudioCatalogPanels'
 import { ArrangementPicker } from '@/components/Catalog/ArrangementPicker'
+import { ArrangementPlan } from '@/components/Catalog/ArrangementPlan'
 import { FabricQuickLook, SofaQuickLook } from '@/components/Catalog/QuickLook'
 import { isModular, pickArrangement } from '@/lib/modular'
 import { Button } from '@/components/ui/button'
@@ -29,6 +30,7 @@ import { RoomSizer } from '@/components/Customer/RoomSizer'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { catalogService } from '@/services/catalog.service'
 import { projectService } from '@/services/project.service'
+import { currentProject } from '@/lib/projects'
 import { useProjectStore } from '@/store/project.store'
 import { toFa } from '@/utils/format'
 import { useFlowNavigate } from '@/lib/flowNav'
@@ -58,11 +60,11 @@ type Look = { kind: 'sofa' | 'fabric'; id: string } | null
  * Choose and build, one question at a time. Each screen asks one thing, a tap on an answer is the choice and also the
  * way forward, and nothing is chosen for the customer. The room stays in view in a card of its own; the last screen
  * puts the sofa down in it and holds the one button that builds the picture. On a phone the photo folds away while a
- * list is scrolled (the list gets the whole screen) and comes back when the list is scrolled up.
+ * list is scrolled (the list gets the whole screen) and comes back when the list is back at its top.
  */
 export function StudioPage() {
   const go = useFlowNavigate()
-  const { title, photo, productId, fabricId, notes, keepExisting, mirror, arrangementId } = useProjectStore()
+  const { photo, productId, fabricId, notes, keepExisting, mirror, arrangementId } = useProjectStore()
   const { selectProduct, selectFabric, setNotes, setKeepExisting, setMirror, setArrangement } = useProjectStore.getState()
   const isDesktop = useIsDesktop()
 
@@ -84,8 +86,10 @@ export function StudioPage() {
   /** Where the customer put the sofa (optional; without it the designer places it). */
   const [spot, setSpot] = useState<Spot | undefined>()
   const room = useRef<HTMLImageElement>(null)
-  const lastTop = useRef(0)
-  const upDistance = useRef(0)
+  /** Where each list in the sheet was last scrolled to, and how tall it was then. */
+  const scrolled = useRef(new WeakMap<Element, { top: number; height: number }>())
+  /** A pull down that has started on the folded sheet. */
+  const pull = useRef<{ y: number; scroller: HTMLElement | null } | null>(null)
 
   useEffect(() => {
     catalogService.getProducts().then(setProducts)
@@ -97,8 +101,7 @@ export function StudioPage() {
   // a new question always starts with the photo in view
   useEffect(() => {
     setFolded(false)
-    lastTop.current = 0
-    upDistance.current = 0
+    pull.current = null
   }, [step])
 
   const product = products?.find((p) => p.id === productId)
@@ -124,7 +127,7 @@ export function StudioPage() {
   useEffect(() => {
     if (arranged.current || !product) return
     arranged.current = true
-    if (step === 'fabric' && isModular(product) && !arrangementId) setStep('layout')
+    if ((step === 'fabric' || step === 'place') && isModular(product) && !arrangementId) setStep('layout')
   }, [product, step, arrangementId])
 
   // saved answers that no longer exist (a sofa taken off the shop) send the person back to that question
@@ -143,9 +146,10 @@ export function StudioPage() {
   const save = async () => {
     hapticTick()
     setSaving(true)
-    await projectService.saveProject(title)
+    const project = await projectService.saveProject(currentProject({ products, fabrics }))
+    useProjectStore.setState({ title: project.title })
     setSaving(false)
-    toast.success('پروژه ذخیره شد')
+    toast.success('در پروژه‌های شما ذخیره شد', { description: project.title })
   }
 
   const roomImage = photo?.url ?? '/images/room-studio.jpg'
@@ -163,24 +167,45 @@ export function StudioPage() {
   const roomCm = Math.max(profile.dimensions.length, profile.dimensions.width) * 100 || undefined
   const back = () => { hapticTick(); setStep(steps[Math.max(0, index - 1)]) }
 
-  /** Scrolling a list down folds the photo away; scrolling back up (or to the top) brings it back. */
+  /**
+   * Scrolling a list down folds the photo away; the photo comes back only once the list is scrolled all the way back to
+   * its top. Each scroller is followed on its own (a row of chips scrolled sideways never counts), and a scroll the
+   * customer did not make, the browser pulling the list back in while the panel grows or shrinks, is ignored: reacting
+   * to it made a short screen fold and unfold over and over.
+   */
   const onSheetScroll = (e: UIEvent<HTMLElement>) => {
     if (isDesktop) return
     const el = e.target as HTMLElement
     const top = el.scrollTop
-    const delta = top - lastTop.current
-    lastTop.current = top
-    if (delta > 0) {
-      upDistance.current = 0
-      if (top > 24) setFolded(true)
-    } else if (delta < 0) {
-      upDistance.current += -delta
-      if (top <= 0 || upDistance.current > 56) {
-        setFolded(false)
-        upDistance.current = 0
-      }
-    }
+    const height = el.clientHeight
+    const last = scrolled.current.get(el) ?? { top: 0, height }
+    scrolled.current.set(el, { top, height })
+    if (last.height !== height) return
+    const delta = top - last.top
+    if (delta > 0 && top > 24) setFolded(true)
+    else if (delta < 0 && top <= 0) setFolded(false)
   }
+
+  /** With the photo folded and the list at its top, pulling down brings the photo back (also when the list is too short to scroll). */
+  const onSheetTouchStart = (e: TouchEvent<HTMLElement>) => {
+    if (isDesktop || !folded) return
+    let node = e.target as HTMLElement | null
+    let scroller: HTMLElement | null = null
+    while (node && node !== e.currentTarget) {
+      const y = getComputedStyle(node).overflowY
+      if ((y === 'auto' || y === 'scroll') && node.scrollHeight > node.clientHeight + 1) { scroller = node; break }
+      node = node.parentElement
+    }
+    pull.current = { y: e.touches[0].clientY, scroller }
+  }
+  const onSheetTouchMove = (e: TouchEvent<HTMLElement>) => {
+    const p = pull.current
+    if (!p) return
+    const y = e.touches[0].clientY
+    if (p.scroller && p.scroller.scrollTop > 0) { p.y = y; return }
+    if (y - p.y > 56) { pull.current = null; setFolded(false) }
+  }
+  const onSheetTouchEnd = () => { pull.current = null }
 
   const sofaPanel = <div data-coach="studio-body" className="h-full"><StudioSofaPanel products={products} categories={categories} selectedId={productId} profile={profile} onSelect={pickSofa} onLook={(id) => setLook({ kind: 'sofa', id })} /></div>
   const layoutPanel = product && modular ? <div data-coach="studio-body"><ArrangementPicker product={product} selectedId={product.modular?.arrangements.some((x) => x.id === arrangementId) ? arrangementId : ''} mirror={mirror} roomCm={roomCm} onSelect={pickArrangementId} onMirror={setMirror} /></div> : null
@@ -224,13 +249,16 @@ export function StudioPage() {
   // what has been chosen so far; a tap goes back to that question
   const chosen: { step: Step; label: string; swatch?: string }[] = []
   if (product && step !== 'sofa' && step !== 'layout') chosen.push({ step: 'sofa', label: product.name })
-  if (modular && arrangement && step !== 'sofa' && step !== 'layout') chosen.push({ step: 'layout', label: arrangement.name })
+  if (modular && arrangement && step !== 'sofa' && step !== 'layout') chosen.push({ step: 'layout', label: `${arrangement.name}${mirror ? ' · قرینه' : ''}` })
   if (fabric && step === 'place') chosen.push({ step: 'fabric', label: fabric.name, swatch: fabric.hex })
   // the answers appear only on the last screen, where they add up to what will be built; each row is a way back to its choice
   const summary = chosen.length > 0 && product && (
     <div className="overflow-hidden rounded-xl border border-border-soft bg-surface shadow-raised" aria-label="انتخاب‌های شما">
+      {/* a modular sofa is shown as the arrangement chosen (mirrored if asked), not as the catalog's one photo */}
       <div className="flex h-28 items-center justify-center bg-stage px-6">
-        <ProductImage src={productCover(product)} className="size-full object-contain mix-blend-multiply" />
+        {modular && product.modular && arrangement
+          ? <ArrangementPlan modular={product.modular} arrangement={arrangement} mirror={mirror} className="h-full max-w-full py-3" label={`چیدمان ${arrangement.name}${mirror ? '، قرینه' : ''}`} />
+          : <ProductImage src={productCover(product)} className="size-full object-contain mix-blend-multiply" />}
       </div>
       {chosen.map((c) => {
         const Icon = STEP_ICON[c.step]
@@ -254,16 +282,16 @@ export function StudioPage() {
   )
 
   const question: Record<Step, { title: string; hint?: string }> = {
-    sofa: { title: 'کدام مبل را دوست دارید؟' },
-    layout: { title: `${product?.name ?? 'مبل'} را چطور بچینیم؟` },
-    fabric: { title: 'کدام پارچه؟' },
-    place: { title: 'جای مبل', hint: 'جای پیشنهادی ما خودکار انتخاب می‌شود' },
+    sofa: { title: 'کدام مبل را دوست دارید؟', hint: 'روی مبل بزنید تا انتخاب شود؛ ذره‌بین آن را بزرگ نشان می‌دهد' },
+    layout: { title: `${product?.name ?? 'مبل'} را چطور بچینیم؟`, hint: 'روی چیدمان مورد نظر بزنید' },
+    fabric: { title: 'کدام پارچه؟', hint: 'روی پارچه بزنید تا انتخاب شود؛ ذره‌بین آن را بزرگ نشان می‌دهد' },
+    place: { title: 'جای مبل', hint: 'روی عکس بزنید یا همین‌طور ادامه دهید؛ جای مناسب خودکار انتخاب می‌شود' },
   }
   // the head of every screen: back, how far along, and the one question; with the photo folded, a small picture of it that opens it again
   const head = (
     <div className="flex items-start gap-3">
       {index > 0 && (
-        <button type="button" onClick={back} aria-label="قدم قبل" className="press flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-soft bg-surface text-text-primary">
+        <button type="button" onClick={back} aria-label="قدم قبل" className="press flex size-11 shrink-0 max-md:hidden cursor-pointer items-center justify-center rounded-full border border-border-soft bg-surface text-text-primary">
           <ArrowRight className="size-[18px]" aria-hidden />
         </button>
       )}
@@ -443,7 +471,7 @@ export function StudioPage() {
     const lists = step === 'sofa' || step === 'fabric'
     const cap = step === 'place' ? '42dvh' : '34dvh'
     return (
-      <CustomerShell step={2} variant="flow">
+      <CustomerShell step={2} variant="flow" onBack={index > 0 ? { label: `قدم قبل (${STEP_NAME[steps[index - 1]]})`, run: back } : undefined}>
         <div className="flex h-dvh flex-col max-md:pt-[calc(3.5rem+env(safe-area-inset-top))] md:h-[calc(100dvh-4.25rem)] side:flex-row-reverse side:pt-0">
           {/* the room in a card of its own; it folds away (height and fade) while a list is scrolled down */}
           <div
@@ -465,7 +493,7 @@ export function StudioPage() {
             </div>
           </div>
 
-          <div onScrollCapture={onSheetScroll} className="relative z-10 flex min-h-0 flex-1 flex-col gap-4 overflow-hidden rounded-t-2xl border border-b-0 border-border-soft bg-surface px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.18)] side:w-[23.5rem] side:flex-none side:rounded-none side:border-y-0 side:border-e-0 side:shadow-none">
+          <div onScrollCapture={onSheetScroll} onTouchStart={onSheetTouchStart} onTouchMove={onSheetTouchMove} onTouchEnd={onSheetTouchEnd} onTouchCancel={onSheetTouchEnd} className="relative z-10 flex min-h-0 flex-1 flex-col gap-4 overflow-hidden rounded-t-2xl border border-b-0 border-border-soft bg-surface px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.18)] side:w-[23.5rem] side:flex-none side:rounded-none side:border-y-0 side:border-e-0 side:shadow-none">
             {head}
             {notice}
             <div key={`b-${step}`} className={cn('rise-in overscroll-contain', lists ? 'min-h-52 flex-1 overflow-hidden' : step === 'layout' ? 'min-h-0 flex-1 overflow-y-auto scrollbar-none' : 'min-h-0 flex-1 overflow-y-auto scrollbar-none')}>

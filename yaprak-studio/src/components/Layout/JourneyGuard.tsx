@@ -9,7 +9,7 @@ type Need = 'photo' | 'result'
 
 const MISSING: Record<Need, { to: string; message: string }> = {
   photo: { to: '/start', message: 'اول عکس اتاق را بگذارید یا یک اتاق آماده انتخاب کنید.' },
-  result: { to: '/studio', message: 'هنوز پیش‌نمایشی ساخته نشده است.' },
+  result: { to: '/studio', message: 'هنوز تصویری ساخته نشده است؛ اول مبل و پارچه را انتخاب کنید.' },
 }
 
 function Redirect({ need }: { need: Need }) {

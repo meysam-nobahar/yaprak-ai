@@ -68,7 +68,7 @@ export interface IChatService {
 
 export const DEFAULT_CHAT_CONFIG: ChatConfig = {
   assistantName: 'دستیار یاپراک',
-  greeting: 'پیش‌نمایش شما آماده است. دربارهٔ مبل، رنگ و پارچه هر چه می‌خواهید بپرسید؛ برای دیدن مدل یا پارچهٔ دیگر هم «مبل دیگر» را بزنید.',
+  greeting: 'تصویر شما آماده است. دربارهٔ مبل، رنگ و پارچه هر چه می‌خواهید بپرسید؛ برای دیدن مدل یا پارچهٔ دیگر هم «مبل دیگر» را بزنید.',
   quickReplies: ['پارچهٔ ضدلک پیشنهاد بده', 'کدام رنگ برای اتاق من بهتر است؟'],
   offerHuman: false,
   enabled: true,

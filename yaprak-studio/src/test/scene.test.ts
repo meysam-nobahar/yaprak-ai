@@ -29,9 +29,9 @@ describe('scene steps', () => {
     const r = (action: GenerationResult['action']): GenerationResult => ({ versionNumber: 2, imageUrl: '/x.jpg', processingSeconds: 1, productId: 'elf', fabricId: 'f2', notes: '', action })
     const names = { product: 'الف', fabric: 'مدلین' }
     expect(stepLabel(r('place'), names)).toBe('الف · مدلین')
-    expect(stepLabel(r('add'), names)).toBe('+ الف')
+    expect(stepLabel(r('add'), names)).toBe('افزودن الف')
     expect(stepLabel(r('fabric'), names)).toBe('پارچهٔ الف: مدلین')
-    expect(stepLabel(r('remove'), names)).toBe('بدون الف')
+    expect(stepLabel(r('remove'), names)).toBe('برداشتن الف')
     expect(stepLabel(r('edit'), names)).toBe('تغییر دلخواه')
   })
 })

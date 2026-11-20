@@ -38,7 +38,7 @@ export function FabricsFilters({ fabrics, collections, pool, filter, onFilter }:
   return (
     <div className="flex flex-col gap-3">
 
-      <div className="-mx-0 flex gap-3 overflow-x-auto px-4 pb-1 scrollbar-none" role="radiogroup" aria-label="کلکسیون">
+      <div className="-mx-0 -my-2 flex gap-3 overflow-x-auto px-4 py-2 scrollbar-none" role="radiogroup" aria-label="کلکسیون">
         {([{ id: '', name: 'همه', count: withoutCollection.length, cover: undefined as string | undefined }, ...inCollection.map((g) => ({ id: g.collection.id, name: g.collection.name, count: g.fabrics.length, cover: g.collection.cover }))]).map((c) => {
           const on = filter.collectionId === c.id
           return (
@@ -53,7 +53,7 @@ export function FabricsFilters({ fabrics, collections, pool, filter, onFilter }:
         })}
       </div>
 
-      <div className="flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none" role="radiogroup" aria-label="رنگ">
+      <div className="-my-2 flex gap-2.5 overflow-x-auto px-4 py-2 scrollbar-none" role="radiogroup" aria-label="رنگ">
         {[{ id: '', label: 'همهٔ رنگ‌ها', swatch: '' }, ...COLOR_FAMILIES.filter((c) => families[c.id] > 0)].map((c) => {
           const on = filter.family === c.id
           return (

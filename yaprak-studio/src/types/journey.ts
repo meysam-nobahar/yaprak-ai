@@ -23,6 +23,23 @@ export interface ProjectSummary {
   resumePath: string
 }
 
+/** A room the customer kept: the picture it reached and what is in it, so the list says what each one is. */
+export interface SavedProject {
+  /** One id per room photo: saving again updates the same project. */
+  id: string
+  title: string
+  /** The latest picture, or the room photo before any picture was built. */
+  imageUrl: string
+  productName?: string
+  fabricName?: string
+  fabricHex?: string
+  pieces: number
+  versions: number
+  /** Where it opens again: the result once a picture exists, the studio before. */
+  resumePath: '/result' | '/studio'
+  savedAt: string
+}
+
 export interface RoomPhoto {
   url: string
   label: string
@@ -102,6 +119,9 @@ export interface GenerationProgress {
 
 export interface GenerationResult {
   versionNumber: number
+  /** A modular sofa placed by this version: the arrangement built, and whether it was mirrored. */
+  arrangementId?: string
+  arrangementMirror?: boolean
   imageUrl: string
   /** The room photo exactly as the model received it; present when a real before/after comparison is possible. */
   beforeUrl?: string

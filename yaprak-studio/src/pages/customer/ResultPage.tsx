@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Navigate } from 'react-router-dom'
-import { CalendarCheck, Download, FolderOpen, Headset, Layers, MessageCircle, Maximize2, Plus, Share2, SlidersHorizontal, Wand2, X } from 'lucide-react'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { Armchair, Bookmark, CalendarCheck, Trash2, Check, CircleCheck, Clock, Download, History, Info, Palette, Send, FolderOpen, Headset, Layers, MessageCircle, Maximize2, Plus, Share2, SlidersHorizontal, Wand2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { CustomerShell } from '@/components/Layout/CustomerShell'
 import { ActionBar } from '@/components/Layout/ActionBar'
 import { GenerationOverlay } from '@/components/Customer/GenerationOverlay'
-import { ScenePanel } from '@/components/Customer/ScenePanel'
+import { SceneEdit } from '@/components/Customer/ScenePanel'
 import { SpotPicker } from '@/components/Customer/SpotPicker'
 import { CatalogBrowser } from '@/components/Catalog/CatalogBrowser'
 import type { BrowseTab } from '@/components/Catalog/useCatalogBrowse'
@@ -15,12 +15,16 @@ import { VisitCard } from '@/components/Customer/VisitCard'
 import { OrderDetailsDialog } from '@/components/Customer/OrderDetailsDialog'
 import { ProfileRefine } from '@/components/Customer/ProfileRefine'
 import { CompareSlider } from '@/components/Common/CompareSlider'
+import { ArrangementPlan } from '@/components/Catalog/ArrangementPlan'
+import { ArrangementPicker } from '@/components/Catalog/ArrangementPicker'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { isModular } from '@/lib/modular'
 import { Coach } from '@/components/Flow/Coach'
 import { PhotoViewer } from '@/components/Common/PhotoViewer'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
 import { Card } from '@/components/ui/card'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { chatService } from '@/services/chat.service'
 import { useChatDock } from '@/store/chatDock.store'
 import { useCustomerStore } from '@/store/customer.store'
@@ -29,6 +33,7 @@ import { useGenerate } from '@/hooks/useGenerate'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
 import { catalogService } from '@/services/catalog.service'
 import { projectService } from '@/services/project.service'
+import { currentProject } from '@/lib/projects'
 import { hapticSuccess, hapticTick } from '@/lib/haptics'
 import { gsap, prefersReducedMotion, useGSAP } from '@/lib/motion'
 import { countRefined, REFINE_KEYS, useProjectStore } from '@/store/project.store'
@@ -50,6 +55,7 @@ const ASK = ['کدام پارچه برای من بهتر است؟', 'قیمت و
 export function ResultPage() {
   const { photo, results, versionCount } = useProjectStore()
   const isDesktop = useIsDesktop()
+  const navigate = useNavigate()
 
   const ordered = useMemo(() => [...results].sort((a, b) => a.versionNumber - b.versionNumber), [results])
   const latest = ordered.at(-1)
@@ -79,7 +85,9 @@ export function ResultPage() {
   /** The product the running step is about, for the waiting screen. */
   const [stepProductId, setStepProductId] = useState<string | null>(null)
   /** The piece chosen to add, waiting for the customer to tap where it goes. */
-  const [placing, setPlacing] = useState<{ productId: string; fabricId: string } | null>(null)
+  const [placing, setPlacing] = useState<{ productId: string; fabricId: string; arrangementId?: string; mirror?: boolean } | null>(null)
+  /** A modular sofa chosen to add, waiting for its arrangement. */
+  const [arranging, setArranging] = useState<{ productId: string; fabricId: string; mirror: boolean } | null>(null)
   const stage = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -104,6 +112,12 @@ export function ResultPage() {
   const main = scene[0]
   const product = products?.find((p) => p.id === main?.productId) ?? productOf(current)
   const fabric = (main?.fabricId ? fabrics?.find((f) => f.id === main.fabricId) : undefined) ?? fabricOf(current)
+  // a modular sofa is shown as the arrangement it was built in: the one set by the last "place" up to this version
+  const placedBy = current ? [...ordered].filter((r) => r.versionNumber <= current.versionNumber && (r.action ?? 'place') === 'place').at(-1) : undefined
+  const mainArrangement = product?.modular && placedBy?.arrangementId ? product.modular.arrangements.find((a) => a.id === placedBy.arrangementId) : undefined
+  const arrangementPlan = (className: string) => product?.modular && mainArrangement
+    ? <ArrangementPlan modular={product.modular} arrangement={mainArrangement} mirror={placedBy?.arrangementMirror} className={className} label={`چیدمان ${mainArrangement.name}${placedBy?.arrangementMirror ? '، قرینه' : ''}`} />
+    : null
   const pieceName = (p: ScenePiece) => products?.find((x) => x.id === p.productId)?.name ?? p.productName ?? 'مبل'
   const pieceFabric = (p: ScenePiece) => (p.fabricId ? fabrics?.find((f) => f.id === p.fabricId)?.name ?? p.fabricName : undefined)
 
@@ -148,12 +162,28 @@ export function ResultPage() {
 
   const refine = async (draft: { productId: string; fabricId: string; notes: string }) => {
     const { selectProduct, selectFabric, setNotes } = useProjectStore.getState()
+    const next = products?.find((p) => p.id === draft.productId)
+    // a modular sofa is never built in an arrangement nobody chose: the same sofa keeps the one it was built in,
+    // another one goes to the studio's arrangement question first
+    let arranged: { arrangementId?: string; mirror?: boolean } = {}
+    if (isModular(next)) {
+      const kept = draft.productId === main?.productId ? mainArrangement : undefined
+      if (!kept) {
+        selectProduct(draft.productId)
+        selectFabric(draft.fabricId)
+        useProjectStore.getState().setArrangement('')
+        navigate('/studio')
+        return
+      }
+      arranged = { arrangementId: kept.id, mirror: placedBy?.arrangementMirror }
+      useProjectStore.getState().setArrangement(kept.id)
+    }
     selectProduct(draft.productId)
     selectFabric(draft.fabricId)
     setNotes(draft.notes)
     setStepProductId(draft.productId)
     // a new sofa starts a new picture from the room photo
-    await run({ ...draft, action: 'place', keepExisting: useProjectStore.getState().keepExisting })
+    await run({ ...draft, ...arranged, action: 'place', keepExisting: useProjectStore.getState().keepExisting })
   }
 
   // a step builds on a version the server knows; one saved before steps existed is changed by building it again
@@ -191,15 +221,25 @@ export function ResultPage() {
     if (chosen.mode === 'swap') {
       // nothing changed: nothing to build, and no free picture spent
       if (draft.productId !== current?.productId || draft.fabricId !== current?.fabricId) void refine({ ...draft, notes: current?.notes ?? '' })
-    } else if (chosen.mode === 'add') setPlacing({ productId: draft.productId, fabricId: draft.fabricId })
+    } else if (chosen.mode === 'add') {
+      // a modular sofa asks how it is arranged before it is placed
+      if (isModular(products?.find((p) => p.id === draft.productId))) setArranging({ productId: draft.productId, fabricId: draft.fabricId, mirror: false })
+      else setPlacing({ productId: draft.productId, fabricId: draft.fabricId })
+    }
     else step({ action: 'fabric', piece: chosen.piece, productId: scene[chosen.piece].productId, fabricId: draft.fabricId })
   }
 
+  // kept under one id per room: saving again updates the same project with the newest picture
+  const [savedVersions, setSavedVersions] = useState<number | null>(null)
+  const saved = savedVersions === results.length
   const save = async () => {
+    hapticTick()
     setSaving(true)
-    await projectService.saveProject(useProjectStore.getState().title)
+    const project = await projectService.saveProject(currentProject({ products, fabrics }))
+    useProjectStore.setState({ title: project.title })
     setSaving(false)
-    toast.success('در پروژه‌های شما ذخیره شد')
+    setSavedVersions(results.length)
+    toast.success('در پروژه‌های شما ذخیره شد', { description: project.title, action: { label: 'دیدن پروژه‌ها', onClick: () => navigate('/account#projects') } })
   }
 
   const requestConsult = async (brief?: string) => {
@@ -249,11 +289,27 @@ export function ResultPage() {
   const round = (icon: ReactNode) => <span className="flex items-center justify-center max-lg:size-12 max-lg:rounded-full max-lg:bg-surface max-lg:shadow-raised">{icon}</span>
   const actionTiles = current && (
     <>
-      <Button variant="ghost" className={tile} onClick={save} disabled={saving}>{round(<FolderOpen aria-hidden />)} {saving ? 'ذخیره…' : 'ذخیره'}</Button>
-      <Button variant="ghost" className={tile} onClick={share}>{round(<Share2 aria-hidden />)} اشتراک</Button>
+      <Button variant="ghost" className={tile} onClick={save} disabled={saving}>{round(saved ? <Check aria-hidden /> : <FolderOpen aria-hidden />)} {saving ? 'ذخیره…' : saved ? 'ذخیره شد' : 'ذخیره'}</Button>
+      <Button variant="ghost" className={tile} onClick={share}>{round(<Share2 aria-hidden />)} ارسال</Button>
       <Button variant="ghost" className={tile} asChild><a href={current.imageUrl} download={`yaprak-v${current.versionNumber}.jpg`}>{round(<Download aria-hidden />)} دانلود</a></Button>
       <Button variant="ghost" className={tile} onClick={() => setOrderOpen(true)} disabled={consulting || consulted}>{round(<Headset aria-hidden />)} {consulted ? 'درخواست ثبت شد' : 'مشاوره'}</Button>
     </>
+  )
+
+  // on a phone, the same strip the studio puts under the room photo: icon over one word, in a frosted bar
+  const strip = 'press flex h-14 min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-md text-caption font-semibold text-text-primary transition-colors hover:bg-accent disabled:cursor-default disabled:opacity-50'
+  const stripActions = current && (
+    <div data-anim="block" data-coach="result-actions" className="glass-card mt-3 grid grid-cols-4 gap-1 rounded-xl p-1.5 lg:hidden">
+      <button type="button" onClick={save} disabled={saving} className={strip}>
+        {saved ? <Check className="size-[18px] text-brand-green" aria-hidden /> : <Bookmark className="size-[18px] text-text-secondary" aria-hidden />}
+        {saving ? 'ذخیره…' : saved ? 'ذخیره شد' : 'ذخیره'}
+      </button>
+      <button type="button" onClick={share} className={strip}><Send className="size-[18px] text-text-secondary rtl:-scale-x-100" aria-hidden /> ارسال</button>
+      <a href={current.imageUrl} download={`yaprak-v${current.versionNumber}.jpg`} className={strip}><Download className="size-[18px] text-text-secondary" aria-hidden /> دانلود</a>
+      <button type="button" onClick={() => setOrderOpen(true)} disabled={consulting || consulted} className={strip}>
+        <Headset className="size-[18px] text-text-secondary" aria-hidden /> {consulted ? 'ثبت شد' : 'مشاوره'}
+      </button>
+    </div>
   )
 
   if (!current) return <Navigate to="/studio" replace />
@@ -268,16 +324,16 @@ export function ResultPage() {
     <CustomerShell step={3} variant="flow">
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-10">
         <div className="min-w-0">
-          {/* on a phone the picture stays where it is while everything else slides up over it */}
-          <div ref={stage} key={current.versionNumber} className="room-stage sticky top-0 z-0 overflow-hidden bg-ink lg:relative lg:top-auto lg:rounded-2xl lg:shadow-media lg:ring-1 lg:ring-border-soft">
+          {/* the picture in a card of its own under the header, as the room photo sits in the studio */}
+          <div className="max-lg:px-4 max-lg:pt-[calc(4rem+env(safe-area-inset-top))]">
+          <div ref={stage} key={current.versionNumber} className="room-stage relative overflow-hidden rounded-xl bg-ink shadow-raised lg:rounded-2xl lg:shadow-media lg:ring-1 lg:ring-border-soft">
             {showCompare ? (
-              <CompareSlider data-reveal="img" before={beforeUrl} after={current.imageUrl} beforeLabel={beforeLabel} afterLabel={afterLabel} afterAlt="نتیجهٔ ساخته‌شده" fit="contain" labelClassName="top-[calc(4rem+env(safe-area-inset-top))] lg:top-3" className="max-h-[66dvh] short:max-h-[88dvh] lg:max-h-[72dvh]" style={frameStyle} />
+              <CompareSlider data-reveal="img" before={beforeUrl} after={current.imageUrl} beforeLabel={beforeLabel} afterLabel={afterLabel} afterAlt="نتیجهٔ ساخته‌شده" fit="contain" labelClassName="top-3" className="max-h-[58dvh] short:max-h-[88dvh] lg:max-h-[72dvh]" style={frameStyle} />
             ) : (
-              <img data-reveal="img" src={current.imageUrl} alt={`${product?.name ?? 'مبل'} در اتاق شما`} onClick={() => setFullscreen(true)} className="max-h-[66dvh] w-full cursor-zoom-in object-contain short:max-h-[88dvh] lg:max-h-[72dvh]" style={frameStyle} />
+              <img data-reveal="img" src={current.imageUrl} alt={`${product?.name ?? 'مبل'} در اتاق شما`} onClick={() => setFullscreen(true)} className="max-h-[58dvh] w-full cursor-zoom-in object-contain short:max-h-[88dvh] lg:max-h-[72dvh]" style={frameStyle} />
             )}
-            <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent lg:hidden" />
 
-            <div className="absolute inset-x-3 bottom-8 flex items-center justify-between gap-2 lg:bottom-3">
+            <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
               <button type="button" data-coach="result-compare" aria-pressed={showCompare} onClick={() => { hapticTick(); setCompareOn(!showCompare) }} className="glass press flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-label font-bold text-text-primary aria-pressed:bg-brand-green aria-pressed:text-white">
                 <Layers className="size-4" aria-hidden /> قبل و بعد
               </button>
@@ -286,85 +342,179 @@ export function ResultPage() {
               </button>
             </div>
           </div>
-
-          <div className="relative z-10 -mt-5 flex flex-col gap-6 room-sheet rounded-t-[1.75rem] px-4 pb-6 pt-5 shadow-[0_-12px_32px_rgba(0,0,0,0.12)] sm:px-8 lg:mt-6 lg:rounded-none lg:bg-transparent lg:backdrop-blur-none lg:px-0 lg:pb-0 lg:pt-0 lg:shadow-none">
-            {showCompare && (
-              <div className="rise-in flex flex-wrap items-center gap-3">
-                <span className="text-caption text-text-muted">مقایسه با</span>
-                <ToggleGroup type="single" value={effectiveWith} onValueChange={(v) => v && setCompareWith(v as CompareWith)} variant="outline" size="sm" spacing={0} aria-label="مبنای مقایسه">
-                  <ToggleGroupItem value="previous" disabled={!hasPrevious} className="px-4">نسخهٔ قبلی</ToggleGroupItem>
-                  <ToggleGroupItem value="original" className="px-4">عکس اصلی</ToggleGroupItem>
-                </ToggleGroup>
+          {/* what the picture is compared with: a segmented switch right under it, where the slider is */}
+          {showCompare && (
+            <div className="glass-card rise-in mt-3 flex items-center gap-2 rounded-xl p-1.5 ps-3">
+              <span className="shrink-0 text-caption font-semibold text-text-secondary">مقایسه با</span>
+              <div role="radiogroup" aria-label="مبنای مقایسه" className="grid flex-1 grid-cols-2 gap-1 rounded-md bg-black/[0.04] p-0.5">
+                {([['previous', 'نسخهٔ قبلی', !hasPrevious], ['original', 'عکس اصلی', false]] as const).map(([value, label, off]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={effectiveWith === value}
+                    disabled={off}
+                    onClick={() => { hapticTick(); setCompareWith(value) }}
+                    className="press h-9 cursor-pointer rounded-sm text-caption font-semibold text-text-secondary transition-colors aria-checked:bg-surface aria-checked:text-text-primary aria-checked:shadow-xs disabled:cursor-default disabled:opacity-40"
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
-            )}
-
-            <header data-anim="head" className="flex items-start justify-between gap-3">
-              <div className="flex min-w-0 flex-col gap-1">
-                <h1 className="text-h1">
-                  {scene.length > 1 ? (
-                    <>{pieceName(scene[0])} <span className="font-semibold text-text-secondary">{scene.length === 2 ? `و ${pieceName(scene[1])}` : `، ${pieceName(scene[1])} و ${toFa(scene.length - 2)} قطعهٔ دیگر`}</span></>
-                  ) : (
-                    <>{main ? pieceName(main) : productName(current)} <span className="font-semibold text-text-secondary">با پارچهٔ {(main && pieceFabric(main)) ?? fabricName(current)}</span></>
-                  )}
-                </h1>
-                {/* the line fills in when the catalog arrives; its height is kept so nothing below jumps */}
-                <p className="min-h-[1.6em] text-caption text-text-muted">
-                  {/* what the customer can use (seats and size, the fabric code they can ask for in the showroom), not the internal SKU */}
-                  {product && [product.seats, formatSize(product, 'wd') && `${formatSize(product, 'wd')} سانتی‌متر`].filter(Boolean).join(' · ')}
-                  {fabric && <>{product && (product.seats || formatSize(product, 'wd')) ? ' · ' : ''}کد پارچه {toFa(fabric.code)}</>}
-                </p>
-                <p className="text-caption text-text-muted">تصویر شبیه‌سازی است؛ رنگ و بافت واقعی پارچه را در شوروم ببینید.</p>
-              </div>
-              {ordered.length > 1 && <span className="mt-1 inline-flex h-8 shrink-0 items-center rounded-full bg-black/[0.05] px-3 text-caption font-bold">نسخهٔ {toFa(current.versionNumber)} از {toFa(ordered.length)}</span>}
-            </header>
-
-            {/* the actions people look for, right under the title */}
-            <div data-anim="block" data-coach="result-actions" className="grid grid-cols-4 gap-2 lg:hidden">
-              {actionTiles}
             </div>
+          )}
 
+          {/* every version of this room, newest first: a tap puts it in the frame above */}
+          {ordered.length > 1 && (
+            <section aria-label="نسخه‌ها" className="glass-card mt-3 flex flex-col gap-2.5 rounded-xl p-3">
+              <header className="flex items-center justify-between gap-3 px-1">
+                <h2 className="flex items-center gap-2 text-label font-bold"><History className="size-4 text-text-secondary" aria-hidden /> نسخه‌ها</h2>
+                <span className="text-caption tabular-nums text-text-muted">{toFa(ordered.length)} نسخه · همه نگه داشته می‌شوند</span>
+              </header>
+              <div className="-mx-3 -my-2 flex gap-3 overflow-x-auto px-3 py-2 scrollbar-none" role="group">
+                {[...ordered].reverse().map((r) => {
+                  const on = r.versionNumber === current.versionNumber
+                  return (
+                    <button
+                      key={r.versionNumber}
+                      type="button"
+                      aria-pressed={on}
+                      aria-label={`نسخهٔ ${toFa(r.versionNumber)}: ${stepLabel(r, { product: productName(r), fabric: fabricName(r) })}`}
+                      onClick={() => { hapticTick(); setActive(r.versionNumber); setCompareOn(false) }}
+                      className="press flex w-[6.5rem] shrink-0 cursor-pointer flex-col gap-1.5 text-start"
+                    >
+                      <span className={cn('relative block h-[4.5rem] w-full overflow-hidden rounded-md bg-ink transition-shadow', on ? 'shadow-[0_0_0_2px_var(--color-surface),0_0_0_4px_var(--color-brand-green)]' : 'shadow-[0_0_0_1px_var(--color-border-default)]')}>
+                        <img src={r.imageUrl} alt="" className={cn('size-full object-cover transition-opacity', !on && 'opacity-80')} loading="lazy" />
+                        <span className={cn('absolute start-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center gap-0.5 rounded-full px-1.5 text-micro tabular-nums', on ? 'bg-brand-green text-white' : 'bg-white/90 text-text-primary')}>
+                          {on && <Check className="size-3" aria-hidden />}{toFa(r.versionNumber)}
+                        </span>
+                      </span>
+                      <span className={cn('truncate px-0.5 text-caption', on ? 'font-semibold text-text-primary' : 'text-text-muted')}>{stepLabel(r, { product: productName(r), fabric: fabricName(r) })}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          {stripActions}
+          </div>
+
+          <div className="relative flex flex-col gap-5 px-4 pb-6 pt-5 sm:px-8 lg:mt-6 lg:gap-6 lg:px-0 lg:pb-0 lg:pt-0">
+            {/* after seeing the picture, changing it is what most people want next: it comes first */}
+            {canStep && <SceneEdit busy={building} onEdit={(instruction) => step({ action: 'edit', instruction })} />}
+
+            {/* what is in the picture: the sofa and its cloth side by side, each one tap from a change, and the state of the picture */}
+            <section data-anim="head" aria-label="مبل و پارچهٔ این تصویر" className="relative overflow-hidden rounded-xl bg-surface shadow-raised">
+              <header className="flex items-center justify-between gap-3 px-4 pb-1 pt-3.5">
+                {building ? (
+                  <span role="status" className="inline-flex h-8 items-center gap-2 rounded-full bg-accent px-3 text-caption font-semibold text-text-primary">
+                    <Spinner className="size-3.5" /> در حال ساخت نسخهٔ تازه <span className="tabular-nums text-text-muted">{toFa(Math.round(progress))}٪</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-success/10 px-3 text-caption font-semibold text-success">
+                    <CircleCheck className="size-4" aria-hidden /> ساخته شد
+                  </span>
+                )}
+                <span className="flex items-center gap-3 text-caption tabular-nums text-text-muted">
+                  {ordered.length > 1 && <span>نسخهٔ {toFa(current.versionNumber)} از {toFa(ordered.length)}</span>}
+                  {!building && current.processingSeconds > 0 && <span className="flex items-center gap-1"><Clock className="size-3.5" aria-hidden /> {toFa(Math.round(current.processingSeconds))} ثانیه</span>}
+                </span>
+              </header>
+              {building && (
+                <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-black/[0.06]">
+                  <span className="block h-full origin-right bg-brand-green transition-transform duration-500" style={{ transform: `scaleX(${Math.min(1, progress / 100)})` }} />
+                </span>
+              )}
+
+              {/* two or more sofas: one row each, its cloth in full and its own changes; one sofa: the sofa and its cloth side by side */}
+              {scene.length > 1 ? (
+                <div className="flex flex-col gap-2 p-3">
+                  <h1 className="px-1 text-body font-bold">{toFa(scene.length)} مبل در این تصویر</h1>
+                  <ul className="flex flex-col divide-y divide-border-soft overflow-hidden rounded-sm border border-border-soft">
+                    {scene.map((p, i) => {
+                      const item = products?.find((x) => x.id === p.productId)
+                      const cloth = p.fabricId ? fabrics?.find((f) => f.id === p.fabricId) : undefined
+                      const name = pieceName(p)
+                      return (
+                        <li key={`${p.productId}-${i}`} className="flex items-start gap-3 p-2.5">
+                          <span className="bg-stage flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-sm">
+                            {(i === 0 && arrangementPlan('size-full p-1.5')) || <ProductImage src={item ? productCover(item) : undefined} alt="" className="size-full object-contain p-1 mix-blend-multiply" />}
+                          </span>
+                          <div className="flex min-w-0 flex-1 flex-col gap-1">
+                            <span className="truncate text-label font-bold">{name}{i === 0 && mainArrangement && <span className="font-normal text-text-muted"> · {mainArrangement.name}{placedBy?.arrangementMirror ? '، قرینه' : ''}</span>}</span>
+                            {p.fabricId ? (
+                              <span className="flex min-w-0 items-center gap-1.5 text-caption text-text-muted">
+                                <span className="size-3.5 shrink-0 rounded-full shadow-[0_0_0_1px_var(--color-border-soft)]" style={cloth ? fabricSwatchStyle(cloth) : { backgroundColor: p.fabricHex }} aria-hidden />
+                                <span className="min-w-0">{pieceFabric(p) ?? 'پارچه'}{cloth && <> · کد <bdi>{toFa(cloth.code)}</bdi></>}</span>
+                              </span>
+                            ) : <span className="text-caption text-text-muted">بدون پارچه</span>}
+                            {canStep && p.fabricId && (
+                              <button type="button" onClick={() => openFabric(i)} disabled={building} className="press mt-0.5 inline-flex h-8 w-fit cursor-pointer items-center gap-1.5 rounded-full bg-black/[0.05] px-3 text-caption font-semibold text-text-primary transition-colors hover:bg-black/[0.08] disabled:opacity-50">
+                                <Palette className="size-3.5" aria-hidden /> تغییر پارچه
+                              </button>
+                            )}
+                          </div>
+                          {canStep && (
+                            <Button type="button" variant="ghost" size="icon-sm" disabled={building} onClick={() => step({ action: 'remove', piece: i, productId: p.productId })} aria-label={`برداشتن ${name} از تصویر`} className="shrink-0 text-text-muted">
+                              <Trash2 aria-hidden />
+                            </Button>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              ) : (
+              <div className="grid grid-cols-2 gap-3 p-3">
+                <div className="flex min-w-0 flex-col overflow-hidden rounded-sm border border-border-soft">
+                  <span className="bg-stage flex h-24 items-center justify-center">
+                    {arrangementPlan('h-full max-w-full p-3') ?? <ProductImage src={product ? productCover(product) : undefined} alt="" className="size-full object-contain p-2 mix-blend-multiply" />}
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-3 pb-1 pt-2.5">
+                    <span className="flex items-center gap-1.5 text-micro text-text-muted"><Armchair className="size-3.5" aria-hidden /> مبل</span>
+                    <h1 className="truncate text-body font-bold">{main ? pieceName(main) : productName(current)}</h1>
+                    {mainArrangement ? <span className="truncate text-caption text-text-muted">{mainArrangement.name}{placedBy?.arrangementMirror ? ' · قرینه' : ''}</span> : product && <span className="truncate text-caption text-text-muted">{[product.seats, formatSize(product, 'wd') && `${formatSize(product, 'wd')} سانتی‌متر`].filter(Boolean).join(' · ')}</span>}
+                  </div>
+                  <button type="button" onClick={openSwap} disabled={building} className="press mx-2 mb-2 mt-1.5 flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-black/[0.05] text-caption font-semibold text-text-primary transition-colors hover:bg-black/[0.08] disabled:opacity-50">
+                    <SlidersHorizontal className="size-3.5" aria-hidden /> تعویض مبل
+                  </button>
+                </div>
+                <div className="flex min-w-0 flex-col overflow-hidden rounded-sm border border-border-soft">
+                  <span className="h-24" style={fabric ? fabricSwatchStyle(fabric) : { backgroundColor: current.fabricHex }} aria-hidden />
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-3 pb-1 pt-2.5">
+                    <span className="flex items-center gap-1.5 text-micro text-text-muted"><Palette className="size-3.5" aria-hidden /> پارچه</span>
+                    <span className="truncate text-body font-bold">{(main && pieceFabric(main)) ?? fabricName(current)}</span>
+                    {fabric && <span className="truncate text-caption text-text-muted">کد <bdi>{toFa(fabric.code)}</bdi></span>}
+                  </div>
+                  {canStep && scene[0]?.fabricId ? (
+                    <button type="button" onClick={() => openFabric(0)} disabled={building} className="press mx-2 mb-2 mt-1.5 flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-black/[0.05] text-caption font-semibold text-text-primary transition-colors hover:bg-black/[0.08] disabled:opacity-50">
+                      <Palette className="size-3.5" aria-hidden /> تغییر پارچه
+                    </button>
+                  ) : <span className="h-3" />}
+                </div>
+              </div>
+              )}
+
+              <p className="flex items-start gap-2 border-t border-border-soft px-4 py-3 text-caption text-text-muted">
+                <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden /> تصویر شبیه‌سازی است؛ رنگ و بافت واقعی پارچه را در شوروم ببینید.
+              </p>
+            </section>
+
+
+            {/* the next step towards buying, quieter than the bar's main button so the two never compete */}
             {!nextHidden && !consulted && (
-              <section data-anim="block" aria-label="قدم بعدی" className="rise-in flex flex-col gap-3 rounded-2xl bg-surface p-4 shadow-raised lg:hidden">
+              <section data-anim="block" aria-label="قدم بعدی" className="rise-in flex flex-col gap-3 rounded-xl border border-border-soft bg-surface/70 p-4 lg:hidden">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex flex-col gap-0.5">
-                    <h2 className="text-body-lg font-bold">این چیدمان را پسندیدید؟</h2>
-                    <p className="text-caption text-text-muted">کارشناس یاپراک کمک می‌کند تصمیم بگیرید.</p>
+                    <h2 className="text-body-lg font-bold">این تصویر را پسندیدید؟</h2>
+                    <p className="text-caption text-text-muted">کارشناس یاپراک دربارهٔ قیمت، پارچه و زمان تحویل راهنمایی‌تان می‌کند</p>
                   </div>
                   <button type="button" onClick={hideNext} aria-label="بستن" className="press flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-muted hover:bg-black/[0.05]"><X className="size-4" aria-hidden /></button>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button size="lg" className="flex-1" onClick={() => setOrderOpen(true)}><Headset aria-hidden /> هماهنگی با کارشناس</Button>
+                  <Button size="lg" variant="outline" className="flex-1" onClick={() => setOrderOpen(true)}><Headset aria-hidden /> هماهنگی با کارشناس</Button>
                   {API_ENABLED && <Button size="lg" variant="outline" className="flex-1" onClick={() => setBookingOpen(true)}><CalendarCheck aria-hidden /> رزرو بازدید از شوروم</Button>}
-                </div>
-              </section>
-            )}
-
-            {canStep && (
-              <ScenePanel pieces={scene} products={products} fabrics={fabrics} busy={building} onFabric={openFabric} onRemove={(piece) => step({ action: 'remove', piece, productId: scene[piece].productId })} onEdit={(instruction) => step({ action: 'edit', instruction })} />
-            )}
-
-            {ordered.length > 1 && (
-              <section data-anim="block" aria-label="نسخه‌ها" className="flex flex-col gap-3">
-                <h2 className="text-body-lg font-bold sm:text-h3">نسخه‌ها</h2>
-                <div className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 scrollbar-none sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0" role="group">
-                  {[...ordered].reverse().map((r) => {
-                    const on = r.versionNumber === current.versionNumber
-                    return (
-                      <button
-                        key={r.versionNumber}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => { hapticTick(); setActive(r.versionNumber) }}
-                        className={cn('press w-32 shrink-0 cursor-pointer overflow-hidden rounded-2xl bg-surface p-1 text-start', on ? 'shadow-[0_0_0_2px_var(--color-brand-green)]' : 'shadow-[0_0_0_1px_var(--color-border-soft)] hover:shadow-[0_0_0_1px_var(--color-border-default)]')}
-                      >
-                        <img src={r.imageUrl} alt="" className="h-20 w-full rounded-xl object-cover" loading="lazy" />
-                        <span className="flex flex-col px-1.5 py-1.5 leading-snug">
-                          <span className="text-caption font-bold">نسخهٔ {toFa(r.versionNumber)}</span>
-                          <span className="truncate text-caption text-text-muted">{stepLabel(r, { product: productName(r), fabric: fabricName(r) })}</span>
-                        </span>
-                      </button>
-                    )
-                  })}
                 </div>
               </section>
             )}
@@ -384,7 +534,7 @@ export function ResultPage() {
                     <SlidersHorizontal className="size-3.5" aria-hidden /> پیشنهاد دقیق‌تر <span className="text-text-muted">{toFa(REFINE_KEYS.length - countRefined(profile))} پرسش کوتاه</span>
                   </button>
                 </div>
-                <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 scrollbar-none sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
+                <div className="-mx-4 -my-3 flex gap-3 overflow-x-auto px-4 py-3 scrollbar-none sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
                   {alternatives.map(({ product: a, reasons, fabricId }) => (
                     <div key={a.id} className="flex w-56 shrink-0 flex-col overflow-hidden rounded-2xl bg-surface p-1.5 shadow-raised">
                       <span className="bg-stage block overflow-hidden rounded-xl"><ProductImage src={productCover(a)} alt={`مبل ${a.name}`} className="h-28 w-full object-contain p-3 mix-blend-multiply" /></span>
@@ -416,8 +566,8 @@ export function ResultPage() {
                 <p className="truncate text-label text-text-secondary">پارچهٔ {(main && pieceFabric(main)) ?? fabricName(current)}</p>
               </div>
             </div>
-            {canStep && scene.length < MAX_SCENE_PIECES && <Button data-coach="result-add" size="lg" onClick={openAdd} disabled={building}><Plus aria-hidden /> افزودن به اتاق</Button>}
-            <Button size="lg" variant={canStep ? 'outline' : 'default'} onClick={openSwap} disabled={building}><SlidersHorizontal aria-hidden /> {canStep ? 'مبل دیگری را ببینم' : 'مبل یا پارچهٔ دیگر'}</Button>
+            {canStep && scene.length < MAX_SCENE_PIECES && <Button data-coach="result-add" size="lg" onClick={openAdd} disabled={building}><Plus aria-hidden /> افزودن مبل به اتاق</Button>}
+            <Button size="lg" variant={canStep ? 'outline' : 'default'} onClick={openSwap} disabled={building}><SlidersHorizontal aria-hidden /> {scene.length > 1 ? 'تصویر تازه با مبل دیگر' : canStep ? 'تعویض مبل یا پارچه' : 'مبل یا پارچهٔ دیگر'}</Button>
             <div data-coach="result-actions" className="grid grid-cols-2 gap-2">{actionTiles}</div>
             <div className="flex flex-col gap-3 border-t border-border-soft pt-4">
               <p className="flex items-center gap-2 text-label font-bold"><MessageCircle className="size-4 text-brand-green" aria-hidden /> از دستیار بپرسید</p>
@@ -437,8 +587,8 @@ export function ResultPage() {
         <ActionBar>
           {canStep && scene.length < MAX_SCENE_PIECES ? (
             <div className="flex w-full gap-2">
-              <Button data-coach="result-add" size="lg" className="flex-1" onClick={openAdd} disabled={building}><Plus aria-hidden /> افزودن به اتاق</Button>
-              <Button size="lg" variant="outline" className="shrink-0 px-5" onClick={openSwap} disabled={building} aria-label="مبل دیگری را ببینم">مبل دیگر</Button>
+              <Button data-coach="result-add" size="lg" className="flex-1" onClick={openAdd} disabled={building}><Plus aria-hidden /> افزودن مبل به اتاق</Button>
+              <Button size="lg" variant="outline" className="shrink-0 px-5" onClick={openSwap} disabled={building} aria-label={scene.length > 1 ? 'تصویر تازه با مبل و پارچهٔ دیگر؛ این تصویر در نسخه‌ها می‌ماند' : 'به‌جای این مبل، مبل یا پارچهٔ دیگری ببینم'}>{scene.length > 1 ? 'تصویر تازه' : 'تعویض مبل'}</Button>
             </div>
           ) : (
             <Button size="lg" onClick={openSwap} disabled={building}>
@@ -472,10 +622,30 @@ export function ResultPage() {
           onConfirm={(spot) => {
             const chosen = placing
             setPlacing(null)
-            step({ action: 'add', productId: chosen.productId, fabricId: chosen.fabricId, spot })
+            step({ action: 'add', productId: chosen.productId, fabricId: chosen.fabricId, spot, arrangementId: chosen.arrangementId, mirror: chosen.arrangementId ? chosen.mirror : undefined })
           }}
         />
       )}
+      {arranging && (() => {
+        const piece = products?.find((p) => p.id === arranging.productId)
+        return piece && (
+          <Dialog open onOpenChange={(o) => !o && setArranging(null)}>
+            <DialogContent dir="rtl" lang="fa" className="max-h-[90dvh] gap-4 overflow-y-auto sm:max-w-2xl">
+              <div className="flex flex-col gap-1">
+                <DialogTitle className="text-h3 font-bold">{piece.name} را چطور بچینیم؟</DialogTitle>
+                <DialogDescription className="text-label text-text-muted">روی چیدمان مورد نظر بزنید؛ بعد جایش را روی عکس نشان می‌دهید.</DialogDescription>
+              </div>
+              <ArrangementPicker
+                product={piece}
+                selectedId=""
+                mirror={arranging.mirror}
+                onMirror={(mirror) => setArranging({ ...arranging, mirror })}
+                onSelect={(arrangementId) => { hapticTick(); setPlacing({ productId: arranging.productId, fabricId: arranging.fabricId, arrangementId, mirror: arranging.mirror }); setArranging(null) }}
+              />
+            </DialogContent>
+          </Dialog>
+        )
+      })()}
       {picker && (
         <CatalogBrowser
           open

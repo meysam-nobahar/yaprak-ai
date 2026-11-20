@@ -26,9 +26,9 @@ export function nextScene(request: GenerationRequest): ScenePiece[] {
 /** A short name for a version in the list: what that step did. */
 export function stepLabel(r: GenerationResult, names: { product: string; fabric: string }): string {
   switch (r.action) {
-    case 'add': return `+ ${names.product}`
+    case 'add': return `افزودن ${names.product}`
     case 'fabric': return `پارچهٔ ${names.product}: ${names.fabric}`
-    case 'remove': return `بدون ${names.product}`
+    case 'remove': return `برداشتن ${names.product}`
     case 'edit': return 'تغییر دلخواه'
     default: return `${names.product} · ${names.fabric}`
   }

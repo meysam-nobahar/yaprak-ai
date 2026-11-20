@@ -11,7 +11,7 @@ export function SampleRail({ samples, onPicked }: { samples: SampleRoom[] | null
   const setPhoto = useProjectStore((s) => s.setPhoto)
 
   return (
-    <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:px-0">
+    <div className="-mx-4 flex snap-x snap-mandatory -my-2 gap-3 overflow-x-auto px-4 py-2 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:px-0">
       {samples === null
         ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="aspect-[4/5] w-[44%] shrink-0 rounded-2xl sm:w-auto" />)
         : samples.map((s) => {

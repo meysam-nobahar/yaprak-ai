@@ -26,6 +26,8 @@ interface CustomerShellProps {
   children: ReactNode
   /** Where the header back button goes. Defaults to the previous step. */
   backTo?: string
+  /** A page with steps of its own takes over the phone's back button (one back, never two), with what it goes back to. */
+  onBack?: { label: string; run: () => void }
   /** "flow" is a step of the journey: on a phone the room runs under a floating header; "landing" is a full-bleed page; "app" is the home screen (the bottom menu stays). */
   variant?: 'default' | 'flow' | 'landing' | 'app'
 }
@@ -69,7 +71,7 @@ function HelpButton({ glass }: { glass?: boolean }) {
   )
 }
 
-export function CustomerShell({ step, heading, children, backTo, variant = 'default' }: CustomerShellProps) {
+export function CustomerShell({ step, heading, children, backTo, onBack, variant = 'default' }: CustomerShellProps) {
   const scope = usePageEnter()
   const go = useFlowNavigate()
   const roomPhoto = useProjectStore((s) => s.photo?.url)
@@ -94,8 +96,8 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
               {back && (
                 <button
                   type="button"
-                  aria-label={`بازگشت به ${JOURNEY_STEPS.find((s) => s.path === back)?.label ?? 'مرحلهٔ قبل'}`}
-                  onClick={() => go(back, { back: true })}
+                  aria-label={`بازگشت به ${onBack?.label ?? JOURNEY_STEPS.find((s) => s.path === back)?.label ?? 'مرحلهٔ قبل'}`}
+                  onClick={() => (onBack ? onBack.run() : go(back, { back: true }))}
                   className={cn('press flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-primary hover:bg-accent md:hidden', inJourney && 'glass')}
                 >
                   <ArrowRight className="size-5" aria-hidden />
@@ -109,14 +111,10 @@ export function CustomerShell({ step, heading, children, backTo, variant = 'defa
 
             <div className="min-w-0 justify-self-center">
               {inJourney ? (
-                // where you are, without taking a bar away from the room
-                <div role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={Math.min(step, total)} aria-label={step <= total ? `مرحلهٔ ${toFa(step)} از ${toFa(total)}: ${current.label}` : current.label} className="glass-dark flex h-8 items-center gap-1 rounded-full px-3 md:hidden">
-                  {step <= total ? JOURNEY_STEPS.map((s, i) => (
-                    <span key={s.path} className="h-1 w-5 overflow-hidden rounded-full bg-white/30">
-                      <span className={cn('block h-full origin-right rounded-full bg-white transition-transform duration-700 ease-[var(--ease-spring)] motion-reduce:transition-none', i < step ? 'scale-x-100' : 'scale-x-0')} />
-                    </span>
-                  )) : <span className="text-caption font-bold text-white">{current.label}</span>}
-                </div>
+                // where you are, in words: unnamed bars here next to the step count in the panel read as two different counts
+                <p aria-label={step <= total ? `مرحلهٔ ${toFa(step)} از ${toFa(total)}: ${current.label}` : current.label} className="glass-dark flex h-8 items-center whitespace-nowrap rounded-full px-4 text-caption font-bold text-white md:hidden">
+                  {current.label}
+                </p>
               ) : (
                 <p className={cn('truncate text-body font-bold leading-snug md:hidden', (landing || app) && 'hidden')}>{heading}</p>
               )}

@@ -41,7 +41,7 @@ export function SofasFilters({ products, categories, filter, onFilter }: Filters
   return (
     <div className="flex flex-col gap-3">
       {kinds.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none" role="radiogroup" aria-label="نوع مبل">
+        <div className="-my-2 flex gap-2 overflow-x-auto px-4 py-2 scrollbar-none" role="radiogroup" aria-label="نوع مبل">
           {[{ id: '', name: 'همه', productCount: products.length }, ...kinds].map((k) => {
             const on = filter.kindId === k.id
             return (

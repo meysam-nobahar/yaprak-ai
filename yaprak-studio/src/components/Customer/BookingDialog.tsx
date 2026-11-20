@@ -115,7 +115,7 @@ export function BookingDialog({ open, onOpenChange }: { open: boolean; onOpenCha
           <>
             <div className="flex flex-col gap-2">
               <span className="text-label font-bold">روز</span>
-              <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" role="radiogroup" aria-label="روز مشاوره">
+              <div className="-mx-1 -my-2 flex gap-2 overflow-x-auto px-1 py-2 [scrollbar-width:none]" role="radiogroup" aria-label="روز مشاوره">
                 {slots.days.map((d) => (
                   <button key={d.date} type="button" role="radio" aria-checked={date === d.date} onClick={() => { setDate(d.date); setTime(null) }} className={cn('flex min-h-14 min-w-20 shrink-0 flex-col items-center justify-center rounded-lg border px-3 py-2 text-caption transition-colors', date === d.date ? 'border-brand-green bg-brand-green text-white' : 'border-border-default bg-surface hover:bg-surface-selected')}>
                     <span className="font-bold">{dayLabel(d.date).weekday}</span>
