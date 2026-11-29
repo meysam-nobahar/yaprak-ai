@@ -10,6 +10,7 @@ import { FitBox } from '@/components/Flow/FitBox'
 import { RoomPhotoButton } from '@/components/Flow/RoomPhotoButton'
 import { SpotLayer } from '@/components/Flow/SpotLayer'
 import type { Spot } from '@/components/Flow/SpotLayer'
+import { turnDirectionLabel } from '@/lib/spot'
 import { productCover } from '@/lib/catalog'
 import { similarFabrics } from '@/lib/catalogFilter'
 import { toast } from 'sonner'
@@ -83,8 +84,10 @@ export function StudioPage() {
   const [folded, setFolded] = useState(false)
   /** Width over height of the customer's photo: the box that shows it has exactly this shape. */
   const [ratio, setRatio] = useState(4 / 3)
-  /** Where the customer put the sofa (optional; without it the designer places it). */
-  const [spot, setSpot] = useState<Spot | undefined>()
+  /** Where the customer put the sofa (optional; without it the designer places it), scoped to the current photo. */
+  const [spotState, setSpotState] = useState<{ url?: string; spot: Spot } | undefined>()
+  const spot = spotState && spotState.url === photo?.url ? spotState.spot : undefined
+  const setSpot = (next: Spot | undefined) => setSpotState(next ? { url: photo?.url, spot: next } : undefined)
   const room = useRef<HTMLImageElement>(null)
   /** Where each list in the sheet was last scrolled to, and how tall it was then. */
   const scrolled = useRef(new WeakMap<Element, { top: number; height: number }>())
@@ -285,7 +288,7 @@ export function StudioPage() {
     sofa: { title: 'کدام مبل را دوست دارید؟', hint: 'روی مبل بزنید تا انتخاب شود؛ ذره‌بین آن را بزرگ نشان می‌دهد' },
     layout: { title: `${product?.name ?? 'مبل'} را چطور بچینیم؟`, hint: 'روی چیدمان مورد نظر بزنید' },
     fabric: { title: 'کدام پارچه؟', hint: 'روی پارچه بزنید تا انتخاب شود؛ ذره‌بین آن را بزرگ نشان می‌دهد' },
-    place: { title: 'جای مبل', hint: 'روی عکس بزنید یا همین‌طور ادامه دهید؛ جای مناسب خودکار انتخاب می‌شود' },
+    place: { title: 'جای مبل', hint: 'روی عکس بزنید و در صورت نیاز جهت مبل را بچرخانید؛ یا همین‌طور ادامه دهید' },
   }
   // the head of every screen: back, how far along, and the one question; with the photo folded, a small picture of it that opens it again
   const head = (
@@ -378,7 +381,7 @@ export function StudioPage() {
     { key: 'sofa', icon: Armchair, label: 'مبل', value: product?.name ?? 'انتخاب نشده', done: Boolean(product), current: step === 'sofa' },
     ...(modular ? [{ key: 'layout' as const, icon: Blocks, label: 'چیدمان', value: chosenLayout && arrangement ? arrangement.name : 'انتخاب نشده', done: chosenLayout, current: step === 'layout' }] : []),
     { key: 'fabric', icon: Palette, label: 'پارچه', value: fabric?.name ?? 'انتخاب نشده', done: Boolean(fabric), current: step === 'fabric' },
-    { key: 'place', icon: MapPin, label: 'جای مبل', value: spot ? 'روی عکس مشخص شد' : place ? 'پیشنهاد خودکار' : 'در قدم آخر', done: Boolean(spot), current: place },
+    { key: 'place', icon: MapPin, label: 'جای مبل', value: spot ? (spot.turn !== undefined ? `روی عکس · ${turnDirectionLabel(spot.turn)}` : 'روی عکس مشخص شد') : place ? 'پیشنهاد خودکار' : 'در قدم آخر', done: Boolean(spot), current: place },
   ]
   const statusBar = (
     <section aria-label="وضعیت پروژه" className="glass-card flex flex-col gap-3 rounded-xl p-4">
@@ -537,7 +540,7 @@ export function StudioPage() {
               {spotLayer}
             </FitBox>
           </div>
-          {step === 'place' && <p className="text-center text-label text-text-secondary">روی عکس بزنید تا جای مبل را نشان بدهید؛ می‌توانید آن را بکشید و جابه‌جا کنید</p>}
+          {step === 'place' && <p className="text-center text-label text-text-secondary">روی عکس بزنید تا جای مبل را نشان بدهید؛ می‌توانید آن را بکشید یا جهتش را بچرخانید</p>}
           {photoActions}
           {statusBar}
         </section>

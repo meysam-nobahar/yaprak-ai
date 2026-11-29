@@ -425,7 +425,7 @@ export class JobService {
     const fabricCount = target?.fabric && (step.action === 'add' || step.action === 'fabric') ? await this.attach(images, 'fabric', target.fabric.images, share.fabric, assets, FABRIC_REF_EDGE) : 0
     return buildStepPrompt({
       action: step.action as 'add' | 'fabric' | 'remove' | 'edit', target, main: step.pieces[0], productImageCount: productCount, fabricImageCount: fabricCount,
-      notes: job.input.notes, instruction: step.instruction,
+      notes: job.input.notes, instruction: step.instruction, hasSpot: Boolean(step.spot),
     })
   }
 

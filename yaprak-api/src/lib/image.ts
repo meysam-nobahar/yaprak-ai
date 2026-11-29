@@ -90,15 +90,22 @@ export async function svgToJpeg(svg: string): Promise<Buffer> {
 
 /**
  * SVG path data for an arrowhead pointing upward (along −Y), to be rotated by the turn angle.
- * The head is a solid triangle and the shaft is a thick line, both with a white outline so they read on any background.
+ * Clamps the arrow length so the arrowhead stays visible inside the frame even near an edge,
+ * and paints a white outline so it reads clearly over dark or patterned floors.
  */
-function arrowSvg(cx: number, cy: number, r: number, turnDeg: number): string {
-  // arrow length: 1.8× the ring radius; shaft width proportional to ring
-  const len = Math.round(r * 1.8)
-  const sw = Math.max(2, Math.round(r / 5))
-  const headW = Math.max(8, Math.round(r * 0.5))
-  const headH = Math.max(6, Math.round(r * 0.4))
-  // tip of the arrow (before rotation, pointing up)
+function arrowSvg(cx: number, cy: number, width: number, height: number, r: number, turnDeg: number): string {
+  const idealLen = Math.round(r * 2.5)
+  const sw = Math.max(3, Math.round(r / 5))
+  const headW = Math.max(12, Math.round(r * 0.72))
+  const headH = Math.max(10, Math.round(r * 0.56))
+  const margin = Math.max(8, Math.round(r * 0.3))
+  const rad = (turnDeg * Math.PI) / 180
+  const dx = Math.sin(rad)
+  const dy = -Math.cos(rad)
+  const maxX = dx > 1e-6 ? (width - margin - cx) / dx : dx < -1e-6 ? (margin - cx) / dx : Infinity
+  const maxY = dy > 1e-6 ? (height - margin - cy) / dy : dy < -1e-6 ? (margin - cy) / dy : Infinity
+  const space = Math.floor(Math.min(maxX, maxY))
+  const len = Math.max(headH + 6, Math.min(idealLen, space))
   const tipY = -len
   return [
     `<g transform="translate(${cx},${cy}) rotate(${turnDeg})">`,
@@ -124,7 +131,7 @@ export async function markSpot(input: Buffer, spot: { x: number; y: number; turn
   const { data, info } = await sharp(input).rotate().resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer({ resolveWithObject: true })
   const r = Math.round(Math.max(info.width, info.height) * 0.035)
   const [cx, cy] = [Math.round(spot.x * info.width), Math.round(spot.y * info.height)]
-  const arrowPart = spot.turn !== undefined ? arrowSvg(cx, cy, r, spot.turn) : ''
+  const arrowPart = spot.turn !== undefined ? arrowSvg(cx, cy, info.width, info.height, r, spot.turn) : ''
   const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${info.width}" height="${info.height}">${arrowPart}<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#ffffff" stroke-width="${Math.max(4, r / 3)}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#FF2D55" stroke-width="${Math.max(2, r / 5)}"/><circle cx="${cx}" cy="${cy}" r="${Math.max(3, r / 4)}" fill="#FF2D55"/></svg>`)
   return sharp(data).composite([{ input: svg, top: 0, left: 0 }]).jpeg({ quality: 88 }).toBuffer()
 }

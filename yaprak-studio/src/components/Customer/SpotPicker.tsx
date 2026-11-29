@@ -32,7 +32,7 @@ export function SpotPicker({ open, imageUrl, pieceName, pieceImage, initial, onC
       <DialogContent dir="rtl" lang="fa" className="max-w-[min(96vw,980px)] gap-4 rounded-2xl p-4 sm:max-w-[min(96vw,980px)] sm:p-6">
         <div className="flex flex-col gap-1">
           <DialogTitle className="text-h3 font-bold">«{pieceName}» کجا باشد؟</DialogTitle>
-          <DialogDescription className="text-label text-text-muted">روی عکس، همان جای کف اتاق را بزنید. می‌توانید آن را بکشید و جابه‌جا کنید.</DialogDescription>
+          <DialogDescription className="text-label text-text-muted">روی عکس، همان جای کف اتاق را بزنید. می‌توانید آن را بکشید و جهت مبل را بچرخانید.</DialogDescription>
         </div>
 
         <div className="bg-ink flex justify-center overflow-hidden rounded-2xl">
