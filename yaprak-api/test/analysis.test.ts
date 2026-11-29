@@ -46,4 +46,39 @@ describe('room measurement', () => {
     expect(prompt.text).toContain('remove every sofa')
     expect(prompt.text).toContain('Existing seating that must be REMOVED')
   })
+
+  it('parses wall angles and perspective safely and includes them even when spotChosen is true', () => {
+    const withPersp = parseScene(JSON.stringify({
+      room: 'living room',
+      light: 'daylight',
+      existingSeating: [],
+      bestSpot: { position: 'back', wallWidthCm: 350, basis: 'window' },
+      camera: 'standing',
+      perspective: {
+        horizonPct: 43,
+        cameraHeightCm: 140,
+        fovDeg: 52,
+        mainWallAngleDeg: -14,
+        floorTopPct: 51,
+        walls: [
+          { side: 'back', description: 'angled slightly away to the right' },
+          { side: 'invalid', description: 'ignored' },
+        ],
+      },
+    }))!
+    expect(withPersp.perspective).toEqual({
+      horizonPct: 43,
+      cameraHeightCm: 140,
+      fovDeg: 52,
+      mainWallAngleDeg: -14,
+      floorTopPct: 51,
+      walls: [{ side: 'back', description: 'angled slightly away to the right' }],
+    })
+
+    const out = describeScene(withPersp, { name: 'Toya', dimensions: { width: 285, depth: 167, height: 85 } }, 'sofas', { spotChosen: true })
+    expect(out).toContain('Perspective & walls:')
+    expect(out).toContain('horizon at ~43%')
+    expect(out).toContain('back wall: angled slightly away to the right')
+    expect(out).not.toContain('Best spot')
+  })
 })

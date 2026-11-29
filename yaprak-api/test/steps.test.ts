@@ -174,6 +174,8 @@ describe('the spot the customer tapped', () => {
     expect(seen[0].images.at(-1)?.role).toBe('guide')
     expect(seen[0].prompt).toContain('about 30% from the left edge and 70% from the top edge of image 1')
     expect(seen[0].prompt).toContain(`Image ${seen[0].images.length} is image 1 with a red ring`)
+    expect(seen[0].prompt).toContain('m in front of the camera')
+    expect(seen[0].prompt).toContain('red perspective rectangle on the floor')
 
     const added = (await step({ action: 'add', parentJobId: placed.id, productId: 'prd-elf', fabricId: 'fab-8541', spot: { x: 0.8, y: 0.65 } })).job
     expect(added.status).toBe('succeeded')

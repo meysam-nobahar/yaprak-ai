@@ -12,6 +12,7 @@ import type { SettingsService } from '../settings'
 import { effectiveDimensions, resolveGuidance } from '../catalog/categories'
 import { describeScene, measureRoom } from './analysis'
 import type { RoomScene } from './analysis'
+import { perspectiveSummary } from './perspective'
 import { buildPrompt, DEFAULT_TEMPLATE } from './prompts'
 import { allocateStudioReferences, buildStudioPrompt } from '../studio/prompt'
 import type { StudioJobInfo } from '../studio/types'
@@ -314,18 +315,26 @@ export class JobService {
       const or = effective?.openrouter
       // the room is measured while the reference photos are prepared, not before them
       const template = effective?.promptTemplate
-      // the room is measured first (which wall is free, how wide it is), so the prompt can give the piece its true size
-      const scene = !job.studio && !step && or && (template ?? DEFAULT_TEMPLATE).includes('{{room_analysis}}') ? this.measure(job.input.roomPhotoId, roomBytes, or) : Promise.resolve(null)
+      // measure the room when needed for prompt scale/analysis or for perspective footprint projection on a tapped spot
+      const needsScene = !job.studio && Boolean(or) && ((!step && (template ?? DEFAULT_TEMPLATE).includes('{{room_analysis}}')) || (!step || step.action === 'add') && Boolean(job.scene?.spot))
+      const scene = needsScene && or
+        ? this.measure(job.input.roomPhotoId, () => (step ? loadImageByUrl(job.roomPhotoUrl, assets).catch(() => roomBytes) : Promise.resolve(roomBytes)), or)
+        : Promise.resolve(null)
       let prompt: { text: string; version: string }
+      let measured: RoomScene | null = null
       if (job.studio) {
         prompt = await this.studioRequest(job.studio, images, maxReferences, assets)
       } else if (step) {
         prompt = await this.stepRequest(step, job, images, maxReferences, assets)
+        measured = await scene
+        if (step.action === 'add' && measured?.perspective) {
+          prompt = { ...prompt, text: `${prompt.text}\n\n${perspectiveSummary(measured.perspective)}` }
+        }
       } else {
         const share = allocateReferences(maxReferences)
         const productCount = await this.attach(images, 'product', job.snapshot.product.images, share.product, assets, undefined, job.scene?.target?.mirror)
         const fabricCount = await this.attach(images, 'fabric', job.snapshot.fabric.images, share.fabric, assets, FABRIC_REF_EDGE)
-        const measured = await scene
+        measured = await scene
         // the customer's own answer about the furniture already there wins over the category's rule, as in the prompt itself
         const keep = job.scene?.keepExisting
         const policy = keep === true ? 'none' : keep === false ? 'sofas' : job.snapshot.guidance?.existing
@@ -346,13 +355,17 @@ export class JobService {
         }
       }
 
-      // the customer tapped where the piece goes: a copy of the base picture with a ring on that spot, and one line naming it
+      // the customer tapped where the piece goes: a copy of the base picture with a ring + perspective floor footprint
       const spot = job.scene?.spot
       if (spot && !job.studio && (!step || step.action === 'add')) {
-        const marked = await markSpot(roomBytes, spot).catch(() => null)
+        const dims = built ? effectiveDimensions(built, step?.target?.guidance ?? job.snapshot.guidance) : undefined
+        const marked = await markSpot(roomBytes, spot, 1024, { dimensions: dims, perspective: measured?.perspective }).catch(() => null)
         if (marked) {
           images.push({ role: 'guide', mime: 'image/jpeg', data: marked })
-          prompt = { ...prompt, text: `${prompt.text}\n\n${spotRule(spot, images.length)}` }
+          prompt = {
+            ...prompt,
+            text: `${prompt.text}\n\n${spotRule(spot, images.length, { aspect: roomSize.width / Math.max(1, roomSize.height), dimensions: dims, perspective: measured?.perspective })}`,
+          }
         }
       }
 
@@ -430,12 +443,13 @@ export class JobService {
   }
 
   /** The room's measurement, once per photo and model (kept for half an hour, failures too, so a retry does not wait on it again). */
-  private measure(uploadId: string, roomBytes: Buffer, or: { analysisEnabled: boolean; analysisModel: string }): Promise<RoomScene | null> {
+  private measure(uploadId: string, loadRoom: Buffer | (() => Promise<Buffer>), or: { analysisEnabled: boolean; analysisModel: string }): Promise<RoomScene | null> {
     if (!or.analysisEnabled) return Promise.resolve(null)
     const key = `${uploadId}|${or.analysisModel}`
     const hit = this.scenes.get(key)
     if (hit && Date.now() - hit.at < SCENE_TTL_MS) return hit.scene
-    const scene = prepareReference(roomBytes, 1024)
+    const scene = (typeof loadRoom === 'function' ? loadRoom() : Promise.resolve(loadRoom))
+      .then((bytes) => prepareReference(bytes, 1024))
       .then((small) => measureRoom(small.data, 'image/jpeg', this.deps.settings!.openrouter(), { enabled: true, model: or.analysisModel }))
       .catch(() => null)
     this.scenes.set(key, { at: Date.now(), scene })

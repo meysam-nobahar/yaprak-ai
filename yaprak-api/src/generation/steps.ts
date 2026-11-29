@@ -1,5 +1,7 @@
 import { effectiveDimensions } from '../catalog/categories'
 import { sanitizeNotes } from '../lib/sanitize'
+import { projectSpotToFloor } from './perspective'
+import type { RoomPerspective } from './perspective'
 import type { ImageRole } from './prompts'
 import type { ScenePiece, StepAction } from './scene'
 
@@ -71,8 +73,9 @@ Build it exactly as in its photos: shape, proportions, cushions, arms, legs, and
 RULES
 1. The furniture already in image 1 stays exactly as it is, whole and in its place: never cut, shorten, cover, move, re-cover or replace any of it.
 ${rule2}
-3. ${KEEP}
-4. ${LOOK}${notes}`
+3. Match the exact camera height, horizon level and perspective of image 1 (if existing sofas and tables are seen from a low eye-level where little of their top surface shows, render the new piece from that same low angle, never from a higher top-down catalog angle). Size it proportionally against the furniture already in image 1.
+4. ${KEEP}
+5. ${LOOK}${notes}`
   } else if (action === 'fabric') {
     text = `Image 1 is a photo of a customer's room with furniture in it. Change only the upholstery of the ${kind} ${name}${photos ? `, the piece that matches ${photos}` : ''}.
 
@@ -123,13 +126,30 @@ function turnLabel(deg: number): string {
   return 'diagonally towards the back-left (three-quarter rear view: the seat faces away and to the left, with the back and right side visible to the camera)'
 }
 
-/** The line for a tapped spot; the marked copy of image 1 is attached as image `n`. When a turn angle is given, the prompt also tells the model which way the piece should face. */
-export function spotRule(spot: { x: number; y: number; turn?: number }, n: number): string {
+/**
+ * The line for a tapped spot; the marked copy of image 1 is attached as image `n`.
+ * Includes calculated floor depth and perspective footprint guidance so the model preserves the room's wall angles and scale.
+ */
+export function spotRule(
+  spot: { x: number; y: number; turn?: number },
+  n: number,
+  context?: {
+    aspect?: number
+    dimensions?: { width: number; depth: number; height?: number }
+    perspective?: Partial<RoomPerspective>
+  }
+): string {
   const direction = spot.turn !== undefined ? turnLabel(spot.turn) : null
+  const floor = projectSpotToFloor(spot, context?.aspect ?? 4 / 3, context?.perspective)
+  const depthCue = `about ${floor.distanceM.toFixed(1)} m in front of the camera`
+  const hasFootprint = Boolean(context?.dimensions && context.dimensions.width > 10 && context.dimensions.depth > 10)
+  const footprintText = hasFootprint ? ', a red perspective rectangle on the floor showing its true width and depth (with a bolder line on the front edge)' : ''
+  const guideLabels = `The red ring${hasFootprint ? ', floor rectangle' : ''}${direction ? ' and red arrow' : ''}`
+
   if (!direction) {
     return `WHERE IT GOES (overrides any default placement above)
-The customer tapped the spot where the new piece should stand: about ${pct(spot.x)}% from the left edge and ${pct(spot.y)}% from the top edge of image 1. Image ${n} is image 1 with a red ring on that spot. Stand the piece on the floor centred on that spot, at its true size and turned towards the room; move it only as little as needed to keep it clear of walls and other furniture. The ring only points at the spot: never draw it, and keep image 1 otherwise as the rules say.`
+The customer tapped the spot where the new piece should stand: about ${pct(spot.x)}% from the left edge and ${pct(spot.y)}% from the top edge of image 1 (${depthCue}). Image ${n} is image 1 with a red ring on that spot${footprintText}. Stand the piece on the floor centred on that spot at its true size and depth, aligned to the room's floor perspective, camera eye-level, wall baseboards and vanishing lines, and turned towards the room; move it only as little as needed to keep it clear of walls and other furniture. ${guideLabels} only point at the spot and perspective scale: never draw them, and keep image 1 otherwise as the rules say.`
   }
   return `WHERE IT GOES (overrides any default placement or orientation above)
-The customer tapped the spot where the new piece should stand (about ${pct(spot.x)}% from the left edge and ${pct(spot.y)}% from the top edge of image 1) and chose the exact direction its front must face. Image ${n} is image 1 with a red ring on that spot and a red arrow pointing in that direction. Stand the piece on the floor centred on that spot, at its true size, and rotate the whole piece (or arrangement) in 3D perspective so its front/seat faces ${direction}. Even if the reference photos show the piece from another angle (such as front-on), render the exact same model rotated to match the arrow's direction while keeping all of its design details (backrest, arms, cushions, legs and frame); move it only as little as needed to keep it clear of walls and other furniture. The red ring and red arrow only mark position and facing direction: never draw them in the output, and keep image 1 otherwise as the rules say.`
+The customer tapped the spot where the new piece should stand (about ${pct(spot.x)}% from the left edge and ${pct(spot.y)}% from the top edge of image 1, ${depthCue}) and chose the exact direction its front must face. Image ${n} is image 1 with a red ring on that spot${footprintText} and a red arrow pointing in that direction. Stand the piece on the floor centred on that spot, at its true size and depth, strictly matching the room's floor perspective, camera eye-level, wall angles and vanishing lines. Rotate the whole piece (or arrangement) in 3D perspective so its front/seat faces ${direction}${hasFootprint ? ', aligned cleanly with the bolder front edge of the red floor rectangle' : ''}. Even if the reference photos show the piece from another angle (such as three-quarter or front-on) or from a higher camera, render the exact same model from image 1's camera height and rotated to match the arrow's direction while keeping all of its design details (backrest, arms, cushions, legs and frame); move it only as little as needed to keep it clear of walls and other furniture. ${guideLabels} only mark position, perspective footprint and facing direction: never draw them in the output, and keep image 1 otherwise as the rules say.`
 }
