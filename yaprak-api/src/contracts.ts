@@ -232,8 +232,8 @@ export const CreateGenerationSchema = z.object({
   arrangementId: z.string().max(40).optional(),
   /** place: keep the furniture already in the room (default: the old sofas go). */
   keepExisting: z.boolean().optional(),
-  /** place / add: where the customer tapped on the picture for this piece, 0-1 from the top left. */
-  spot: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional(),
+  /** place / add: where the customer tapped on the picture for this piece, 0-1 from the top left. turn is the direction the front faces (degrees clockwise, 0 = away from camera). */
+  spot: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1), turn: z.number().min(0).max(360).optional() }).optional(),
   /** edit: the change in the customer's words. */
   instruction: z.string().max(500).optional(),
 })
