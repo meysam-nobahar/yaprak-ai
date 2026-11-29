@@ -137,13 +137,13 @@ function footprintSvg(
   const fp = projectSofaFootprint(spot, dimensions, width / Math.max(1, height), perspective)
   if (!fp) return ''
   const pts = fp.corners.map((c) => `${Math.round(c.x * width)},${Math.round(c.y * height)}`)
-  const sw = Math.max(2, Math.round(r / 8))
+  const sw = Math.max(3, Math.round(r / 6))
   const [f0, f1] = [pts[2]!, pts[3]!]
   const [fx0, fy0] = f0.split(',').map(Number)
   const [fx1, fy1] = f1.split(',').map(Number)
   return [
-    `<polygon points="${pts.join(' ')}" fill="#FF2D55" fill-opacity="0.10" stroke="#ffffff" stroke-width="${sw + 3}" stroke-linejoin="round" stroke-opacity="0.85"/>`,
-    `<polygon points="${pts.join(' ')}" fill="none" stroke="#FF2D55" stroke-width="${sw}" stroke-linejoin="round" stroke-opacity="0.9"/>`,
+    `<polygon points="${pts.join(' ')}" fill="#FF2D55" fill-opacity="0.14" stroke="#ffffff" stroke-width="${sw + 3}" stroke-linejoin="round" stroke-opacity="0.85"/>`,
+    `<polygon points="${pts.join(' ')}" fill="none" stroke="#FF2D55" stroke-width="${sw}" stroke-linejoin="round" stroke-opacity="0.92"/>`,
     `<line x1="${fx0}" y1="${fy0}" x2="${fx1}" y2="${fy1}" stroke="#ffffff" stroke-width="${sw + 4}" stroke-linecap="round" stroke-opacity="0.9"/>`,
     `<line x1="${fx0}" y1="${fy0}" x2="${fx1}" y2="${fy1}" stroke="#FF2D55" stroke-width="${sw + 1}" stroke-linecap="round" stroke-opacity="0.95"/>`,
   ].join('')
@@ -154,7 +154,7 @@ function footprintSvg(
  * at a light size, the way a finger would point at it.
  *
  * When piece dimensions (and optional room perspective) are provided, also draws the piece's projected perspective
- * footprint on the floor so the image model respects depth, scale and vanishing lines.
+ * footprint on the floor and uses a compact centre ring so the ring does not spill forward outside the footprint.
  * When `turn` is given (degrees clockwise, 0 = up / away from camera), a red arrow is drawn from the ring's centre
  * pointing in that direction, so the image model knows which way the front of the piece should face.
  */
@@ -171,7 +171,8 @@ export async function markSpot(
   const r = Math.round(Math.max(info.width, info.height) * 0.035)
   const [cx, cy] = [Math.round(spot.x * info.width), Math.round(spot.y * info.height)]
   const footprintPart = options?.dimensions ? footprintSvg(spot, info.width, info.height, r, options.dimensions, options.perspective) : ''
+  const ringR = footprintPart ? Math.max(8, Math.round(r * 0.42)) : r
   const arrowPart = spot.turn !== undefined ? arrowSvg(cx, cy, info.width, info.height, r, spot.turn) : ''
-  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${info.width}" height="${info.height}">${footprintPart}${arrowPart}<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#ffffff" stroke-width="${Math.max(4, r / 3)}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#FF2D55" stroke-width="${Math.max(2, r / 5)}"/><circle cx="${cx}" cy="${cy}" r="${Math.max(3, r / 4)}" fill="#FF2D55"/></svg>`)
+  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${info.width}" height="${info.height}">${footprintPart}${arrowPart}<circle cx="${cx}" cy="${cy}" r="${ringR}" fill="none" stroke="#ffffff" stroke-width="${Math.max(3, ringR / 3)}"/><circle cx="${cx}" cy="${cy}" r="${ringR}" fill="none" stroke="#FF2D55" stroke-width="${Math.max(2, ringR / 5)}"/><circle cx="${cx}" cy="${cy}" r="${Math.max(3, ringR / 4)}" fill="#FF2D55"/></svg>`)
   return sharp(data).composite([{ input: svg, top: 0, left: 0 }]).jpeg({ quality: 88 }).toBuffer()
 }

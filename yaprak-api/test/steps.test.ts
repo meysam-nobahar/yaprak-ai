@@ -181,6 +181,7 @@ describe('the spot the customer tapped', () => {
     expect(added.status).toBe('succeeded')
     expect(seen[1].images.at(-1)?.role).toBe('guide')
     expect(seen[1].prompt).toContain('about 80% from the left edge')
+    expect(seen[1].prompt).toContain('natural front-to-back occlusion is expected')
     expect(seen[1].prompt).not.toContain('turned towards the group')
 
     // without a tap the model chooses, and nothing extra is sent
