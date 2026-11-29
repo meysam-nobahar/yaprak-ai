@@ -76,7 +76,21 @@ export const useProjectStore = create<ProjectState>()(persist((set, get) => ({
     const photo = get().photo
     if (photo && photo.uploadId !== uploadId) set({ photo: { ...photo, uploadId, uploadUrl } })
   },
-  setPhoto: (photo, title) => set({ projectId: newProjectId(), photo, title: title ?? get().title, results: [], versionCount: 0 }),
+  // a new room photo starts a new project: the previous sofa/cloth choices do not carry over
+  setPhoto: (photo, title) => set({
+    projectId: newProjectId(),
+    photo,
+    title: title ?? get().title,
+    results: [],
+    versionCount: 0,
+    productId: '',
+    fabricId: '',
+    arrangementId: '',
+    mirror: false,
+    keepExisting: false,
+    notes: DEFAULT_NOTES,
+    photoCheck: null,
+  }),
   patchProfile: (patch) => set({ profile: { ...get().profile, ...patch } }),
   // another sofa starts with its chaise where its photos show it
   selectProduct: (productId) => set(productId === get().productId ? { productId } : { productId, mirror: false, arrangementId: '' }),
