@@ -4,7 +4,7 @@ import type { ImageRole } from './prompts'
 import type { ScenePiece, StepAction } from './scene'
 
 /** Bump on any wording change, so results can be compared per version. */
-export const STEP_PROMPT_VERSION = 'step-v1.0.0'
+export const STEP_PROMPT_VERSION = 'step-v1.1.0'
 
 const KIND: Record<ScenePiece['product']['category'], string> = { sofa: 'sofa', chair: 'armchair', table: 'table', storage: 'storage unit' }
 const plain = (s: string, max = 60) => s.replace(/["\n\r`]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
@@ -102,8 +102,22 @@ RULES
 
 const pct = (n: number) => Math.round(n * 100)
 
-/** The line for a tapped spot; the marked copy of image 1 is attached as image `n`. */
-export function spotRule(spot: { x: number; y: number }, n: number): string {
+/** Converts a turn angle in degrees (0 = away from camera) to a readable English direction label for the prompt. */
+function turnLabel(deg: number): string {
+  const d = ((deg % 360) + 360) % 360
+  if (d >= 337.5 || d < 22.5) return 'away from the camera (towards the far wall)'
+  if (d < 67.5) return 'diagonally to the right and away from the camera'
+  if (d < 112.5) return 'to the right'
+  if (d < 157.5) return 'diagonally to the right and towards the camera'
+  if (d < 202.5) return 'towards the camera (facing the viewer)'
+  if (d < 247.5) return 'diagonally to the left and towards the camera'
+  if (d < 292.5) return 'to the left'
+  return 'diagonally to the left and away from the camera'
+}
+
+/** The line for a tapped spot; the marked copy of image 1 is attached as image `n`. When a turn angle is given, the prompt also tells the model which way the piece should face. */
+export function spotRule(spot: { x: number; y: number; turn?: number }, n: number): string {
+  const direction = spot.turn !== undefined ? turnLabel(spot.turn) : null
   return `WHERE IT GOES
-The customer tapped the spot where the new piece should stand: about ${pct(spot.x)}% from the left edge and ${pct(spot.y)}% from the top edge of image 1. Image ${n} is image 1 with a red ring on that spot. Stand the piece on the floor centred on that spot, at its true size and turned towards the room; move it only as little as needed to keep it clear of walls and other furniture. The ring only points at the spot: never draw it, and keep image 1 otherwise as the rules say.`
+The customer tapped the spot where the new piece should stand: about ${pct(spot.x)}% from the left edge and ${pct(spot.y)}% from the top edge of image 1. Image ${n} is image 1 with a red ring on that spot${direction ? ' and a red arrow showing which way the front of the piece should face' : ''}. Stand the piece on the floor centred on that spot, at its true size${direction ? ` and turn its front ${direction}` : ' and turned towards the room'}; move it only as little as needed to keep it clear of walls and other furniture. The ring${direction ? ' and arrow' : ''} only point at the spot: never draw ${direction ? 'them' : 'it'}, and keep image 1 otherwise as the rules say.`
 }
