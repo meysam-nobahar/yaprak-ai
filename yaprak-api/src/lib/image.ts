@@ -1,5 +1,7 @@
 import sharp from 'sharp'
 import type { Metadata } from 'sharp'
+import { projectSofaFootprint } from '../generation/perspective'
+import type { RoomPerspective } from '../generation/perspective'
 import { badRequest } from './errors'
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -121,17 +123,55 @@ function arrowSvg(cx: number, cy: number, width: number, height: number, r: numb
 }
 
 /**
+ * SVG path data for a projected perspective footprint rectangle on the floor plane, with the front (seat) edge
+ * highlighted slightly stronger so the image model sees both exact depth/scale and the front/back axis.
+ */
+function footprintSvg(
+  spot: { x: number; y: number; turn?: number },
+  width: number,
+  height: number,
+  r: number,
+  dimensions: { width: number; depth: number; height?: number },
+  perspective?: Partial<RoomPerspective>
+): string {
+  const fp = projectSofaFootprint(spot, dimensions, width / Math.max(1, height), perspective)
+  if (!fp) return ''
+  const pts = fp.corners.map((c) => `${Math.round(c.x * width)},${Math.round(c.y * height)}`)
+  const sw = Math.max(2, Math.round(r / 8))
+  const [f0, f1] = [pts[2]!, pts[3]!]
+  const [fx0, fy0] = f0.split(',').map(Number)
+  const [fx1, fy1] = f1.split(',').map(Number)
+  return [
+    `<polygon points="${pts.join(' ')}" fill="#FF2D55" fill-opacity="0.10" stroke="#ffffff" stroke-width="${sw + 3}" stroke-linejoin="round" stroke-opacity="0.85"/>`,
+    `<polygon points="${pts.join(' ')}" fill="none" stroke="#FF2D55" stroke-width="${sw}" stroke-linejoin="round" stroke-opacity="0.9"/>`,
+    `<line x1="${fx0}" y1="${fy0}" x2="${fx1}" y2="${fy1}" stroke="#ffffff" stroke-width="${sw + 4}" stroke-linecap="round" stroke-opacity="0.9"/>`,
+    `<line x1="${fx0}" y1="${fy0}" x2="${fx1}" y2="${fy1}" stroke="#FF2D55" stroke-width="${sw + 1}" stroke-linecap="round" stroke-opacity="0.95"/>`,
+  ].join('')
+}
+
+/**
  * The picture with a ring and a dot where the customer tapped (x, y from 0 to 1): it only shows the image model a spot,
  * at a light size, the way a finger would point at it.
  *
+ * When piece dimensions (and optional room perspective) are provided, also draws the piece's projected perspective
+ * footprint on the floor so the image model respects depth, scale and vanishing lines.
  * When `turn` is given (degrees clockwise, 0 = up / away from camera), a red arrow is drawn from the ring's centre
  * pointing in that direction, so the image model knows which way the front of the piece should face.
  */
-export async function markSpot(input: Buffer, spot: { x: number; y: number; turn?: number }, maxEdge = 1024): Promise<Buffer> {
+export async function markSpot(
+  input: Buffer,
+  spot: { x: number; y: number; turn?: number },
+  maxEdge = 1024,
+  options?: {
+    dimensions?: { width: number; depth: number; height?: number }
+    perspective?: Partial<RoomPerspective>
+  }
+): Promise<Buffer> {
   const { data, info } = await sharp(input).rotate().resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer({ resolveWithObject: true })
   const r = Math.round(Math.max(info.width, info.height) * 0.035)
   const [cx, cy] = [Math.round(spot.x * info.width), Math.round(spot.y * info.height)]
+  const footprintPart = options?.dimensions ? footprintSvg(spot, info.width, info.height, r, options.dimensions, options.perspective) : ''
   const arrowPart = spot.turn !== undefined ? arrowSvg(cx, cy, info.width, info.height, r, spot.turn) : ''
-  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${info.width}" height="${info.height}">${arrowPart}<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#ffffff" stroke-width="${Math.max(4, r / 3)}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#FF2D55" stroke-width="${Math.max(2, r / 5)}"/><circle cx="${cx}" cy="${cy}" r="${Math.max(3, r / 4)}" fill="#FF2D55"/></svg>`)
+  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${info.width}" height="${info.height}">${footprintPart}${arrowPart}<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#ffffff" stroke-width="${Math.max(4, r / 3)}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#FF2D55" stroke-width="${Math.max(2, r / 5)}"/><circle cx="${cx}" cy="${cy}" r="${Math.max(3, r / 4)}" fill="#FF2D55"/></svg>`)
   return sharp(data).composite([{ input: svg, top: 0, left: 0 }]).jpeg({ quality: 88 }).toBuffer()
 }
