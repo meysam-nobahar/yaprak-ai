@@ -32,6 +32,6 @@ export interface SceneInfo {
   baseImageUrl?: string
   keepExisting?: boolean
   instruction?: string
-  /** Where the customer tapped for the piece placed or added (0-1 from the top left of the base picture). */
-  spot?: { x: number; y: number }
+  /** Where the customer tapped for the piece placed or added (0-1 from the top left of the base picture). turn is the direction the front faces (degrees clockwise, 0 = away from camera). */
+  spot?: { x: number; y: number; turn?: number }
 }

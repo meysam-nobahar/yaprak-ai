@@ -89,13 +89,49 @@ export async function svgToJpeg(svg: string): Promise<Buffer> {
 }
 
 /**
+ * SVG path data for an arrowhead pointing upward (along −Y), to be rotated by the turn angle.
+ * Clamps the arrow length so the arrowhead stays visible inside the frame even near an edge,
+ * and paints a white outline so it reads clearly over dark or patterned floors.
+ */
+function arrowSvg(cx: number, cy: number, width: number, height: number, r: number, turnDeg: number): string {
+  const idealLen = Math.round(r * 2.5)
+  const sw = Math.max(3, Math.round(r / 5))
+  const headW = Math.max(12, Math.round(r * 0.72))
+  const headH = Math.max(10, Math.round(r * 0.56))
+  const margin = Math.max(8, Math.round(r * 0.3))
+  const rad = (turnDeg * Math.PI) / 180
+  const dx = Math.sin(rad)
+  const dy = -Math.cos(rad)
+  const maxX = dx > 1e-6 ? (width - margin - cx) / dx : dx < -1e-6 ? (margin - cx) / dx : Infinity
+  const maxY = dy > 1e-6 ? (height - margin - cy) / dy : dy < -1e-6 ? (margin - cy) / dy : Infinity
+  const space = Math.floor(Math.min(maxX, maxY))
+  const len = Math.max(headH + 6, Math.min(idealLen, space))
+  const tipY = -len
+  return [
+    `<g transform="translate(${cx},${cy}) rotate(${turnDeg})">`,
+    // white outline for contrast
+    `<line x1="0" y1="0" x2="0" y2="${tipY + headH}" stroke="#ffffff" stroke-width="${sw + 4}" stroke-linecap="round"/>`,
+    `<polygon points="0,${tipY} ${-headW / 2},${tipY + headH} ${headW / 2},${tipY + headH}" fill="#ffffff" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>`,
+    // red shaft
+    `<line x1="0" y1="0" x2="0" y2="${tipY + headH}" stroke="#FF2D55" stroke-width="${sw}" stroke-linecap="round"/>`,
+    // red arrowhead
+    `<polygon points="0,${tipY} ${-headW / 2},${tipY + headH} ${headW / 2},${tipY + headH}" fill="#FF2D55" stroke="#FF2D55" stroke-width="1" stroke-linejoin="round"/>`,
+    '</g>',
+  ].join('')
+}
+
+/**
  * The picture with a ring and a dot where the customer tapped (x, y from 0 to 1): it only shows the image model a spot,
  * at a light size, the way a finger would point at it.
+ *
+ * When `turn` is given (degrees clockwise, 0 = up / away from camera), a red arrow is drawn from the ring's centre
+ * pointing in that direction, so the image model knows which way the front of the piece should face.
  */
-export async function markSpot(input: Buffer, spot: { x: number; y: number }, maxEdge = 1024): Promise<Buffer> {
+export async function markSpot(input: Buffer, spot: { x: number; y: number; turn?: number }, maxEdge = 1024): Promise<Buffer> {
   const { data, info } = await sharp(input).rotate().resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer({ resolveWithObject: true })
   const r = Math.round(Math.max(info.width, info.height) * 0.035)
   const [cx, cy] = [Math.round(spot.x * info.width), Math.round(spot.y * info.height)]
-  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${info.width}" height="${info.height}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#ffffff" stroke-width="${Math.max(4, r / 3)}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#FF2D55" stroke-width="${Math.max(2, r / 5)}"/><circle cx="${cx}" cy="${cy}" r="${Math.max(3, r / 4)}" fill="#FF2D55"/></svg>`)
+  const arrowPart = spot.turn !== undefined ? arrowSvg(cx, cy, info.width, info.height, r, spot.turn) : ''
+  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${info.width}" height="${info.height}">${arrowPart}<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#ffffff" stroke-width="${Math.max(4, r / 3)}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#FF2D55" stroke-width="${Math.max(2, r / 5)}"/><circle cx="${cx}" cy="${cy}" r="${Math.max(3, r / 4)}" fill="#FF2D55"/></svg>`)
   return sharp(data).composite([{ input: svg, top: 0, left: 0 }]).jpeg({ quality: 88 }).toBuffer()
 }

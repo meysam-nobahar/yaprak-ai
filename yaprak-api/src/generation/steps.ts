@@ -4,7 +4,7 @@ import type { ImageRole } from './prompts'
 import type { ScenePiece, StepAction } from './scene'
 
 /** Bump on any wording change, so results can be compared per version. */
-export const STEP_PROMPT_VERSION = 'step-v1.0.0'
+export const STEP_PROMPT_VERSION = 'step-v1.1.0'
 
 const KIND: Record<ScenePiece['product']['category'], string> = { sofa: 'sofa', chair: 'armchair', table: 'table', storage: 'storage unit' }
 const plain = (s: string, max = 60) => s.replace(/["\n\r`]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
@@ -31,6 +31,8 @@ export interface StepPromptInput {
   fabricImageCount: number
   notes?: string
   instruction?: string
+  /** True when the customer tapped a spot on the picture (the orientation rule comes from WHERE IT GOES). */
+  hasSpot?: boolean
 }
 
 /**
@@ -38,7 +40,7 @@ export interface StepPromptInput {
  * fabric come after it. The other pieces are already in image 1, so they need no photos and nothing can be mixed up.
  */
 export function buildStepPrompt(input: StepPromptInput): { text: string; version: string; imageRoles: ImageRole[] } {
-  const { action, target, main, productImageCount: pc, fabricImageCount: fc } = input
+  const { action, target, main, productImageCount: pc, fabricImageCount: fc, hasSpot } = input
   const roles: ImageRole[] = ['room', ...Array<ImageRole>(pc).fill('product'), ...Array<ImageRole>(fc).fill('fabric')]
   const photos = pc === 0 ? '' : pc === 1 ? 'image 2' : `images 2-${pc + 1}`
   const swatch = fc > 0 ? `image ${pc + 2}` : ''
@@ -54,7 +56,13 @@ export function buildStepPrompt(input: StepPromptInput): { text: string; version
     const cover = target?.fabric
       ? swatch ? `Upholstery: the fabric in ${swatch}, at a realistic weave scale on every upholstered surface; legs and frame keep the materials of its photos.` : `Upholstery: the fabric "${plain(target.fabric.name)}" (main colour ${target.fabric.hex.toUpperCase()}).`
       : 'Materials: exactly as in its photos.'
-    text = `Image 1 is a photo of a customer's room with furniture already in it. Add the ${kind} ${name}${photos ? ` shown in ${photos}` : ''} where a professional interior designer would put it next to the furniture already there, so the room has one comfortable, inviting group.
+    const placeLine = hasSpot
+      ? `Image 1 is a photo of a customer's room with furniture already in it. Add the ${kind} ${name}${photos ? ` shown in ${photos}` : ''} at the spot and orientation marked below.`
+      : `Image 1 is a photo of a customer's room with furniture already in it. Add the ${kind} ${name}${photos ? ` shown in ${photos}` : ''} where a professional interior designer would put it next to the furniture already there, so the room has one comfortable, inviting group.`
+    const rule2 = hasSpot
+      ? '2. Place and orient the new piece strictly according to WHERE IT GOES below, on free floor space, leaving walkways and not blocking doors or windows.'
+      : '2. Put the new piece on free floor space, turned towards the group, leaving walkways and not blocking doors or windows.'
+    text = `${placeLine}
 
 THE NEW PIECE
 ${size ? `True size: ${size}.${against}\n` : ''}${cover}
@@ -62,7 +70,7 @@ Build it exactly as in its photos: shape, proportions, cushions, arms, legs, and
 
 RULES
 1. The furniture already in image 1 stays exactly as it is, whole and in its place: never cut, shorten, cover, move, re-cover or replace any of it.
-2. Put the new piece on free floor space, turned towards the group, leaving walkways and not blocking doors or windows.
+${rule2}
 3. ${KEEP}
 4. ${LOOK}${notes}`
   } else if (action === 'fabric') {
@@ -102,8 +110,26 @@ RULES
 
 const pct = (n: number) => Math.round(n * 100)
 
-/** The line for a tapped spot; the marked copy of image 1 is attached as image `n`. */
-export function spotRule(spot: { x: number; y: number }, n: number): string {
-  return `WHERE IT GOES
+/** Converts a turn angle in degrees (0 = away from camera) to a clear 3D perspective direction for the image model. */
+function turnLabel(deg: number): string {
+  const d = ((deg % 360) + 360) % 360
+  if (d >= 337.5 || d < 22.5) return 'away from the camera towards the far wall (seen from behind: the backrest faces the camera/viewer and the seat faces away into the room)'
+  if (d < 67.5) return 'diagonally towards the back-right (three-quarter rear view: the seat faces away and to the right, with the back and left side visible to the camera)'
+  if (d < 112.5) return 'to the right side of the image (seen in side profile: the seat opens towards the right edge and the backrest is on the left)'
+  if (d < 157.5) return 'diagonally towards the front-right (three-quarter front view: the seat faces forward and to the right, with the backrest towards the back-left)'
+  if (d < 202.5) return 'directly towards the camera (full front view facing the viewer, with the backrest behind)'
+  if (d < 247.5) return 'diagonally towards the front-left (three-quarter front view: the seat faces forward and to the left, with the backrest towards the back-right)'
+  if (d < 292.5) return 'to the left side of the image (seen in side profile: the seat opens towards the left edge and the backrest is on the right)'
+  return 'diagonally towards the back-left (three-quarter rear view: the seat faces away and to the left, with the back and right side visible to the camera)'
+}
+
+/** The line for a tapped spot; the marked copy of image 1 is attached as image `n`. When a turn angle is given, the prompt also tells the model which way the piece should face. */
+export function spotRule(spot: { x: number; y: number; turn?: number }, n: number): string {
+  const direction = spot.turn !== undefined ? turnLabel(spot.turn) : null
+  if (!direction) {
+    return `WHERE IT GOES (overrides any default placement above)
 The customer tapped the spot where the new piece should stand: about ${pct(spot.x)}% from the left edge and ${pct(spot.y)}% from the top edge of image 1. Image ${n} is image 1 with a red ring on that spot. Stand the piece on the floor centred on that spot, at its true size and turned towards the room; move it only as little as needed to keep it clear of walls and other furniture. The ring only points at the spot: never draw it, and keep image 1 otherwise as the rules say.`
+  }
+  return `WHERE IT GOES (overrides any default placement or orientation above)
+The customer tapped the spot where the new piece should stand (about ${pct(spot.x)}% from the left edge and ${pct(spot.y)}% from the top edge of image 1) and chose the exact direction its front must face. Image ${n} is image 1 with a red ring on that spot and a red arrow pointing in that direction. Stand the piece on the floor centred on that spot, at its true size, and rotate the whole piece (or arrangement) in 3D perspective so its front/seat faces ${direction}. Even if the reference photos show the piece from another angle (such as front-on), render the exact same model rotated to match the arrow's direction while keeping all of its design details (backrest, arms, cushions, legs and frame); move it only as little as needed to keep it clear of walls and other furniture. The red ring and red arrow only mark position and facing direction: never draw them in the output, and keep image 1 otherwise as the rules say.`
 }

@@ -95,8 +95,8 @@ export interface StepOptions {
   keepExisting?: boolean
   /** edit: the change in the customer's words. */
   instruction?: string
-  /** place / add: where the customer tapped on the picture for this piece, 0-1 from the top left. */
-  spot?: { x: number; y: number }
+  /** place / add: where the customer tapped on the picture for this piece, 0-1 from the top left. turn is the direction the front of the piece faces (degrees clockwise, 0 = away from camera). */
+  spot?: { x: number; y: number; turn?: number }
 }
 
 export interface GenerationRequest extends StepOptions {

@@ -1,8 +1,9 @@
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 import type { ImageProvider, ProviderRequest } from '../src/generation/providers/types'
-import { buildStepPrompt } from '../src/generation/steps'
+import { buildStepPrompt, STEP_PROMPT_VERSION } from '../src/generation/steps'
 import type { ScenePiece } from '../src/generation/scene'
+import { markSpot } from '../src/lib/image'
 import { makeApp, multipart, roomJpeg } from './helpers'
 
 const CLIENT = { 'x-client-id': 'client-aaaaaaaa' }
@@ -79,7 +80,7 @@ describe('building a picture step by step', () => {
 
     const added = (await step({ action: 'add', parentJobId: placed.id, productId: 'prd-elf', fabricId: 'fab-8541' })).job
     expect(added.status).toBe('succeeded')
-    expect(added.result.promptVersion).toBe('step-v1.0.0')
+    expect(added.result.promptVersion).toBe(STEP_PROMPT_VERSION)
     expect(added.scene.pieces.map((p: { product: { id: string } }) => p.product.id)).toEqual(['prd-chilan', 'prd-elf'])
     // the base image of a step is the picture it changes, not the room photo
     expect(await blue(seen[0].images[0].data)).toBe(false)
@@ -178,15 +179,38 @@ describe('the spot the customer tapped', () => {
     expect(added.status).toBe('succeeded')
     expect(seen[1].images.at(-1)?.role).toBe('guide')
     expect(seen[1].prompt).toContain('about 80% from the left edge')
+    expect(seen[1].prompt).not.toContain('turned towards the group')
 
     // without a tap the model chooses, and nothing extra is sent
     await step({ action: 'add', parentJobId: added.id, productId: 'prd-elf', fabricId: 'fab-8541' })
     expect(seen[2].images.some((i) => i.role === 'guide')).toBe(false)
     expect(seen[2].prompt).not.toContain('WHERE IT GOES')
+
+    // with a turn angle, the prompt gives the exact facing perspective and mentions the red arrow
+    const turned = (await step({ spot: { x: 0.4, y: 0.6, turn: 0 } })).job
+    expect(turned.status).toBe('succeeded')
+    expect(seen[3].images.at(-1)?.role).toBe('guide')
+    expect(seen[3].prompt).toContain('red arrow')
+    expect(seen[3].prompt).toContain('backrest faces the camera/viewer')
+
+    const rightTurn = (await step({ action: 'add', parentJobId: turned.id, productId: 'prd-elf', fabricId: 'fab-8541', spot: { x: 0.25, y: 0.7, turn: 90 } })).job
+    expect(rightTurn.status).toBe('succeeded')
+    expect(seen[4].prompt).toContain('to the right side of the image')
   }, 30_000)
 
-  it('refuses a spot outside the picture', async () => {
+  it('draws a valid JPEG marker with or without a turn arrow, even near the top edge', async () => {
+    const base = await roomJpeg(800, 600)
+    const marked = await markSpot(base, { x: 0.5, y: 0.02, turn: 0 })
+    const meta = await sharp(marked).metadata()
+    expect(meta.format).toBe('jpeg')
+    expect(meta.width).toBe(800)
+    expect(meta.height).toBe(600)
+  })
+
+  it('refuses a spot outside the picture or an out-of-range turn angle', async () => {
     const { step } = await setup()
     expect((await step({ spot: { x: 1.4, y: 0.5 } })).status).toBe(400)
+    expect((await step({ spot: { x: 0.5, y: 0.5, turn: 400 } })).status).toBe(400)
+    expect((await step({ spot: { x: 0.5, y: 0.5, turn: -15 } })).status).toBe(400)
   })
 })

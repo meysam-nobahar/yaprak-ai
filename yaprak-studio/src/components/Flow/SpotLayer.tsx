@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { KeyboardEvent, PointerEvent, RefObject } from 'react'
-import { Hand } from 'lucide-react'
+import type { KeyboardEvent, MouseEvent, PointerEvent, RefObject } from 'react'
+import { Hand, RotateCcw, RotateCw, X } from 'lucide-react'
 import { ProductImage } from '@/components/Common/ProductImage'
-import { hapticLand } from '@/lib/haptics'
+import { hapticLand, hapticTick } from '@/lib/haptics'
 import { createSpring, createVelocityTracker, rubberband } from '@/lib/spring'
 import type { Spring } from '@/lib/spring'
 import { cn } from '@/lib/utils'
+import { turnDirectionLabel, wrapDeg } from '@/lib/spot'
+import type { Spot } from '@/lib/spot'
 import { toFa } from '@/utils/format'
 
-export interface Spot { x: number; y: number }
+export type { Spot }
 
 interface SpotLayerProps {
   /** The photo underneath: spots are places in the picture itself, whatever part of it the frame shows. */
@@ -19,11 +21,12 @@ interface SpotLayerProps {
   pieceImage?: string
   hint?: string
   className?: string
-  /** Where the hint sits, when something covers the bottom of the frame. */
+  /** Where the hint and rotation bar sit, when something covers the bottom of the frame. */
   hintClassName?: string
 }
 
 const KEY_STEP = 0.03
+const TURN_STEP = 45
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n))
 
 /** The part of the frame the picture covers with object-fit: cover (or all of it, when the frame already has its shape). */
@@ -40,6 +43,9 @@ function pictureBox(frame: DOMRect, img: HTMLImageElement | null) {
  * Lays over a room photo: a tap on the floor sets the piece down there, and the pin can be picked up and carried with the
  * finger. It follows 1:1 from where it was grabbed, resists past the edge of what can be seen, lands on a spring keeping
  * the finger's speed, and can be caught again while it is still moving. Arrow keys move it for those who do not tap.
+ *
+ * When a spot is set, a floating direction bar at the bottom of the frame lets the customer rotate the front of the
+ * piece in 45° steps (or reset to auto). A red arrow drawn from the pin shows the chosen direction.
  */
 export function SpotLayer({ image, spot, onChange, pieceName, pieceImage, hint = 'جای مبل را روی عکس بزنید', className, hintClassName }: SpotLayerProps) {
   const frame = useRef<HTMLDivElement>(null)
@@ -86,7 +92,43 @@ export function SpotLayer({ image, spot, onChange, pieceName, pieceImage, hint =
     const f = frame.current?.getBoundingClientRect()
     if (!f) return
     const b = pictureBox(f, image.current)
-    onChange({ x: clamp((x - b.x) / b.w, 0, 1), y: clamp((y - b.y) / b.h, 0, 1) })
+    const turn = latest.current?.turn
+    onChange({
+      x: clamp((x - b.x) / b.w, 0, 1),
+      y: clamp((y - b.y) / b.h, 0, 1),
+      ...(turn !== undefined ? { turn } : {}),
+    })
+  }
+
+  const stepTurn = (delta: number, initial: number) => {
+    const current = latest.current
+    if (!current) return
+    hapticTick()
+    const nextTurn = current.turn === undefined ? initial : wrapDeg(current.turn + delta)
+    onChange({ ...current, turn: nextTurn })
+  }
+
+  const rotateCW = (e: MouseEvent) => {
+    e.stopPropagation()
+    stepTurn(TURN_STEP, 90)
+  }
+  const rotateCCW = (e: MouseEvent) => {
+    e.stopPropagation()
+    stepTurn(-TURN_STEP, 270)
+  }
+  const enableTurn = (e: MouseEvent) => {
+    e.stopPropagation()
+    const current = latest.current
+    if (!current) return
+    hapticTick()
+    onChange({ ...current, turn: 180 })
+  }
+  const clearTurn = (e: MouseEvent) => {
+    e.stopPropagation()
+    const current = latest.current
+    if (!current) return
+    hapticTick()
+    onChange({ x: current.x, y: current.y })
   }
 
   const down = (e: PointerEvent<HTMLDivElement>) => {
@@ -157,18 +199,47 @@ export function SpotLayer({ image, spot, onChange, pieceName, pieceImage, hint =
   }
 
   const keys = (e: KeyboardEvent<HTMLDivElement>) => {
+    // R = rotate clockwise 45°, Shift+R = counterclockwise 45°
+    if (e.key === 'r' || e.key === 'R') {
+      e.preventDefault()
+      stepTurn(e.shiftKey ? -TURN_STEP : TURN_STEP, e.shiftKey ? 270 : 90)
+      return
+    }
     const moves: Record<string, [number, number]> = { ArrowLeft: [-KEY_STEP, 0], ArrowRight: [KEY_STEP, 0], ArrowUp: [0, -KEY_STEP], ArrowDown: [0, KEY_STEP] }
     const m = moves[e.key]
     if (!m || !frame.current) return
     e.preventDefault()
     const from = spot ?? { x: 0.5, y: 0.7 }
-    const next = { x: clamp(from.x + m[0], 0, 1), y: clamp(from.y + m[1], 0, 1) }
+    const next: Spot = {
+      x: clamp(from.x + m[0], 0, 1),
+      y: clamp(from.y + m[1], 0, 1),
+      ...(from.turn !== undefined ? { turn: from.turn } : {}),
+    }
     const f = frame.current.getBoundingClientRect()
     const b = pictureBox(f, image.current)
     springs.x.to(b.x + next.x * b.w)
     springs.y.to(b.y + next.y * b.h)
     onChange(next)
   }
+
+  const turnDeg = spot?.turn
+  const turnLabel = turnDeg !== undefined ? turnDirectionLabel(turnDeg) : undefined
+
+  // centered on (0,0) inside a symmetric viewBox so rotation never clips or drifts off the pin center
+  const arrowSvg = turnDeg !== undefined && (
+    <svg
+      data-spot-arrow
+      className="pointer-events-none absolute left-1/2 top-1/2 size-[72px] overflow-visible"
+      style={{ transform: `translate(-50%, -50%) rotate(${turnDeg}deg)` }}
+      viewBox="-36 -36 72 72"
+      aria-hidden
+    >
+      <line x1="0" y1="0" x2="0" y2="-21" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" />
+      <polygon points="0,-29 -6,-19 6,-19" fill="#ffffff" stroke="#ffffff" strokeWidth="2.5" strokeLinejoin="round" />
+      <line x1="0" y1="0" x2="0" y2="-21" stroke="#FF2D55" strokeWidth="2.5" strokeLinecap="round" />
+      <polygon points="0,-29 -6,-19 6,-19" fill="#FF2D55" stroke="#FF2D55" strokeWidth="1" strokeLinejoin="round" />
+    </svg>
+  )
 
   return (
     <div
@@ -179,7 +250,7 @@ export function SpotLayer({ image, spot, onChange, pieceName, pieceImage, hint =
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={spot ? Math.round(spot.x * 100) : 50}
-      aria-valuetext={spot ? `${toFa(Math.round(spot.x * 100))}٪ از چپ، ${toFa(Math.round(spot.y * 100))}٪ از بالا` : 'هنوز انتخاب نشده'}
+      aria-valuetext={spot ? `${toFa(Math.round(spot.x * 100))}٪ از چپ، ${toFa(Math.round(spot.y * 100))}٪ از بالا${turnLabel ? `، جهت: ${turnLabel}` : ''}` : 'هنوز انتخاب نشده'}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
@@ -195,10 +266,68 @@ export function SpotLayer({ image, spot, onChange, pieceName, pieceImage, hint =
             <span className="bg-stage flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full"><ProductImage src={pieceImage} alt="" className="size-full object-contain mix-blend-multiply" /></span>
             <span className="truncate text-caption font-bold text-text-primary">{pieceName}</span>
           </span>
-          <span className="h-3 w-0.5 bg-surface shadow-sm" />
-          <span data-spot-pin className="ring-pulse relative size-3.5 rounded-full border-2 border-surface bg-brass shadow-sm" />
+          <span className={cn('w-0.5 bg-surface shadow-sm transition-[height] duration-200', turnDeg !== undefined ? 'h-8' : 'h-3')} />
+          <span className="relative inline-flex size-3.5 items-center justify-center">
+            {arrowSvg}
+            <span data-spot-pin className="ring-pulse relative block size-3.5 rounded-full border-2 border-surface bg-brass shadow-sm" />
+          </span>
         </div>
       </div>
+
+      {/* floating direction bar pinned to the bottom of the frame so it never clips near photo edges */}
+      {spot && !dragging && (
+        <div
+          dir="ltr"
+          onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
+          className={cn(
+            'rise-in pointer-events-auto absolute inset-x-0 bottom-4 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] items-center gap-0.5 rounded-full border border-border-soft bg-surface/95 p-1 text-caption font-semibold text-text-primary shadow-floating backdrop-blur-md',
+            hintClassName,
+          )}
+        >
+          <button
+            type="button"
+            onClick={rotateCCW}
+            aria-label="چرخش ۴۵ درجه پادساعتگرد"
+            className="press flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-primary transition-colors hover:bg-accent active:scale-95"
+          >
+            <RotateCcw className="size-4" aria-hidden />
+          </button>
+          {turnDeg !== undefined ? (
+            <div dir="rtl" className="flex min-w-0 items-center gap-1 ps-2 pe-1">
+              <span className="truncate text-caption font-bold tabular-nums text-text-primary" aria-live="polite">
+                {turnLabel} · {toFa(Math.round(turnDeg))}°
+              </span>
+              <button
+                type="button"
+                onClick={clearTurn}
+                aria-label="بازگشت به جهت خودکار"
+                className="press flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-muted transition-colors hover:bg-accent hover:text-text-primary active:scale-95"
+              >
+                <X className="size-3.5" aria-hidden />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              dir="rtl"
+              onClick={enableTurn}
+              className="press cursor-pointer truncate rounded-full px-2.5 py-1 text-caption font-semibold text-text-secondary transition-colors hover:bg-accent hover:text-text-primary"
+            >
+              جهت خودکار · تنظیم جهت
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={rotateCW}
+            aria-label="چرخش ۴۵ درجه ساعتگرد"
+            className="press flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-primary transition-colors hover:bg-accent active:scale-95"
+          >
+            <RotateCw className="size-4" aria-hidden />
+          </button>
+        </div>
+      )}
+
       {!spot && (
         <span key={pieceName} className={cn('glass-dark rise-in pointer-events-none absolute inset-x-0 bottom-4 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-full py-1.5 pe-4 ps-1.5 text-caption font-semibold text-white', hintClassName)}>
           <span className="bg-stage flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full">
